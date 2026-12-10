@@ -1,0 +1,18 @@
+{
+  "intake_version": 1,
+  "operation": "upsert",
+  "source_kind": "calendar_event",
+  "origin": {
+    "provider": "google_calendar",
+    "connection_id": "conn_sales_calendar",
+    "object_kind": "event",
+    "object_id": "calendar_sales/event_027",
+    "revision": "4",
+    "source_updated_at": "2026-12-08T12:00:00+08:00"
+  },
+  "captured_at": "2026-12-08T12:01:00+08:00",
+  "details": {
+    "status": "cancelled",
+    "occurrence_ref": "occurrence_027"
+  }
+}

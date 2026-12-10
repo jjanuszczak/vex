@@ -1,0 +1,29 @@
+{
+  "intake_version": 1,
+  "operation": "upsert",
+  "source_kind": "email_message",
+  "origin": {
+    "provider": "gmail",
+    "connection_id": "conn_sales_mail",
+    "object_kind": "message",
+    "object_id": "msg_received_002",
+    "revision": "opaque:rev-3",
+    "source_updated_at": "2026-12-08T09:28:00+08:00"
+  },
+  "captured_at": "2026-12-08T10:10:00+08:00",
+  "details": {
+    "sent_at": "2026-12-08T09:20:00+08:00",
+    "direction": "received",
+    "subject": "Re: Product proposal (attachment added)",
+    "sender": "buyer@example.test",
+    "recipients": [
+      "sales@example.test"
+    ],
+    "thread_ref": "thread_010",
+    "reply_to_ref": "msg_sent_001",
+    "attachment_refs": [
+      "file_requirements_002"
+    ]
+  },
+  "evidence_ref": "evidence_mail_received_002_revision_3"
+}

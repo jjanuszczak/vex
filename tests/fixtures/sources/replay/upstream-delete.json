@@ -1,0 +1,13 @@
+{
+  "intake_version": 1,
+  "operation": "delete",
+  "source_kind": "chat_message",
+  "origin": {
+    "provider": "telegram",
+    "connection_id": "conn_sales_telegram",
+    "object_kind": "message",
+    "object_id": "tg_chat_004/331",
+    "revision": "delete-1"
+  },
+  "captured_at": "2026-12-08T10:00:00+08:00"
+}

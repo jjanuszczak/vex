@@ -1,0 +1,18 @@
+{
+  "intake_version": 1,
+  "operation": "upsert",
+  "source_kind": "chat_message",
+  "origin": {
+    "provider": "google_chat",
+    "connection_id": "conn_team_chat",
+    "object_kind": "message",
+    "object_id": "chat_msg_101"
+  },
+  "captured_at": "2026-12-08T10:00:00+08:00",
+  "details": {
+    "sent_at": "2026-12-08T12:00:00+08:00",
+    "conversation_ref": "spaces/space_01",
+    "sender": "users/user_01",
+    "thread_ref": "threads/thread_alpha"
+  }
+}

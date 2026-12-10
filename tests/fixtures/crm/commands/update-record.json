@@ -1,0 +1,13 @@
+{
+  "command_version": 1,
+  "operation": "update_record",
+  "vault_id": "vault-fixture",
+  "operation_id": "op-update-org-01",
+  "payload": {
+    "record_id": "org-example-capital",
+    "expected_revision": "sha256:fixture-rev-1",
+    "field_changes": {
+      "domain": "new.example.test"
+    }
+  }
+}

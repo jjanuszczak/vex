@@ -1,0 +1,10 @@
+{
+  "command_version": 1,
+  "operation": "apply_proposal",
+  "vault_id": "vault-fixture",
+  "operation_id": "op-apply-proposal-01",
+  "payload": {
+    "proposal_id": "proposal-update-opportunity",
+    "expected_revision": "sha256:proposal-rev-1"
+  }
+}

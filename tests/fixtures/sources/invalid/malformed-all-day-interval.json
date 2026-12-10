@@ -1,0 +1,18 @@
+{
+  "intake_version": 1,
+  "operation": "upsert",
+  "source_kind": "calendar_event",
+  "origin": {
+    "provider": "google_calendar",
+    "connection_id": "conn_sales_calendar",
+    "object_kind": "event",
+    "object_id": "bad_interval"
+  },
+  "captured_at": "2026-12-08T10:00:00+08:00",
+  "details": {
+    "starts_at": "2026-12-24",
+    "ends_at": "2026-12-24",
+    "all_day": true,
+    "status": "confirmed"
+  }
+}

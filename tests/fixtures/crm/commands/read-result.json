@@ -1,0 +1,20 @@
+{
+  "command_version": 1,
+  "operation_id": "op-read-org-01",
+  "outcome": "succeeded",
+  "affected_records": [
+    {
+      "record_id": "org-example-capital",
+      "revision": "sha256:fixture-rev-2"
+    }
+  ],
+  "record": {
+    "schema_version": 1,
+    "id": "org-example-capital",
+    "type": "organization",
+    "title": "Example Capital",
+    "owner_id": "user_fixture",
+    "domain": "example.test"
+  },
+  "body": "Synthetic organization fixture."
+}

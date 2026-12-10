@@ -1,0 +1,373 @@
+"""Typed, versioned frontmatter contracts for canonical Vex CRM records."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
+from typing import Annotated, Any, Literal, TypeAlias, Union
+
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictInt,
+    TypeAdapter,
+    field_validator,
+    model_validator,
+)
+from pydantic_core import PydanticCustomError
+
+
+def _validate_stable_id(value: str) -> str:
+    """Reject IDs that cannot safely act as opaque, case-sensitive references."""
+    if not value or value != value.strip() or any(char.isspace() for char in value):
+        raise ValueError("IDs must be nonempty and contain no whitespace")
+    if value in {".", ".."} or "/" in value or "\\" in value:
+        raise ValueError("IDs must not contain path components or separators")
+    return value
+
+
+StableId: TypeAlias = Annotated[str, AfterValidator(_validate_stable_id)]
+
+
+class ContractModel(BaseModel):
+    """Shared strict settings prevent misspelled canonical fields being accepted silently."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class Money(ContractModel):
+    """Currency-tagged decimal amount; decimal strings avoid binary float rounding."""
+
+    amount: Decimal
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+
+    @field_validator("amount", mode="before")
+    @classmethod
+    def parse_finite_nonnegative_amount(cls, value: Any) -> Decimal:
+        try:
+            if isinstance(value, (float, int)) and not isinstance(value, bool):
+                raise ValueError("amount must be a decimal string, not a binary number")
+            amount = Decimal(str(value))
+        except (InvalidOperation, ValueError) as error:
+            raise ValueError("amount must be a decimal value") from error
+        if not amount.is_finite() or amount < 0:
+            raise ValueError("amount must be finite and nonnegative")
+        return amount
+
+
+class ExternalReference(ContractModel):
+    """Stable identifier supplied by an external system."""
+
+    system: str = Field(min_length=1)
+    external_id: str = Field(min_length=1)
+
+
+class ProductLine(ContractModel):
+    """Buyer-specific terms belong to an Opportunity, not the shared Product."""
+
+    product_id: StableId
+    quantity: Decimal | None = None
+    unit_price: Money | None = None
+    terms: str | None = None
+
+    @field_validator("quantity", mode="before")
+    @classmethod
+    def require_finite_nonnegative_quantity(cls, value: Any) -> Decimal | None:
+        if value is None:
+            return None
+        try:
+            quantity = Decimal(str(value))
+        except (InvalidOperation, ValueError) as error:
+            raise ValueError("quantity must be a decimal value") from error
+        if not quantity.is_finite() or quantity < 0:
+            raise ValueError("quantity must be finite and nonnegative")
+        return quantity
+
+
+class RecordBase(ContractModel):
+    """Common frontmatter envelope; Markdown parsing and body preservation live in L01."""
+
+    schema_version: StrictInt
+    id: StableId
+    type: str
+    title: str = Field(min_length=1)
+    owner_id: StableId
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    primary_parent_id: StableId | None = None
+    related_ids: list[StableId] = Field(default_factory=list)
+    evidence_ids: list[StableId] = Field(default_factory=list)
+    legacy: dict[str, Any] | None = None
+
+    @field_validator("title")
+    @classmethod
+    def reject_blank_title(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("title must contain display text")
+        return value
+
+    @field_validator("schema_version", mode="before")
+    @classmethod
+    def require_supported_schema_version(cls, value: Any) -> int:
+        if isinstance(value, bool) or value != 1:
+            raise PydanticCustomError(
+                "unsupported_schema_version",
+                "unsupported schema version {version}; supported version is 1",
+                {"version": value},
+            )
+        return value
+
+    @field_validator("created_at", "updated_at")
+    @classmethod
+    def require_timestamp_offset(cls, value: datetime | None) -> datetime | None:
+        # Naive local times cannot be compared or replayed consistently across machines.
+        if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+            raise ValueError("timestamps must include an RFC 3339 UTC offset")
+        return value
+
+
+class OrganizationRecord(RecordBase):
+    type: Literal["organization"]
+    domain: str | None = None
+    external_references: list[ExternalReference] = Field(default_factory=list)
+
+
+class AccountRecord(RecordBase):
+    type: Literal["account"]
+    organization_id: StableId
+
+
+class ContactRecord(RecordBase):
+    type: Literal["contact"]
+    email_addresses: list[str] = Field(default_factory=list)
+    phone_identifiers: list[str] = Field(default_factory=list)
+    organization_ids: list[StableId] = Field(default_factory=list)
+
+
+class LeadRecord(RecordBase):
+    type: Literal["lead"]
+    status: Literal[
+        "new", "prospect", "engaged", "qualified", "deferred", "converted", "disqualified"
+    ]
+    contact_id: StableId | None = None
+    organization_id: StableId | None = None
+
+    @model_validator(mode="after")
+    def require_person_or_organization(self) -> LeadRecord:
+        if self.contact_id is None and self.organization_id is None:
+            raise ValueError("lead requires contact_id or organization_id")
+        return self
+
+
+class OpportunityRecord(RecordBase):
+    type: Literal["opportunity"]
+    stage: Literal[
+        "discovery", "qualified", "proposal", "negotiation", "paused", "closed-won", "closed-lost"
+    ]
+    organization_id: StableId | None = None
+    account_id: StableId | None = None
+    contact_id: StableId | None = None
+    commercial_value: Money | None = None
+    product_lines: list[ProductLine] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def require_buyer(self) -> OpportunityRecord:
+        if not any((self.organization_id, self.account_id, self.contact_id)):
+            raise ValueError("opportunity requires organization_id, account_id, or contact_id")
+        return self
+
+
+class InvestmentOfferingAttributes(ContractModel):
+    """Typed carry-forward fields for legacy Deal-Flow investment inventory."""
+
+    sector: str | None = None
+    fundraising_stage: str | None = None
+    target_raise: Money | None = None
+    valuation_cap: Money | None = None
+    traction_metrics: str | None = None
+    location: str | None = None
+    pitch_deck_url: str | None = None
+    data_room_url: str | None = None
+    founder_contact_ids: list[StableId] = Field(default_factory=list)
+    related_account_ids: list[StableId] = Field(default_factory=list)
+    related_opportunity_ids: list[StableId] = Field(default_factory=list)
+
+
+class ProductRecord(RecordBase):
+    type: Literal["product"]
+    category: str = Field(min_length=1)
+    availability_status: Literal["available", "unavailable", "archived"]
+    sku: str | None = None
+    issuer_or_seller_id: StableId | None = None
+    listed_price: Money | None = None
+    attributes: InvestmentOfferingAttributes | None = None
+
+
+class ActivityRecord(RecordBase):
+    type: Literal["activity"]
+    activity_kind: str = Field(min_length=1)
+    status: Literal["scheduled", "completed", "cancelled"]
+    occurred_at: datetime | None = None
+    occurred_on: date | None = None
+
+    @field_validator("occurred_at")
+    @classmethod
+    def require_observed_time_offset(cls, value: datetime | None) -> datetime | None:
+        if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+            raise ValueError("occurred_at must include an RFC 3339 UTC offset")
+        return value
+
+
+class TaskRecord(RecordBase):
+    type: Literal["task"]
+    status: Literal["todo", "waiting", "completed"]
+    due_on: date | None = None
+    review_on: date | None = None
+
+    @model_validator(mode="after")
+    def waiting_tasks_need_review_date(self) -> TaskRecord:
+        if self.status == "waiting" and self.review_on is None:
+            raise ValueError("waiting task requires review_on")
+        return self
+
+
+class NoteRecord(RecordBase):
+    type: Literal["note"]
+    note_kind: str | None = None
+
+
+class InboxItemRecord(RecordBase):
+    type: Literal["inbox_item"]
+    status: Literal["new", "processing", "processed", "ignored"]
+    captured_at: datetime | None = None
+
+    @field_validator("captured_at")
+    @classmethod
+    def require_capture_offset(cls, value: datetime | None) -> datetime | None:
+        if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+            raise ValueError("captured_at must include an RFC 3339 UTC offset")
+        return value
+
+
+class SourceArtifactRecord(RecordBase):
+    """Common source artifact fields; F03 owns provider-specific payload validation."""
+
+    type: Literal["source_artifact"]
+    source_system: str | None = None
+    source_type: str | None = None
+    source_ref: str | None = None
+    url: str | None = None
+    external_id: str | None = None
+    revision: str | None = None
+
+
+class EngagementRecord(RecordBase):
+    type: Literal["engagement"]
+    opportunity_id: StableId | None = None
+    status: Literal["active", "paused", "completed", "cancelled"]
+    contracted_value: Money | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+
+
+class WorkstreamRecord(RecordBase):
+    type: Literal["workstream"]
+    engagement_id: StableId
+    status: Literal["planned", "active", "waiting", "paused", "completed", "cancelled"]
+
+
+class RetainerRecord(RecordBase):
+    type: Literal["retainer"]
+    engagement_id: StableId
+    amount: Money
+    cadence: Literal["weekly", "monthly", "quarterly", "custom"]
+    period_start: date | None = None
+    period_end: date | None = None
+    status: Literal["planned", "active", "completed", "cancelled"]
+
+
+class InvoiceRecord(RecordBase):
+    type: Literal["invoice"]
+    engagement_id: StableId
+    amount: Money
+    issue_date: date
+    due_date: date
+    status: Literal["draft", "issued", "partially-paid", "paid", "void", "overdue"]
+
+
+class PaymentRecord(RecordBase):
+    type: Literal["payment"]
+    invoice_ids: list[StableId] = Field(min_length=1)
+    amount: Money
+    received_date: date | None = None
+    payment_method: Literal["bank-transfer", "wire", "cash", "check", "other"]
+    status: Literal["expected", "received", "reconciled", "failed"]
+
+
+class SuggestedCommand(ContractModel):
+    """Proposal command wrapper; only create and update are safe proposal suggestions."""
+
+    operation: Literal["create_record", "update_record"]
+    payload: dict[str, Any]
+
+    @model_validator(mode="after")
+    def validate_operation_payload(self) -> SuggestedCommand:
+        if self.operation == "create_record":
+            if not {"record", "body"}.issubset(self.payload):
+                raise ValueError("create_record suggestion requires record and body")
+            validate_record(self.payload["record"])
+        else:
+            if not {"record_id", "expected_revision"}.issubset(self.payload):
+                raise ValueError("update_record suggestion requires record_id and expected_revision")
+            _validate_stable_id(self.payload["record_id"])
+            if not self.payload["expected_revision"]:
+                raise ValueError("update_record suggestion requires expected_revision")
+            if not self.payload.get("field_changes") and "body_replacement" not in self.payload:
+                raise ValueError("update_record suggestion requires changes")
+        return self
+
+
+class ProposalRecord(RecordBase):
+    type: Literal["proposal"]
+    status: Literal["pending", "applied", "dismissed", "superseded"]
+    suggested_commands: list[SuggestedCommand] = Field(min_length=1)
+    rationale: str = Field(min_length=1)
+    evidence_ids: list[StableId] = Field(min_length=1)
+
+
+Record: TypeAlias = Annotated[
+    Union[
+        OrganizationRecord,
+        AccountRecord,
+        ContactRecord,
+        LeadRecord,
+        OpportunityRecord,
+        ProductRecord,
+        ActivityRecord,
+        TaskRecord,
+        NoteRecord,
+        InboxItemRecord,
+        SourceArtifactRecord,
+        ProposalRecord,
+        EngagementRecord,
+        WorkstreamRecord,
+        RetainerRecord,
+        InvoiceRecord,
+        PaymentRecord,
+    ],
+    Field(discriminator="type"),
+]
+
+RECORD_ADAPTER = TypeAdapter(Record)
+
+
+def validate_record(data: dict[str, Any]) -> Record:
+    """Validate parsed YAML/JSON frontmatter without parsing or rewriting Markdown."""
+    return RECORD_ADAPTER.validate_python(data)
+
+
+def record_json_schema() -> dict[str, Any]:
+    """Return the published JSON Schema representation of the record union."""
+    return RECORD_ADAPTER.json_schema()

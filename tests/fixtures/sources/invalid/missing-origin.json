@@ -1,0 +1,11 @@
+{
+  "intake_version": 1,
+  "operation": "upsert",
+  "source_kind": "chat_message",
+  "captured_at": "2026-12-08T09:00:00+08:00",
+  "details": {
+    "sent_at": "2026-12-08T08:59:00+08:00",
+    "conversation_ref": "chat_01",
+    "sender": "user_01"
+  }
+}

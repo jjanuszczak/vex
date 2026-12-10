@@ -1,0 +1,17 @@
+{
+  "command_version": 1,
+  "operation": "create_record",
+  "vault_id": "vault-fixture",
+  "operation_id": "op-create-org-01",
+  "payload": {
+    "record": {
+      "schema_version": 1,
+      "id": "org-example-capital",
+      "type": "organization",
+      "title": "Example Capital",
+      "owner_id": "user_fixture",
+      "domain": "example.test"
+    },
+    "body": "Synthetic organization fixture."
+  }
+}

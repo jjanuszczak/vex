@@ -1,0 +1,24 @@
+{
+  "command_version": 1,
+  "operation": "propose_changes",
+  "vault_id": "vault-fixture",
+  "operation_id": "op-propose-org-01",
+  "payload": {
+    "rationale": "Evidence supports a small change.",
+    "evidence_ids": [
+      "act-intro-call"
+    ],
+    "suggested_commands": [
+      {
+        "operation": "update_record",
+        "payload": {
+          "record_id": "org-example-capital",
+          "expected_revision": "sha256:fixture-rev-1",
+          "field_changes": {
+            "domain": "new.example.test"
+          }
+        }
+      }
+    ]
+  }
+}

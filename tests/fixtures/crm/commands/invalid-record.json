@@ -1,0 +1,15 @@
+{
+  "command_version": 1,
+  "operation_id": "op-update-org-01",
+  "code": "invalid_record",
+  "message": "A required field is missing.",
+  "issues": [
+    {
+      "path": [
+        "organization_id"
+      ],
+      "message": "Field required.",
+      "source_file": "Accounts/acct-example-capital.md"
+    }
+  ]
+}

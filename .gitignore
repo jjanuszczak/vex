@@ -1,0 +1,30 @@
+# Python environments and generated files
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Local credentials and connection state
+.env
+.env.*
+!.env.example
+.vex/
+.vex-state/
+**/.obsidian/workspace.json
+**/.obsidian/workspace-mobile.json
+**/.obsidian/cache/
+
+# Local embedded indexes
+.lancedb/
+**/.lancedb/
+**/lancedb/
+**/*.lance/
+
+# Editor and operating-system files
+.DS_Store

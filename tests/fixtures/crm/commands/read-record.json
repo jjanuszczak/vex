@@ -1,0 +1,9 @@
+{
+  "command_version": 1,
+  "operation": "read_record",
+  "vault_id": "vault-fixture",
+  "operation_id": "op-read-org-01",
+  "payload": {
+    "record_id": "org-example-capital"
+  }
+}

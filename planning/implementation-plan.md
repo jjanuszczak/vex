@@ -1,0 +1,112 @@
+# Vex implementation plan
+
+Status: Architecture baseline agreed. Release targets are provisional.
+
+The first deliverable is a usable local vault and CLI. Prove collaboration with two offline clones early. Build the web app after the core local workflows work with real CRM data. Use synthetic fixtures and crm-logic examples for development. Move real records after reviewing the import manifest and vault membership.
+
+## Implementation sequence
+
+1. **Publish the contracts.** Create the repository and CI, agree on the record and command fixtures, and publish the connector and intake fixtures. These are independent pieces with separate owners. Provider access and account-fit checks can start at the same time.
+2. **Build the offline foundation in parallel.** Assign the vault engine, Git sync, LanceDB projection, CLI and migration separately. Use fixture vaults while the real components are under development. In parallel, build the intake queue and the Gmail and Calendar adapters against the intake contract. The first integration gate is two offline clones that can edit, search and reconcile their changes.
+3. **Run the sales workflow end to end.** Combine captured evidence, thread and meeting correlation, triage and CLI review. An approved change must reach Markdown and become searchable. Run Gmail and Calendar alongside crm-logic with a personal pilot user. Measure how often the operator can accept a change without entering data again.
+4. **Add briefs, RAG and research.** Develop relationship briefs and cited answers against indexed fixtures. Develop research and lead-review skills against the command contract. Integrate with the live pilot once staged review works and score citation support and follow-up quality.
+5. **Integrate team and web access.** Develop the remote API and web app against the published command and query fixtures while the local pilot runs. Release after the local workflow is proven. Verify round-trips from the web back to a local Git checkout and isolation between vaults.
+6. **Complete the connector set.** Build Granola, Meet, Drive, WhatsApp and Telegram adapters in parallel as access and contracts permit. Each adapter has its own tests and release decision. Slack and Google Chat can follow without changing the shared chat or thread workflow.
+
+## Parallel work packages
+
+`Start after` is the earliest handoff for implementation. Work that starts on fixtures can continue while other packages are in build. `Accept after` lists additional integrations or release gates. The file boundaries are proposed ownership scopes. Choose one owner per row before assigning names or dates.
+
+| ID | Phase | Work package | Start after | Accept after | Owns | Acceptance evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| F01 | Foundation | Repository and CI | | | Packaging, CI and test runner | Fresh checkout runs fixture tests with no provider credentials. |
+| F02 | Foundation | CRM and command contracts | | | Record and CLI/API contracts, CRM fixtures | Versioned entities, Product links, revision errors and JSON examples are agreed. |
+| F03 | Foundation | Source and adapter contracts | | | Source schemas, adapter interfaces and source fixtures | Canonical source examples validate and sent, received and threaded fixtures replay. |
+| F04 | Foundation | Provider access and data flows | | | Connector coverage matrix and pilot data-flow decisions | Document account fit, supported capture modes, scopes and retention for each planned provider. |
+| L01 | Local vault | Vault engine and validation | F02 | F01 | Vault parser, record graph and mutation service | Preserve Markdown on typed edits, reject stale changes and validate multi-record writes. |
+| L02 | Local vault | Git sync and conflicts | F02 | F01, L01 | Git sync, candidate validation and audit integration | Two clones sync and retain conflicting changes for review. |
+| L03 | Local vault | LanceDB projection and search | F02 | F01, L01 | Local indexing, retrieval and embedding adapter | Index an uncommitted edit, cite its source, handle deletion and rebuild from a checkout. |
+| L04 | Local vault | Developer and agent CLI | F02 | F01, L01, L02, L03 | Local CLI and JSON interface | Create, validate, search and sync records offline or after reconnection as applicable. |
+| L05 | Local vault | crm-logic migration | F02 | F01, L01 | Importer, field mapping and migration fixtures | Import twice with identical results and preserve links and investment offering details. |
+| G01 | Local vault | Offline foundation gate | L04 | L05 | Offline integration tests | Demonstrate Obsidian, CLI, cited local search and sync across two clones. |
+| I01 | Intake | Queue and capture policy | F03 | F01, L01 | Durable intake, source identity, retention and manual capture | Replay and partial failure yield one accepted source revision and no duplicate activity. |
+| I02 | Intake | Gmail adapter | F03 | F01, I01, F04 | Gmail adapter and credential-free tests | Capture sent and received replies, survive cursor expiry and deduplicate replay. |
+| I03 | Intake | Google Calendar adapter | F03 | F01, I01, F04 | Calendar adapter and credential-free tests | Replay a recurring event, update a single occurrence and handle cancellation. |
+| I04 | Intake | Threads and meeting correlation | F03 | I01 | Shared conversation and meeting links | One thread brief updates without duplicate tasks, and separate chat threads stay separate. |
+| I05 | Intake | Triage and proposal review | F02 | L01, L04, I01, I04 | Triage skill, proposal lifecycle and CLI review commands | Auto-log a policy-approved activity and apply an approved proposal once. |
+| G02 | Intake | Personal intake pilot gate | I05 | G01, I02, I03 | Intake integration tests and pilot measurement | Run alongside crm-logic and record the share of updates accepted without manual entry. |
+| K01 | Intelligence | Relationship briefs and cited answers | F02 | L03, I04 | Briefs, context assembly and RAG | Cite record evidence and identify partial context and insufficient evidence. |
+| K02 | Intelligence | Research and lead-review skills | F02 | I05, K01 | Predefined research and lead-review skills | Produce cited research and a typed proposal under the same review rules. |
+| K03 | Intelligence | Pilot evaluation suite | F02 | G02, K01, K02 | Sanitized evaluation set and pilot scorecard | Report review time, manual-entry rate, false links, missed follow-ups and citation support. |
+| T01 | Team and web | Hosted API and vault access | F02 | L01, L02, L03, I05 | Remote API, authorization and hosted projection entry point | Enforce vault membership and accept remote edits through the validated Git path. |
+| T02 | Team and web | Web dashboard and review | F02 | T01 | Web UI and client fixtures | Browse relationships, review proposals and pull a web edit into a local checkout. |
+| G03 | Team and web | Team pilot gate | T02 | G02, K03 | Remote integration and recovery tests | Prove concurrent edits, cross-vault isolation and recovery from accepted Git history. |
+| C01 | First connectors | Granola notes | F03 | F01, I01, F04 | Granola adapter and tests | Import authorized notes with meeting provenance and replay safely. |
+| C02 | First connectors | Google Meet notes | F03 | F01, I01, I04, F04 | Meet adapter and tests | Link notes and transcripts to an event and identify the backing Drive file. |
+| C03 | First connectors | Google Drive files | F03 | F01, I01, I04, F04 | Drive adapter and tests | Ingest authorized file revisions and deduplicate the Meet copy. |
+| C04 | First connectors | WhatsApp | F03 | F01, I01, I04, F04 | WhatsApp adapter and tests | Publish a supported capture mode and preserve reply provenance. |
+| C05 | First connectors | Telegram | F03 | F01, I01, I04, F04 | Telegram adapter and tests | Ingest permitted chats and preserve reply links on replay. |
+| G04 | First connectors | Packaged release gate | G03 | C01, C02, C03, C04, C05 | Packaging and connector release checks | Publish verified capture modes and prove the shared workflow with live or approved import fixtures. |
+| X01 | Follow-on | Slack | F03 | G04, I01, I04 | Slack adapter and tests | Add Slack with existing chat and thread rules. |
+| X02 | Follow-on | Google Chat | F03 | G04, I01, I04 | Google Chat adapter and tests | Preserve two distinct threads in one space without changing the shared chat model. |
+| X03 | Follow-on | Engagement handoff | F02 | G04, L01 | Opportunity-to-Engagement skill and workflow | Apply a won handoff through an auditable, atomic change. |
+| X04 | Follow-on | Advanced product matching | F02 | G04, K01 | Product matching skill and ranking evaluation | Suggest available Products with buyer fit and supporting evidence. |
+| X05 | Follow-on | Finance workflows | F02 | G04, L05, X03 | Delivery finance commands and skills | Exercise the imported finance records through a representative engagement. |
+
+Assign owners by work package and include its ID in the worktree, PR and acceptance evidence. Developers and agents work against shared fixtures and keep implementation within the assigned scope. Each contract has one owner. Propose shared schema or command changes separately so consumer branches can update together. Mark a package complete after its acceptance evidence and prerequisites are checked.
+
+### Foundation handoff specs
+
+Assign each of these packages independently. F01 owns the shared project setup. F02 and F03 own separate contract packages and fixtures. F04 works from public documentation and authorized test accounts. Run both contract suites on the F01 scaffold once the branches come together.
+
+- [F01 Repository and CI](work-packages/f01-repository-ci.md)
+- [F02 CRM record and command contracts](work-packages/f02-crm-command-contracts.md)
+- [F03 Source and adapter contracts](work-packages/f03-source-adapter-contracts.md)
+- [F04 Provider access and data flows](work-packages/f04-provider-access-data-flows.md)
+
+Use the [implementation tracker](../outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx) for owners, status, target dates, blockers and PR links. This plan owns the scope and acceptance criteria. Share one working copy of the tracker for team updates.
+
+## Release gates by phase
+
+| Phase | Deliverable | Exit criteria |
+| --- | --- | --- |
+| 0. Prove offline editing and sync | Two Git clones, an Obsidian-compatible fixture, a draft schema validator and a LanceDB spike. | Both editors work offline. On reconnection, independent changes publish and a conflicting change preserves both versions for review. An invalid candidate stays off the shared branch. An uncommitted edit appears in local retrieval and a committed snapshot can rebuild an equivalent published index. |
+| 1. Ship the local vault and CLI | Versioned schema, templates, import, validation, local record and relationship commands, Product inventory and Opportunity links, local search, Git sync and JSON output. | From a fresh checkout with the embedding model provisioned, a developer and a local agent can read and edit records, link an available Product to an Opportunity, validate, review a diff and retrieve cited evidence while offline. An Obsidian save is visible to the CLI and a CLI edit opens correctly in Obsidian. |
+| 2. Run daily intake | Versioned intake schema and adapter contract, Gmail and Calendar pilot connectors, manual intake, durable queue, agent triage and CLI proposal review. | Email and Calendar fixtures contribute to one relationship timeline and a reviewable next action. Adapter fixtures pass validation, replay and source revisions. Tests cover expired cursors, cancellation and partial outages. The personal pilot runs alongside crm-logic. |
+| 3. Deliver briefs, RAG and research | Local relationship brief, full-text and hybrid retrieval, cited answers, bounded public research and draft notes. | Users can trace material claims to a record, distinguish local edits from published versions and correct suggested actions. Compare local keyword and hybrid retrieval on the evaluation set. Measure quality and review time against the baseline. |
+| 4. Ship the shared vault and web app | Private Git sync and access controls for a pilot team, hosted dashboard and edit/review UI, remote agent API, audit and recovery drills. | Two offline editors, a web editor and an ingestion agent sync against one vault. Every accepted change returns to a local checkout through Git. Conflicts keep recoverable edits. A second vault leaks zero results or metadata. Restore from Git and known operational backups. |
+| 5. Complete the first connector set | Granola and Google Meet notes, Google Drive files, WhatsApp and Telegram. Start access and account-fit checks during the pilot. | Each supported mode passes the same adapter acceptance suite. The same meeting discovered in Calendar, notes and Drive produces linked evidence, while the same underlying document is indexed once. WhatsApp and Telegram feed the same chat workflow. |
+| 6. Extend sources and workflows | Slack and Google Chat adapters, opportunity-to-engagement handoff, advanced product matching and finance workflows. | Add a new chat provider without changing the canonical chat model or the existing agent skill. Deliver each workflow with an operator acceptance example. |
+
+## What to carry forward from crm-logic
+
+- Use the current schema and journey specs for business semantics. Preserve the distinctions between identity, relationship, inventory, a commercial pursuit and won work. Use Product as the shared model for sellable inventory across industries.
+- Carry forward staged intake, source references, thread-aware task signals, waiting-task review dates and the relationship-first daily brief. Preserve conservative matching, including the existing policy of anchoring WhatsApp and meeting-note enrichment to known business context.
+- Use crm-logic's API shapes, templates, manager workflows and tests as references and fixtures. Reuse the same validation package across the standalone CLI, Git acceptance checks, web app, automation and remote agent API. Generate the vault catalog from records. Record audit events in commits and per-operation records so the team can update unrelated files independently.
+- Preserve stable IDs where valid. Map aliases such as `deal-value` to `commercial-value`, import `Deal-Flow/` records into `Products/` as investment offerings, and resolve wikilinks. Preserve source and Opportunity links and map fundraising-specific data to category-specific attributes. Retain unrecognized fields for reconciliation. Report unresolved links, collisions, deprecated fields and counts by record type before import. Require an idempotent rerun, sample human check and a way back to the source checkout.
+
+## First working slice
+
+1. Open a fixture vault in Obsidian. Edit a relationship note directly. Create a linked Activity and Task through the CLI. Add a Product and link it to two buyer Opportunities to test reusable inventory. Confirm clean diffs and preserve unrelated Markdown edits.
+2. Retrieve the changed note from the local LanceDB index with a citation while offline. Run validation and commit the edits. Reconnect and publish to a private test remote.
+3. From a second clone, publish an independent edit and resolve a competing edit using the base and both proposed versions. Test invalid YAML, duplicate source IDs, delete-versus-edit and a remote update during sync.
+4. Replay Gmail and Calendar fixtures through intake. Stage a source-backed proposal and apply it through the CLI. Test resync after losing a connector cursor.
+5. After the local pilot, wire a web review and edit to the same Git acceptance path. Pull the web edit into Obsidian and verify the hosted dashboard catches up to the accepted commit.
+
+## Connector delivery
+
+- Use the [canonical intake contract and gold standard fixtures](source-ingestion.md) to build the first adapters. Use Gmail and Calendar for the end-to-end pilot and two messaging fixtures to test that downstream workflows are provider-independent.
+- Include a Gmail fixture with a received request, a sent reply, a follow-up containing quoted history, and a final reply with the requested document. Replay the same thread and backfill an older message out of order. Verify one source record per message, one updated thread brief, and a single task suggestion supported by the relevant reply.
+- Exercise the same thread workflow with normalized chat fixtures. Include two Google Chat threads in one space and a chat with an explicit reply link but no native thread ID. Verify that replies update the right thread or reply chain and never carry a commitment into an unrelated thread.
+- Verify supported accounts and access early. Evaluate the official Granola API for available notes, and use Google Meet artifact references and Drive changes for notes and files. [Granola API](https://docs.granola.ai/help-center/sharing/integrations/granola-api), [Meet artifacts](https://developers.google.com/workspace/meet/api/guides/artifacts), [Drive changes](https://developers.google.com/workspace/drive/api/guides/manage-changes)
+- For WhatsApp and Telegram, define exactly what each mode can capture. Evaluate Meta's Cloud API for eligible business numbers and the Telegram Bot API for permitted chats. Offer selected import or forwarding where appropriate and document any history or coverage gaps. [Meta WhatsApp Cloud API](https://www.postman.com/meta/whatsapp-business-platform/documentation/wlk6lh4/whatsapp-cloud-api), [Telegram bot access](https://core.telegram.org/bots/faq#what-messages-will-my-bot-get)
+
+## Pilot evaluation
+
+Build a labeled set of sanitized examples and realistic questions. Include exact names, misspellings, aliases, conflicting facts, shared contacts, dated claims and queries with insufficient evidence. Track connector lag, review backlog, proposal corrections, false identity links, recall at top 10, citation support, failed writes and indexed revision lag. Set latency and operating cost targets after measuring on expected data volume. Test restore from accepted Git history and separate operational backups. Test offline editing and search with network access disabled and preprovisioned models. Test invalid local drafts, simultaneous edits, retry after interrupted sync, account revocation and isolation between vaults.
+
+## Decisions and implementation checks
+
+Offline Obsidian, other Markdown editors and the CLI are first-class. The web app and remote API are first-release capabilities built on the local foundation. Access is by vault. Use a separate private vault when the audience differs.
+
+The spike will choose the simplest Git acceptance mechanism that handles offline and hosted edits, verify the pinned LanceDB package and model on the pilot machine, and confirm the Google connector deployment and data flows before the live pilot. Start with one active connector runner per connection and record how to move its cursor and credentials when changing hosts.

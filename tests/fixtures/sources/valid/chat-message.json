@@ -1,0 +1,18 @@
+{
+  "intake_version": 1,
+  "operation": "upsert",
+  "source_kind": "chat_message",
+  "origin": {
+    "provider": "telegram",
+    "connection_id": "conn_sales_telegram",
+    "object_kind": "message",
+    "object_id": "tg_chat_004/329"
+  },
+  "captured_at": "2026-12-08T10:00:00+08:00",
+  "details": {
+    "sent_at": "2026-12-08T11:14:00+08:00",
+    "conversation_ref": "tg_chat_004",
+    "sender": "tg_party_013"
+  },
+  "evidence_ref": "evidence_telegram_329"
+}

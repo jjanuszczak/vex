@@ -1,0 +1,12 @@
+{
+  "quoted_history_case": {
+    "fixture": "gmail-received-quoted-reply.json",
+    "evidence_ref": "evidence_mail_received_002_quoted_history",
+    "quoted_history_present": true,
+    "normalized_payload_contains_body": false
+  },
+  "duplicate_delivery_case": [
+    "gmail-received-quoted-reply.json",
+    "gmail-received-duplicate-delivery.json"
+  ]
+}

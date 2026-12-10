@@ -1,0 +1,7 @@
+{
+  "command_version": 1,
+  "operation_id": "op-update-org-01",
+  "code": "stale_revision",
+  "message": "The record changed after the supplied revision.",
+  "current_revision": "sha256:current-rev-3"
+}

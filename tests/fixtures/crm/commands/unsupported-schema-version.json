@@ -1,0 +1,14 @@
+{
+  "command_version": 1,
+  "operation_id": "op-update-org-01",
+  "code": "unsupported_schema_version",
+  "message": "Schema version 2 is not supported.",
+  "issues": [
+    {
+      "path": [
+        "schema_version"
+      ],
+      "message": "Unsupported schema version 2."
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "intake_version": 1,
+  "operation": "upsert",
+  "source_kind": "email_message",
+  "origin": {
+    "provider": "gmail",
+    "connection_id": "conn_sales_mail",
+    "object_kind": "message",
+    "object_id": "bad_offset"
+  },
+  "captured_at": "2026-12-08T10:00:00+08:00",
+  "details": {
+    "sent_at": "2026-12-08T09:00:00",
+    "direction": "received",
+    "subject": "bad",
+    "sender": "a@example.test",
+    "recipients": [
+      "b@example.test"
+    ]
+  }
+}

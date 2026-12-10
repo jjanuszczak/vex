@@ -1,0 +1,11 @@
+{
+  "command_version": 1,
+  "operation_id": "op-create-org-01",
+  "outcome": "pending",
+  "affected_records": [
+    {
+      "record_id": "org-example-capital",
+      "revision": "sha256:fixture-rev-2"
+    }
+  ]
+}
