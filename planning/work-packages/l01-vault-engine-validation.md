@@ -1,0 +1,55 @@
+# L01 Vault engine and validation
+
+Deliver the shared Python service that reads and validates an Obsidian-compatible Markdown vault and applies typed changes locally. Downstream packages use this service for working-tree reads, candidate validation and managed writes.
+
+## Ownership and dependencies
+
+Own `src/vex/vault/`, `tests/vault/` and synthetic Markdown vault fixtures under `tests/fixtures/local_vault/`. Start with [F02](f02-crm-command-contracts.md), use [F03](f03-source-adapter-contracts.md) for typed Source Artifacts and run acceptance on the [F01](f01-repository-ci.md) baseline. The package also owns the bytes-to-record interface used for Git trees. [L02](l02-git-sync-conflicts.md) owns Git orchestration, [L04](l04-developer-agent-cli.md) owns CLI transport, and I05 owns proposal execution. Coordinate any dependency and lockfile edits with F01.
+
+## Interfaces to publish first
+
+Export these entry points from `vex.vault`. Implementation classes can live in private modules.
+
+| Interface | Contract |
+| --- | --- |
+| `open_vault(root)` and `initialize_vault(root, vault_id)` | Require an explicit root. Read or create the tracked `vex-vault.json` marker containing `format_version: 1` and `vault_id`. Initialization is idempotent for an identical marker. Reject nested vaults, an unrelated Git root, malformed markers and creation over conflicting files. Initialize a local Git repository if needed and create tracked ignore rules for machine-local files. Leave commit, remote selection and network access to the caller. |
+| `parse_document(path, data)` | Accept a vault-relative POSIX path and exact file bytes. Return a document containing ID, typed record, optional F03 fields, raw frontmatter mapping, Markdown body, relative path and opaque revision. Raise a structured diagnostic on failure. |
+| `render_new_document(frontmatter, body)` and `render_updated_document(document, field_changes, body_replacement)` | Pure byte renderers. New records use deterministic key ordering and LF frontmatter. Updates retain untouched syntax from the parsed document. Also expose the canonical new-record path calculation so L05 can plan file paths and L02 can validate candidate paths without writing. |
+| `load_snapshot(vault)` and `validate_snapshot(vault_id, files, *, baseline=None)` | Read the working tree or accept a mapping of relative paths to regular-file bytes. Return a snapshot with documents by ID, discovered record paths, deterministic diagnostics and reverse references. Accept a prior validated snapshot for transition and identity checks. Return enough per-path information for L03 to distinguish an invalid edit from a deletion. |
+| `execute(vault, request, *, actor_id)` | Consume F02 read/create/update requests and return F02 results or a typed service failure for I/O, recovery and unsupported operations. Resolve local access and vault identity before inspecting record state. |
+| `apply_batch(vault, changes, *, actor_id, operation_id, expected_snapshot=None)` | Internal service for authorized callers such as L05 and future I01/I05. Accept creates with full frontmatter/body and updates with expected revisions. An optional snapshot precondition binds a reviewed plan to the destination it inspected. Validate the complete candidate before writing. Return one result for the batch. |
+
+Use `CommandError` for the six published command errors. Put file and field coordinates in `ValidationIssue`. A typed infrastructure failure carries a service code for the CLI or API wrapper. A disk document can carry typed source fields alongside its F02 record. F02 v1 read results can expose the wrapper and body. Use the document interface for full source-aware reads and the internal batch interface for typed source writes. See the [foundation review](foundation-review.md#f02-crm-record-and-command-contracts).
+
+Expose a snapshot fingerprint over sorted path and byte-revision pairs, including invalid Markdown candidates, plus the marker identity. Use it to bind a reviewed migration plan. Provide the revision token from the same hashing function to callers inspecting planned bytes.
+
+## Parse and validate
+
+1. Recursively discover regular `*.md` under the canonical type directories in [CRM v1](../../docs/contracts/crm-v1.md). Ignore unrelated root notes, Obsidian settings and hidden directories. Do not follow symlinks. Reject symlinks in managed record paths and nested vault boundaries. A record can move within its type directory. A record under the wrong type directory is invalid. Detect case-folded path collisions so both Linux and macOS clones can read the tree.
+2. Parse a UTF-8 opening and closing `---` line, including LF and CRLF. Require one YAML mapping. Reject duplicate keys at every level, non-string mapping keys, custom tags, aliases and merge keys. Accept YAML dates and offset timestamps in the shapes supported by F02/F03. Preserve original frontmatter formatting and untouched Markdown bytes. Use a safe round-trip YAML implementation for writes and test that it agrees with the validator on scalar types, including decimal strings, dates and booleans.
+3. Dispatch to `validate_record`, except that a `source_artifact` containing any F03 persisted field goes through `validate_source_artifact`. Validate its whole typed payload and reject partial variants or extra operational fields. Accept F02 wrapper-only artifacts for legacy migration and the F02 fixture. Scope F03 identity uniqueness to the configured vault and use `source_identity`. F02 wrapper-only records have no authoritative native identity tuple. Preserve their IDs without guessing a match to an F03 artifact.
+4. Resolve all top-level relationship and evidence IDs against the candidate, allowing forward references and shared evidence. For generic `related_ids` and `evidence_ids`, require existence and allow the record types defined by F02. Require `primary_parent_id` to resolve and reject self-links and cycles in the primary-parent chain. Other relationship cycles can represent valid backlinks. Enforce the typed edges below. Proposed commands are review data. Validate their F02 shape and defer target revision, operation execution and policy to I05.
+5. Require a linked Engagement's Opportunity to be `closed-won`. With a baseline, reject a change to the type of an existing ID, or replacement of an existing path's ID when its former ID disappears. A legitimate move keeps the ID and an explicit create uses a new path. Keep lifecycle validation to the published states and candidate invariants. CRM v1 has no general transition matrix. Validate inbound links after direct deletion or stage changes in the same complete candidate.
+
+| Field | Target |
+| --- | --- |
+| `organization_id`, `organization_ids[]` | Organization |
+| `account_id`, `attributes.related_account_ids[]` | Account |
+| `contact_id`, `attributes.founder_contact_ids[]` | Contact |
+| `opportunity_id`, `attributes.related_opportunity_ids[]` | Opportunity |
+| `product_lines[].product_id` | Product |
+| `issuer_or_seller_id` | Organization, Account or Contact |
+| `engagement_id`, `invoice_ids[]` | Engagement and Invoice respectively |
+
+## Managed writes and recovery
+
+- Treat the record revision as a SHA-256 token over exact file bytes. Compute it from disk for managed preconditions. Body-only edits, comments and line-ending changes invalidate an older revision, while path-only renames preserve it. Consumers use the token returned by the service.
+- Keep filenames stable on title edits. For new records use a portable lowercase filename derived from the full SHA-256 of the case-sensitive ID, with a `.md` suffix. Never interpolate a caller-supplied ID into a path. Detect distinct-ID path collisions and fail rather than overwrite. The snapshot's ID-to-path map remains authoritative for human-named files.
+- Apply `field_changes` by top-level key. A collection or mapping replaces that field as a unit. Explicit null clears a nullable field. Reject changes to `id`, `type`, `schema_version`, `created_at` or `updated_at` through managed updates. Render only changed frontmatter keys using the round-trip representation, preserving untouched keys, comments and body. `body_replacement: ""` deliberately clears the body. On ordinary managed create fill missing timestamps from the service clock. On a real managed update set `updated_at` once using the same injected clock. Preserve the revision on a no-op. Accept a preserve-timestamps option for trusted migration batches so the reviewed bytes and revisions stay deterministic.
+- Serialize Vex writers with a per-checkout lock in Git-local state, shared with L02. Validate the full staged candidate first. Keep a durable journal there with before and after hashes and bytes, then install staged files by same-directory atomic replacement. Recheck managed paths immediately before replacement and detect changed-on-disk or newly created files. On a recoverable failure, restore only files still matching the transaction's written bytes. If an editor introduced another version, preserve it and report recovery required. On restart complete or undo from the journal before mutations, sync or indexing. Vex readers take a consistent snapshot under the same lock. Direct editors can observe intermediate files and do not take the lock. Document the residual race with an external editor between a final file check and replacement.
+- Write one immutable audit receipt per successful mutation batch under tracked `.vex-audit/`, keyed by a portable hash of the operation ID. Store vault, actor, operation ID, normalized request digest, affected revisions and relevant evidence IDs. Omit bodies, patch values, raw source content and credentials. Treat the receipt as part of the same transaction. Include actor, operation and vault in the normalized digest. Under the lock, return the original result for an identical mutation retry even after later edits. Reject changed intent under the same ID with `operation_conflict`. Reads return current state and never create receipts. Git actors at remote acceptance come from authenticated submission context.
+- Take a snapshot for each transaction. A valid patch that introduces a dangling reference elsewhere is a failed batch. Report deterministic issues by path and field. For I/O failure injection test failure after one file replacement, restart, receipt recovery and a human edit during recovery.
+
+## Acceptance
+
+Run `uv run --locked pytest tests/vault` and the README checks. Wrap the F02 YAML records in Markdown fixtures and add F03 gold files. Prove title rename and file move preserve links, both Opportunities reference one Product with different terms, validation rejects a missing or wrong-type reference, and a batch accepts linked creates together. Exercise ID and source collisions, malformed YAML and unknown versions, CRLF preservation, comment retention, stale writes after a direct edit, duplicate operation IDs, changed-on-disk writes, rollback and restart. Hand L02 a tree validator, L03 a snapshot and diagnostics, L04 F02 result fixtures, and L05 a transactional batch interface.

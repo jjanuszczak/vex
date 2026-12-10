@@ -64,6 +64,18 @@ Assign each of these packages independently. F01 owns the shared project setup. 
 - [F03 Source and adapter contracts](work-packages/f03-source-adapter-contracts.md)
 - [F04 Provider access and data flows](work-packages/f04-provider-access-data-flows.md)
 
+See the [foundation implementation review](work-packages/foundation-review.md) for observed acceptance evidence and contract findings.
+
+### Local vault handoff specs
+
+- [L01 Vault engine and validation](work-packages/l01-vault-engine-validation.md)
+- [L02 Git sync and conflicts](work-packages/l02-git-sync-conflicts.md)
+- [L03 LanceDB projection and search](work-packages/l03-lancedb-projection-search.md)
+- [L04 Developer and agent CLI](work-packages/l04-developer-agent-cli.md)
+- [L05 crm-logic migration](work-packages/l05-crm-logic-migration.md)
+
+Publish L01's interfaces first so L02, L03 and L05 can implement against fixtures. L04 can use service doubles until those integrations land. The specs define the shared boundaries and acceptance cases. G01 runs the integrated two-clone workflow after L04 and L05.
+
 Use the [implementation tracker](../outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx) for owners, status, target dates, blockers and PR links. This plan owns the scope and acceptance criteria. Share one working copy of the tracker for team updates.
 
 ## Release gates by phase

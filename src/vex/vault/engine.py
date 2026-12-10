@@ -237,6 +237,8 @@ def render_updated_document(
                     replacement = replacement.rstrip(b"\r\n") + eol
                 lines[start:end] = [replacement]
             else:
+                if lines and not lines[-1].endswith((b"\n", b"\r")):
+                    lines[-1] += default_eol
                 lines.append(replacement)
         fm = b"".join(lines)
     line_ending = b"\r\n" if b"\r\n" in document.raw[: document.raw.find(b"---", 3)] else b"\n"

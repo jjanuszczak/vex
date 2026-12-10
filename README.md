@@ -1,26 +1,33 @@
 # Vex
 
-Vex is an offline-first CRM for developers, agents and the sales teams they support. It turns email, calendar events, meeting notes and messages into relationship history, follow-ups and proposed CRM changes. Sales and business development teams can review the evidence and make decisions without typing the same information into another system.
+Vex is an offline-first CRM for developers, agents and sales teams. It turns evidence from email, calendars, meeting notes and messages into relationship history, follow-ups and proposed CRM changes. People work with records in Obsidian or any Markdown editor. Git shares changes between machines.
 
-## How it works
+## Project state
 
-1. A connector captures permitted items from a source such as Gmail or Google Calendar. Vex links related messages and meeting notes to existing records when the evidence supports the match.
-2. Agents extract what changed and who owes the next move. They can log routine activity under vault policy and stage material or uncertain changes for review. Each proposed change links to its sources.
-3. Humans and agents can work directly in Obsidian, any Markdown editor, or the CLI. A private Git repository shares changes when users reconnect. The planned web app gives teammates remote access to the same vault and review workflow.
+The repository has working CRM and source contracts, a local Markdown vault engine, and Git sync with conflict handling. The CLI, intake pipeline, LanceDB search and provider adapters remain planned work. Check the [implementation tracker](outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx) for current package status and acceptance gates. L01 and L02 have implementation slices, but remain in progress until their tracked dependencies and acceptance evidence are complete.
 
-The canonical records use YAML frontmatter and Markdown. An embedded LanceDB index on each machine supports offline search and cited retrieval. Hosted search and dashboards use a separate index built from accepted Git commits. Product records describe sellable inventory across industries. Opportunities track sales with specific buyers.
+The [foundation review](planning/work-packages/foundation-review.md) records contract and repository findings. The [implementation plan](planning/implementation-plan.md) links package specs and release gates. Do not infer package completion from code being present; the tracker is the status source.
 
-## Project status
+## What works today
 
-The repository includes the Python scaffold, F02 CRM and command contracts, F03 source and adapter contracts with fixtures, and F04 provider access and data-flow decisions. The local vault, intake, CLI and connector implementations remain future work. Check the [implementation tracker](outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx) for package status and acceptance evidence. F01's scaffold is present, but its acceptance checks have not yet been recorded there.
+- `vex.record_contract` defines CRM record validation and command models. `vex.source_contract` defines source artifact models and adapter interfaces.
+- `vex.vault` opens or initializes a vault, parses Markdown records, validates the full tree and relationships, computes byte-based revisions, reads snapshots and applies managed changes with locking, recovery and audit receipts.
+- `vex.sync` synchronizes Git branches, validates candidate commits, merges independent record fields and non-overlapping body edits, and preserves conflicting versions for explicit review and resolution.
+- Synthetic examples live under `tests/fixtures/`. Contract, vault and sync tests live under `tests/`.
 
-The first product milestone is a local vault that two users can edit, search and sync. The personal intake pilot starts with Gmail, Google Calendar and manual capture. Provider decisions are documented for future connectors: Gmail and Calendar use Google's official `gwscli` behind a local read-only adapter; WhatsApp uses the proposed local `wacli` path; Telegram uses `better-tg-cli` behind a read-only wrapper and chat allowlist. These decisions do not establish account eligibility or live authorization. Read [provider coverage](docs/connectors/provider-coverage.md) and [pilot data flows](docs/connectors/pilot-data-flows.md) before implementing provider access.
+The application CLI is planned for L04 and is not available yet. Use the Python service APIs directly for development. `docs/git-sync.md` shows the sync, candidate validation, conflict inspection and resolution flow. The test remote hook described there is not a production authentication mechanism; T01 owns the hosted acceptance path.
 
-Agent skills will live under `.agents/skills/` when their workflows are implemented. The first Vex skill must include a `SKILL.md` describing when to invoke it, its inputs and commands, evidence citations, and the changes it can propose or apply.
+## How the system is organized
 
-## Development setup
+Canonical records are Markdown files with YAML frontmatter, stable IDs and evidence links. Users can edit those files offline. The vault engine validates record and relationship rules and protects managed writes. The sync engine shares Git commits and checks complete candidate trees before publication. Conflicts remain recoverable for human review.
 
-Install Python 3.12 and [uv](https://docs.astral.sh/uv/), then run:
+Each private vault belongs in its own data repository, separate from this code repository. Git shares the Markdown changes. The future local LanceDB index will be built outside Git on each machine; hosted search will use a separate index built from accepted commits. Products represent sellable inventory. Opportunities represent a buyer's commercial pursuit.
+
+For the product scope and write rules, read the [PRD](planning/prd.md) and [architecture](planning/architecture.md). For provider modes and boundaries, read [provider coverage](docs/connectors/provider-coverage.md) and [pilot data flows](docs/connectors/pilot-data-flows.md). The provider decisions are documented plans, not proof of account authorization.
+
+## Get started
+
+Install Python 3.12 and [uv](https://docs.astral.sh/uv/). From the repository root:
 
 ```sh
 uv lock --check
@@ -30,29 +37,47 @@ uv run --locked pytest
 uv build
 ```
 
-To run one test file, use `uv run --locked pytest tests/test_bootstrap.py`. The application CLI is planned for work package L04 and is not yet available.
+To run a focused test suite:
+
+```sh
+uv run --locked pytest tests/record_contract
+uv run --locked pytest tests/source_contract
+uv run --locked pytest tests/vault
+uv run --locked pytest tests/sync
+```
+
+The vault and sync APIs are exported from `vex.vault` and `vex.sync`. For example, initialize a local vault and validate its current contents:
+
+```python
+from vex.vault import initialize_vault, load_snapshot
+
+vault = initialize_vault("/path/to/private-vault", vault_id="vault_example")
+snapshot = load_snapshot(vault)
+if not snapshot.valid:
+    for issue in snapshot.diagnostics:
+        print(issue)
+```
+
+Keep real contact data and provider content out of this repository. Use synthetic fixtures for development. See [AGENTS.md](AGENTS.md) for package workflow, design rules and provider boundaries.
+
+## Repository map
+
+| Path | Contents |
+| --- | --- |
+| `src/vex/record_contract/` | CRM record models and command contracts |
+| `src/vex/source_contract/` | Source input models and adapter interfaces |
+| `src/vex/vault/` | Markdown vault parsing, validation, snapshots and managed writes |
+| `src/vex/sync/` | Git sync, semantic merge, conflict recovery and candidate validation |
+| `tests/fixtures/crm/` | Synthetic CRM records and command examples |
+| `tests/fixtures/sources/` | Valid, invalid and replay source examples |
+| `tests/fixtures/local_vault/` | Synthetic Markdown vault records |
+| `tests/` | Contract, vault and sync acceptance tests |
+| `docs/git-sync.md` | Local sync flow, conflict handling and remote acceptance contract |
+| `planning/work-packages/` | Ownership boundaries and acceptance criteria |
+| `.github/workflows/ci.yml` | Python 3.12 lint, test, lock and build checks on Linux and macOS |
 
 ## Contributing
 
-Start with [AGENTS.md](AGENTS.md), then read the [PRD](planning/prd.md), [architecture](planning/architecture.md), and the relevant work package spec. Choose a package from the [implementation plan](planning/implementation-plan.md#parallel-work-packages). Check dependencies and acceptance evidence in the [implementation tracker](outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx), and keep its owner, status, checks and evidence current. Use synthetic fixtures and keep provider credentials, sessions, raw content and private vault data out of the code repository.
+Start with [AGENTS.md](AGENTS.md), then read the [PRD](planning/prd.md), [architecture](planning/architecture.md) and the relevant package specification. Choose work from the [implementation plan](planning/implementation-plan.md), check dependencies and acceptance evidence in the tracker, and keep that evidence current. Preserve existing work in the checkout and keep changes within the package's ownership scope.
 
-| Path | Current contents |
-| --- | --- |
-| `src/vex/record_contract/` | CRM record models and command contracts from F02 |
-| `src/vex/source_contract/` | Source input models and adapter interfaces from F03 |
-| `tests/fixtures/crm/` | Synthetic CRM records and command examples |
-| `tests/fixtures/sources/` | Valid, invalid and replay source examples |
-| `tests/` | Contract validation and package smoke tests |
-| `.github/workflows/ci.yml` | Pull request and push checks |
-| `planning/work-packages/` | Package ownership, build steps and acceptance criteria |
-
-| Document | What it covers |
-| --- | --- |
-| [Product requirements](planning/prd.md) | Who Vex is for, what it automates and what people review |
-| [Architecture](planning/architecture.md) | Record format, offline Git sync, permissions and search |
-| [Source ingestion](planning/source-ingestion.md) | Connector interface, canonical source types and example records |
-| [Implementation plan](planning/implementation-plan.md) | Build sequence, parallel work packages and release checks |
-| [Provider coverage](docs/connectors/provider-coverage.md) | Supported modes, access boundaries, provider evidence and open checks |
-| [Pilot data flows](docs/connectors/pilot-data-flows.md) | Local and hosted data movement, retention, review and revocation flows |
-
-Vex builds on the linked `crm-logic` project's schema, workflow patterns and example records. The implementation plan describes what to carry forward and how to map legacy inventory to Products.
+Vex builds on the linked `crm-logic` project's schema, workflow patterns and examples. Preserve its entity distinctions and relationship semantics, applying Vex's design where it has a newer convention.
