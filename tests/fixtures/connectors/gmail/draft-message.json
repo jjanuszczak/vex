@@ -1,0 +1,11 @@
+{
+  "id": "gmail_message_draft_001",
+  "threadId": "gmail_thread_draft_001",
+  "historyId": "9003",
+  "internalDate": "1797008400000",
+  "labelIds": ["DRAFT", "SENT"],
+  "payload": {"headers": [
+    {"name": "From", "value": "User <user@example.test>"},
+    {"name": "To", "value": "Buyer <buyer@example.test>"}
+  ]}
+}

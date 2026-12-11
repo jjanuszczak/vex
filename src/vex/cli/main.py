@@ -19,6 +19,7 @@ from vex.search import SearchFilters, index_status, rebuild, search
 from vex.sync import SyncFailure, inspect_conflict, resolve_conflict, sync
 from vex.vault import VaultFailure, execute, initialize_vault, load_snapshot, open_vault
 from vex.vault.engine import MARKER
+from vex.intake import IntakeFailure, IntakeService, capture_manual
 
 EXIT_OK = 0
 EXIT_FAILURE = 1
@@ -147,6 +148,18 @@ def _parser() -> argparse.ArgumentParser:
     resolve = conflict_sub.add_parser("resolve")
     resolve.add_argument("id")
     resolve.add_argument("--from", dest="directory", required=True)
+    intake = sub.add_parser("intake")
+    intake_sub = intake.add_subparsers(dest="intake_action", required=True)
+    intake_sub.add_parser("status")
+    capture = sub.add_parser("capture")
+    capture_sub = capture.add_subparsers(dest="capture_action", required=True)
+    manual = capture_sub.add_parser("manual")
+    manual.add_argument("file")
+    manual.add_argument("--capture-id", required=True)
+    manual.add_argument("--owner-id", required=True)
+    manual.add_argument("--summary-file", required=True)
+    manual.add_argument("--confirm-vault-audience", action="store_true")
+    manual.add_argument("--provenance-url")
     return p
 
 
@@ -183,6 +196,20 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
         vault = initialize_vault(args.path, args.vault_id)
         return {"vault_id": vault.vault_id, "root": str(vault.root)}, EXIT_OK, False
     vault = _selected_vault(args.vault)
+    if command == "intake":
+        return IntakeService(vault).status(), EXIT_OK, False
+    if command == "capture":
+        try:
+            summary = Path(args.summary_file).read_text(encoding="utf-8")
+            result = capture_manual(vault, {"file": args.file, "capture_id": args.capture_id,
+                "owner_id": args.owner_id, "summary": summary,
+                "confirm_vault_audience": args.confirm_vault_audience,
+                "provenance_url": args.provenance_url},
+                actor=f"local:{__import__('getpass').getuser()}")
+            return result, EXIT_OK, False
+        except (OSError, IntakeFailure) as exc:
+            code = exc.code if isinstance(exc, IntakeFailure) else "invalid_input"
+            raise CliError(code, str(exc)) from exc
     if command == "new":
         record_id = args.id or f"{args.type}_{uuid.uuid4().hex}"
         if args.operation_id and not args.id:

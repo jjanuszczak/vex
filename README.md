@@ -16,6 +16,9 @@ The [foundation review](planning/work-packages/foundation-review.md) records con
 - `vex.cli` provides local record, validation, search, review and explicit sync commands. See [the CLI reference](docs/cli.md).
 - `vex.search` builds a disposable LanceDB projection outside the vault and Git repository. The CLI uses keyword search. The Python search API accepts an embedding adapter for hybrid retrieval.
 - `vex.migration` plans and applies crm-logic Markdown imports through a reviewed JSON manifest and the vault batch writer. Its implementation remains in progress against the full L05 acceptance suite.
+- `vex.intake` provides a local SQLite queue, checkpointed adapter runner, policy-gated source publication, manual summary capture and `vex intake status`. See [local intake](docs/intake.md) for state, policy and retention boundaries.
+- `vex.connectors.gmail` maps messages and implements timestamp-window polling through the F03 client boundary, with overlap, scoped page checkpoints, and a bounded read-only `gwscli` transport. Live mailbox acceptance and the account/data-flow gate remain open; see [Gmail adapter status](docs/connectors/gmail.md).
+- `vex.connectors.google_calendar` maps Calendar events and polls allowlisted calendars through a sync-token client or gwscli rolling snapshot. Bounded live snapshot acceptance remains open; see [Google Calendar adapter status](docs/connectors/google-calendar.md).
 - Synthetic examples live under `tests/fixtures/`. Contract, vault, sync, migration and search tests live under `tests/`.
 
 Install the project with `uv sync` to use the `vex` command. `docs/cli.md` documents local record work, cited search, review and explicit Git sync. `docs/git-sync.md` shows the sync, candidate validation, conflict inspection and resolution flow. The test remote hook described there is not a production authentication mechanism; T01 owns the hosted acceptance path.

@@ -1,0 +1,11 @@
+{
+  "id": "occurrence_synthetic_01",
+  "etag": "\"synthetic-rev-1\"",
+  "updated": "2026-12-01T00:00:00Z",
+  "status": "confirmed",
+  "recurringEventId": "series_synthetic_01",
+  "originalStartTime": {"dateTime": "2026-12-12T10:00:00+08:00"},
+  "start": {"dateTime": "2026-12-12T11:00:00+08:00"},
+  "end": {"dateTime": "2026-12-12T12:00:00+08:00"},
+  "summary": "Synthetic planning session"
+}

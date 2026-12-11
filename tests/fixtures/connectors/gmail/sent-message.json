@@ -1,0 +1,17 @@
+{
+  "id": "gmail_message_sent_001",
+  "threadId": "gmail_thread_001",
+  "historyId": "9002",
+  "internalDate": "1797004800000",
+  "labelIds": ["SENT", "INBOX"],
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      {"name": "From", "value": "User Alias <advisor.alias@example.test>"},
+      {"name": "To", "value": "Buyer <buyer@example.test>"},
+      {"name": "Subject", "value": "Re: Project proposal"},
+      {"name": "In-Reply-To", "value": "<rfc-001@example.test>"}
+    ],
+    "body": {"size": 37, "data": "U0VOVElORUxfU0VOVF9CT0RZX1NIT1VMRF9OT1RfTEVBSw=="}
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "id": "occurrence_synthetic_01",
+  "status": "cancelled",
+  "recurringEventId": "series_synthetic_01",
+  "originalStartTime": {"dateTime": "2026-12-12T10:00:00+08:00"}
+}

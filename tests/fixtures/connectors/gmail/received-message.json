@@ -1,0 +1,26 @@
+{
+  "id": "gmail_message_received_001",
+  "threadId": "gmail_thread_001",
+  "historyId": "9001",
+  "internalDate": "1797001200000",
+  "labelIds": ["INBOX", "UNREAD"],
+  "snippet": "SENTINEL_RAW_SNIPPET_SHOULD_NOT_LEAK",
+  "payload": {
+    "mimeType": "multipart/mixed",
+    "headers": [
+      {"name": "fRoM", "value": "Buyer <Buyer@Example.Test>"},
+      {"name": "To", "value": "Sales <sales@example.test>"},
+      {"name": "Cc", "value": "Observer <observer@example.test>"},
+      {"name": "Subject", "value": "=?UTF-8?Q?Project_=E2=80=93_Proposal?="},
+      {"name": "Message-ID", "value": "<rfc-001@example.test>"},
+      {"name": "Bcc", "value": "private-bcc@example.test"}
+    ],
+    "body": {"size": 42, "data": "U0VOVElORUxfUkFXX0JPRFlfU0hPVUxEX05PVF9MRUFL"},
+    "parts": [
+      {"filename": "requirements.pdf", "mimeType": "application/pdf",
+       "body": {"attachmentId": "opaque_attachment_001", "size": 7}},
+      {"mimeType": "text/plain", "body": {"size": 40,
+       "data": "U0VOVElORUxfUkFXX1FVb1RFRF9ISVNUb1JZX1NIT1VMRF9OT1RfTEVBSw=="}}
+    ]
+  }
+}
