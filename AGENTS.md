@@ -14,8 +14,11 @@ Vex is an offline-first CRM for developers, agents and sales teams. Canonical re
 - `src/vex/record_contract/` and `src/vex/source_contract/` contain the CRM command, record, source and adapter contracts.
 - `src/vex/vault/` reads and validates Markdown vaults, reports relationship and source identity issues, computes byte-based revisions, and applies transactional managed writes with receipts and recovery journals.
 - `src/vex/sync/` synchronizes Git clones, validates candidate Git trees, merges independent record fields and body edits, and preserves conflicting versions for review. `docs/git-sync.md` describes use and the test remote gate.
+- `src/vex/cli/` provides the installed `vex` command for local CRUD, validation, search, review and explicit Git sync. `docs/cli.md` is the command reference.
+- `src/vex/search/` maintains a disposable local LanceDB projection outside the vault and Git repository. The CLI currently runs keyword search; the search API accepts an embedding adapter for hybrid search.
+- `src/vex/migration/` provides a manifest-driven `python -m vex.migration plan/apply` importer for crm-logic Markdown. Its current slice generates stable IDs, resolves supported legacy links, validates the candidate tree and applies valid batches through `vex.vault`.
 - `tests/fixtures/` contains synthetic CRM, source and local vault examples. `tests/` contains contract, vault and sync tests.
-- The CLI, intake pipeline, local search index and provider adapters are not implemented yet. Check package specs and the tracker before starting work. L01 and L02 implementation slices exist; their tracker acceptance gates remain in progress.
+- Intake, provider adapters and the web application are not implemented yet. Check package specs and the tracker before starting work. L01–L05 implementation slices exist, but their tracker acceptance gates remain in progress; G01 has not run.
 
 ## Setup and checks
 
@@ -31,7 +34,25 @@ uv build
 
 Run focused suites with `uv run --locked pytest tests/vault`, `uv run --locked pytest tests/sync`, `uv run --locked pytest tests/record_contract` or `uv run --locked pytest tests/source_contract`.
 
-The vault service can be imported as `from vex.vault import ...`; Git sync as `from vex.sync import ...`. There is no CLI command interface yet. For examples of local sync, conflict review and resolution, see [docs/git-sync.md](docs/git-sync.md).
+Run the migration and search suites with `uv run --locked pytest tests/migration` and `uv run --locked pytest tests/search`. Use `uv run --locked vex --vault PATH validate` to validate a local vault, and `uv run --locked vex --vault PATH index status` to inspect its local search projection.
+
+For a legacy import, keep the manifest and overrides outside both repositories. Plan first, review the manifest and blockers, then apply only after the plan is acceptable:
+
+```sh
+uv run --locked python -m vex.migration plan \
+  --source /path/to/crm-logic/crm-data \
+  --vault /path/to/private-vault \
+  --manifest /path/outside-repositories/import-plan.json \
+  --default-owner owner_local \
+  --overrides /path/outside-repositories/import-overrides.json
+uv run --locked python -m vex.migration apply \
+  --source /path/to/crm-logic/crm-data \
+  --vault /path/to/private-vault \
+  --manifest /path/outside-repositories/import-plan.json \
+  --actor-id local_operator
+```
+
+The plan can contain migrated frontmatter and Markdown. Treat it as private data. `--skip-blocked` applies only the validated subset and leaves blocked records out; use it only when a partial import is intended. The importer does not commit or push the destination. For CLI examples and sync review, see [docs/cli.md](docs/cli.md) and [docs/git-sync.md](docs/git-sync.md).
 
 ## First contribution
 

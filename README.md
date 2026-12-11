@@ -4,7 +4,7 @@ Vex is an offline-first CRM for developers, agents and sales teams. It turns evi
 
 ## Project state
 
-The repository has working CRM and source contracts, a local Markdown vault engine, and Git sync with conflict handling. The CLI, intake pipeline, LanceDB search and provider adapters remain planned work. Check the [implementation tracker](outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx) for current package status and acceptance gates. L01 and L02 have implementation slices, but remain in progress until their tracked dependencies and acceptance evidence are complete.
+The repository has working CRM and source contracts, a local Markdown vault engine, Git sync with conflict handling, cited local search, and the installed `vex` CLI. Intake and provider adapters remain planned work. Check the [implementation tracker](outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx) for current package status and acceptance gates. Package implementation does not imply its acceptance gates are complete.
 
 The [foundation review](planning/work-packages/foundation-review.md) records contract and repository findings. The [implementation plan](planning/implementation-plan.md) links package specs and release gates. Do not infer package completion from code being present; the tracker is the status source.
 
@@ -13,15 +13,18 @@ The [foundation review](planning/work-packages/foundation-review.md) records con
 - `vex.record_contract` defines CRM record validation and command models. `vex.source_contract` defines source artifact models and adapter interfaces.
 - `vex.vault` opens or initializes a vault, parses Markdown records, validates the full tree and relationships, computes byte-based revisions, reads snapshots and applies managed changes with locking, recovery and audit receipts.
 - `vex.sync` synchronizes Git branches, validates candidate commits, merges independent record fields and non-overlapping body edits, and preserves conflicting versions for explicit review and resolution.
-- Synthetic examples live under `tests/fixtures/`. Contract, vault and sync tests live under `tests/`.
+- `vex.cli` provides local record, validation, search, review and explicit sync commands. See [the CLI reference](docs/cli.md).
+- `vex.search` builds a disposable LanceDB projection outside the vault and Git repository. The CLI uses keyword search. The Python search API accepts an embedding adapter for hybrid retrieval.
+- `vex.migration` plans and applies crm-logic Markdown imports through a reviewed JSON manifest and the vault batch writer. Its implementation remains in progress against the full L05 acceptance suite.
+- Synthetic examples live under `tests/fixtures/`. Contract, vault, sync, migration and search tests live under `tests/`.
 
-The application CLI is planned for L04 and is not available yet. Use the Python service APIs directly for development. `docs/git-sync.md` shows the sync, candidate validation, conflict inspection and resolution flow. The test remote hook described there is not a production authentication mechanism; T01 owns the hosted acceptance path.
+Install the project with `uv sync` to use the `vex` command. `docs/cli.md` documents local record work, cited search, review and explicit Git sync. `docs/git-sync.md` shows the sync, candidate validation, conflict inspection and resolution flow. The test remote hook described there is not a production authentication mechanism; T01 owns the hosted acceptance path.
 
 ## How the system is organized
 
 Canonical records are Markdown files with YAML frontmatter, stable IDs and evidence links. Users can edit those files offline. The vault engine validates record and relationship rules and protects managed writes. The sync engine shares Git commits and checks complete candidate trees before publication. Conflicts remain recoverable for human review.
 
-Each private vault belongs in its own data repository, separate from this code repository. Git shares the Markdown changes. The future local LanceDB index will be built outside Git on each machine; hosted search will use a separate index built from accepted commits. Products represent sellable inventory. Opportunities represent a buyer's commercial pursuit.
+Each private vault belongs in its own data repository, separate from this code repository. Git shares the Markdown changes. Each machine builds its local LanceDB index outside Git; hosted search will use a separate index built from accepted commits. Products represent sellable inventory. Opportunities represent a buyer's commercial pursuit.
 
 For the product scope and write rules, read the [PRD](planning/prd.md) and [architecture](planning/architecture.md). For provider modes and boundaries, read [provider coverage](docs/connectors/provider-coverage.md) and [pilot data flows](docs/connectors/pilot-data-flows.md). The provider decisions are documented plans, not proof of account authorization.
 
@@ -44,7 +47,51 @@ uv run --locked pytest tests/record_contract
 uv run --locked pytest tests/source_contract
 uv run --locked pytest tests/vault
 uv run --locked pytest tests/sync
+uv run --locked pytest tests/migration
+uv run --locked pytest tests/search
 ```
+
+Install the repository and initialize a separate private vault:
+
+```sh
+uv sync --locked
+uv run --locked vex init /path/to/private-vault --vault-id vault_private
+uv run --locked vex --vault /path/to/private-vault new organization \
+  --id org_example --title "Example Energy" --owner-id user_local
+uv run --locked vex --vault /path/to/private-vault validate
+```
+
+See [the CLI reference](docs/cli.md) for cited search, revision-checked updates, read-only proposal review, JSON command replay and explicit Git sync.
+
+## Migrate a crm-logic vault
+
+Keep the source CRM, destination vault, migration manifest and overrides in separate locations. The manifest contains imported record data, so store it outside both repositories and review its blockers before applying it.
+
+```sh
+uv run --locked python -m vex.migration plan \
+  --source /path/to/crm-logic/crm-data \
+  --vault /path/to/private-vault \
+  --manifest /path/outside-repositories/import-plan.json \
+  --default-owner owner_local \
+  --overrides /path/outside-repositories/import-overrides.json
+uv run --locked python -m vex.migration apply \
+  --source /path/to/crm-logic/crm-data \
+  --vault /path/to/private-vault \
+  --manifest /path/outside-repositories/import-plan.json \
+  --actor-id local_operator
+```
+
+The importer does not commit or push. `--skip-blocked` applies only the validated subset and leaves blocked records out. Use it only when a partial import is intended. Review exclusions and unresolved relationships before treating an import as complete.
+
+## Check local search
+
+```sh
+uv run --locked vex --vault /path/to/private-vault --json index status
+uv run --locked vex --vault /path/to/private-vault --json index rebuild
+uv run --locked vex --vault /path/to/private-vault --json search "energy investment"
+```
+
+`refresh_state: ready` and a nonzero `record_count` confirm a built local projection. The CLI currently reports `mode: keyword`; no embedding model is configured for vector or hybrid search.
 
 The vault and sync APIs are exported from `vex.vault` and `vex.sync`. For example, initialize a local vault and validate its current contents:
 
@@ -68,11 +115,15 @@ Keep real contact data and provider content out of this repository. Use syntheti
 | `src/vex/source_contract/` | Source input models and adapter interfaces |
 | `src/vex/vault/` | Markdown vault parsing, validation, snapshots and managed writes |
 | `src/vex/sync/` | Git sync, semantic merge, conflict recovery and candidate validation |
+| `src/vex/cli/` | Installed `vex` command and JSON transport |
+| `src/vex/search/` | Local LanceDB projection and cited search |
+| `src/vex/migration/` | Reviewed crm-logic migration plan and apply service |
 | `tests/fixtures/crm/` | Synthetic CRM records and command examples |
 | `tests/fixtures/sources/` | Valid, invalid and replay source examples |
 | `tests/fixtures/local_vault/` | Synthetic Markdown vault records |
-| `tests/` | Contract, vault and sync acceptance tests |
+| `tests/` | Contract, vault, sync, migration and search tests |
 | `docs/git-sync.md` | Local sync flow, conflict handling and remote acceptance contract |
+| `docs/cli.md` | CLI reference and JSON examples |
 | `planning/work-packages/` | Ownership boundaries and acceptance criteria |
 | `.github/workflows/ci.yml` | Python 3.12 lint, test, lock and build checks on Linux and macOS |
 

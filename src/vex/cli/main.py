@@ -1,0 +1,485 @@
+"""Installed ``vex`` command for offline record, search, and Git work."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import uuid
+from dataclasses import asdict, is_dataclass
+from datetime import date, datetime
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+from pydantic import ValidationError
+
+from vex.record_contract import validate_command, validate_record
+from vex.search import SearchFilters, index_status, rebuild, search
+from vex.sync import SyncFailure, inspect_conflict, resolve_conflict, sync
+from vex.vault import VaultFailure, execute, initialize_vault, load_snapshot, open_vault
+from vex.vault.engine import MARKER
+
+EXIT_OK = 0
+EXIT_FAILURE = 1
+EXIT_INVALID = 2
+EXIT_NOT_FOUND = 3
+EXIT_CONFLICT = 4
+EXIT_FORBIDDEN = 5
+
+
+class CliError(Exception):
+    def __init__(self, code: str, message: str, exit_code: int = EXIT_INVALID):
+        super().__init__(message)
+        self.code, self.exit_code = code, exit_code
+
+
+def _jsonable(value: Any) -> Any:
+    if hasattr(value, "model_dump"):
+        return _jsonable(value.model_dump(mode="json", exclude_none=True))
+    if is_dataclass(value):
+        return _jsonable(asdict(value))
+    if isinstance(value, dict):
+        return {str(k): _jsonable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [_jsonable(v) for v in value]
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, Path):
+        return str(value)
+    return value
+
+
+def _emit(
+    args: argparse.Namespace,
+    command: str,
+    result: Any = None,
+    error: CliError | None = None,
+    *,
+    native: bool = False,
+) -> None:
+    if args.json:
+        if native:
+            data = _jsonable(result)
+        elif error:
+            data = {
+                "cli_version": 1,
+                "command": command,
+                "error": {"code": error.code, "message": str(error)},
+            }
+        else:
+            data = {"cli_version": 1, "command": command, "result": _jsonable(result)}
+        print(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+        return
+    if error:
+        print(f"Error ({error.code}): {error}", file=sys.stderr)
+    else:
+        print(json.dumps(_jsonable(result), ensure_ascii=False, indent=2))
+
+
+def _read_json(path: str) -> Any:
+    text = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8")
+    return json.loads(text)
+
+
+def _selected_vault(explicit: str | None) -> Any:
+    if explicit:
+        return open_vault(explicit)
+    cwd = Path.cwd().resolve()
+    for root in (cwd, *cwd.parents):
+        if (root / MARKER).is_file():
+            return open_vault(root)
+    raise CliError(
+        "vault_not_found", "no Vex vault found in this directory or its parents", EXIT_FAILURE
+    )
+
+
+def _add_filters(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--type")
+    parser.add_argument("--related-to")
+    parser.add_argument("--category")
+    parser.add_argument("--availability")
+
+
+def _parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="vex")
+    p.add_argument("--vault", help="select a vault explicitly")
+    p.add_argument("--json", action="store_true", help="emit the JSON output contract")
+    sub = p.add_subparsers(dest="subcommand", required=True)
+
+    init = sub.add_parser("init")
+    init.add_argument("path")
+    init.add_argument("--vault-id", required=True)
+    new = sub.add_parser("new")
+    new.add_argument("type")
+    new.add_argument("--title", required=True)
+    new.add_argument("--owner-id", required=True)
+    new.add_argument("--id")
+    new.add_argument("--fields")
+    new.add_argument("--body")
+    new.add_argument("--operation-id")
+    get = sub.add_parser("get")
+    get.add_argument("id")
+    listing = sub.add_parser("list")
+    _add_filters(listing)
+    execute_p = sub.add_parser("execute")
+    execute_p.add_argument("file")
+    sub.add_parser("validate")
+    find = sub.add_parser("search")
+    find.add_argument("query")
+    _add_filters(find)
+    find.add_argument("--limit", type=int, default=10)
+    index = sub.add_parser("index")
+    index_sub = index.add_subparsers(dest="index_action", required=True)
+    index_sub.add_parser("status")
+    index_sub.add_parser("rebuild")
+    review = sub.add_parser("review")
+    review.add_argument("proposal_id", nargs="?")
+    sync_p = sub.add_parser("sync")
+    sync_p.add_argument("--remote")
+    sync_p.add_argument("--branch")
+    conflict = sub.add_parser("conflict")
+    conflict_sub = conflict.add_subparsers(dest="conflict_action", required=True)
+    show = conflict_sub.add_parser("show")
+    show.add_argument("id")
+    resolve = conflict_sub.add_parser("resolve")
+    resolve.add_argument("id")
+    resolve.add_argument("--from", dest="directory", required=True)
+    return p
+
+
+def _record_dict(doc: Any) -> dict[str, Any]:
+    result = doc.record.model_dump(mode="json", exclude_none=True)
+    if doc.source_fields:
+        result.update(doc.source_fields.model_dump(mode="json", exclude_none=True))
+    return result
+
+
+def _nested_ids(value: Any) -> set[str]:
+    found: set[str] = set()
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key.endswith("_id") and isinstance(item, str):
+                found.add(item)
+            elif key.endswith("_ids") and isinstance(item, list):
+                found.update(v for v in item if isinstance(v, str))
+            else:
+                found.update(_nested_ids(item))
+    elif isinstance(value, list):
+        for item in value:
+            found.update(_nested_ids(item))
+    return found
+
+
+def _filters(args: argparse.Namespace) -> tuple[str | None, str | None, str | None, str | None]:
+    return args.type, args.related_to, args.category, args.availability
+
+
+def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
+    command = args.subcommand
+    if command == "init":
+        vault = initialize_vault(args.path, args.vault_id)
+        return {"vault_id": vault.vault_id, "root": str(vault.root)}, EXIT_OK, False
+    vault = _selected_vault(args.vault)
+    if command == "new":
+        record_id = args.id or f"{args.type}_{uuid.uuid4().hex}"
+        if args.operation_id and not args.id:
+            raise CliError("invalid_usage", "--operation-id requires an explicit --id")
+        try:
+            fields = _read_json(args.fields) if args.fields else {}
+        except (OSError, json.JSONDecodeError) as exc:
+            raise CliError("invalid_input", str(exc)) from exc
+        if not isinstance(fields, dict):
+            raise CliError("invalid_input", "--fields must contain a JSON object")
+        forbidden = {"id", "type", "schema_version", "title", "owner_id"}.intersection(fields)
+        if forbidden:
+            raise CliError(
+                "invalid_input",
+                f"--fields cannot override envelope fields: {', '.join(sorted(forbidden))}",
+            )
+        record_data = {
+            "schema_version": 1,
+            "id": record_id,
+            "type": args.type,
+            "title": args.title,
+            "owner_id": args.owner_id,
+            **fields,
+        }
+        try:
+            record = validate_record(record_data)
+        except ValidationError as exc:
+            raise CliError("invalid_record", str(exc)) from exc
+        body = Path(args.body).read_text(encoding="utf-8") if args.body else ""
+        try:
+            request = validate_command(
+                {
+                    "command_version": 1,
+                    "vault_id": vault.vault_id,
+                    "operation_id": args.operation_id or f"op_{uuid.uuid4().hex}",
+                    "operation": "create_record",
+                    "payload": {
+                        "record": record.model_dump(mode="json", exclude_none=True),
+                        "body": body,
+                    },
+                }
+            )
+        except ValidationError as exc:
+            raise CliError("invalid_record", str(exc)) from exc
+        result = execute(vault, request, actor_id=f"local:{__import__('getpass').getuser()}")
+        if result.__class__.__name__ == "CommandError":
+            return result, _command_exit(result), False
+        return result, EXIT_OK, False
+    if command == "get":
+        snapshot = load_snapshot(vault)
+        doc = snapshot.documents.get(args.id)
+        if doc is None:
+            raise CliError("record_not_found", f"record not found: {args.id}", EXIT_NOT_FOUND)
+        return (
+            {
+                "record": _record_dict(doc),
+                "path": doc.path,
+                "revision": doc.revision,
+                "body": doc.body,
+            },
+            EXIT_OK,
+            False,
+        )
+    if command == "list":
+        snapshot = load_snapshot(vault)
+        typ, related, category, availability = _filters(args)
+        rows = []
+        for doc in snapshot.documents.values():
+            record = _record_dict(doc)
+            linked = _nested_ids(record)
+            reverse_linked = related and doc.id in snapshot.reverse_references.get(related, set())
+            if (typ and doc.record.type != typ) or (
+                related and related not in linked and not reverse_linked
+            ):
+                continue
+            if (category or availability) and doc.record.type != "product":
+                continue
+            if category and record.get("category") != category:
+                continue
+            if availability and record.get("availability_status") != availability:
+                continue
+            rows.append({"record": record, "path": doc.path, "revision": doc.revision})
+        rows.sort(
+            key=lambda row: (
+                row["record"]["type"],
+                row["record"]["title"].casefold(),
+                row["record"]["id"],
+            )
+        )
+        return (
+            {"records": rows, "invalid_drafts": _diagnostics(snapshot.diagnostics)},
+            EXIT_OK,
+            False,
+        )
+    if command == "execute":
+        try:
+            request = validate_command(_read_json(args.file))
+        except (OSError, json.JSONDecodeError, ValidationError, TypeError) as exc:
+            raise CliError("invalid_input", str(exc)) from exc
+        if request.operation in {"propose_changes", "apply_proposal"}:
+            raise CliError(
+                "unsupported_operation", "proposal operations are not available until I05"
+            )
+        result = execute(vault, request, actor_id=f"local:{__import__('getpass').getuser()}")
+        if result.__class__.__name__ == "CommandError":
+            return result, _command_exit(result), True
+        return result, EXIT_OK, True
+    if command == "validate":
+        snapshot = load_snapshot(vault)
+        return (
+            {
+                "valid": snapshot.valid,
+                "vault_id": snapshot.vault_id,
+                "issues": _diagnostics(snapshot.diagnostics),
+            },
+            (EXIT_OK if snapshot.valid else EXIT_INVALID),
+            False,
+        )
+    if command == "search":
+        typ, related, category, availability = _filters(args)
+        try:
+            response = search(
+                vault,
+                args.query,
+                filters=SearchFilters(
+                    types=(typ,) if typ else (),
+                    product_category=category,
+                    product_availability=availability,
+                    related_id=related,
+                ),
+                limit=args.limit,
+            )
+        except ValueError as exc:
+            raise CliError("invalid_usage", str(exc)) from exc
+        return response, EXIT_OK, False
+    if command == "index":
+        return (
+            (rebuild(vault) if args.index_action == "rebuild" else index_status(vault)),
+            EXIT_OK,
+            False,
+        )
+    if command == "review":
+        snapshot = load_snapshot(vault)
+        proposals = [d for d in snapshot.documents.values() if d.record.type == "proposal"]
+        if args.proposal_id:
+            proposals = [d for d in proposals if d.id == args.proposal_id]
+            if not proposals:
+                raise CliError(
+                    "record_not_found", f"proposal not found: {args.proposal_id}", EXIT_NOT_FOUND
+                )
+        else:
+            proposals = [d for d in proposals if d.frontmatter.get("status") == "pending"]
+        proposals.sort(key=lambda d: (d.record.title.casefold(), d.id))
+        return (
+            {
+                "proposals": [
+                    {
+                        "id": d.id,
+                        "title": d.record.title,
+                        "path": d.path,
+                        "revision": d.revision,
+                        "rationale": d.frontmatter.get("rationale"),
+                        "status": d.frontmatter.get("status"),
+                        "evidence_ids": d.frontmatter.get("evidence_ids", []),
+                        "suggested_commands": d.frontmatter.get("suggested_commands", []),
+                    }
+                    for d in proposals
+                ]
+            },
+            EXIT_OK,
+            False,
+        )
+    if command == "sync":
+        branch = args.branch or _git(vault.root, "branch", "--show-current")
+        if not branch:
+            raise CliError("invalid_usage", "detached HEAD; specify --branch")
+        upstream = _git(vault.root, "config", "--get", f"branch.{branch}.remote")
+        remotes = _git(vault.root, "remote")
+        if remotes and not upstream and not (args.remote and args.branch):
+            raise CliError(
+                "invalid_usage",
+                "this branch has no configured upstream; specify both --remote and --branch",
+            )
+        result = sync(vault, args.remote, branch)
+        payload = {
+            **_jsonable(result),
+            "git_status": _git(vault.root, "status", "--short", "--branch"),
+        }
+        if result.status in {"dirty_worktree", "conflict", "remote_advanced"}:
+            return payload, EXIT_CONFLICT, False
+        if result.status == "invalid_candidate":
+            return payload, EXIT_INVALID, False
+        if result.status == "remote_unavailable":
+            return payload, EXIT_FAILURE, False
+        return payload, EXIT_OK, False
+    if command == "conflict":
+        if args.conflict_action == "show":
+            item = inspect_conflict(vault, args.id)
+            return (
+                {
+                    "conflict_id": item.conflict_id,
+                    "base_commit": item.base_commit,
+                    "local_commit": item.local_commit,
+                    "incoming_commit": item.incoming_commit,
+                    "remote": item.remote,
+                    "branch": item.branch,
+                    "entries": [
+                        {
+                            "path": e.path,
+                            "record_id": e.record_id,
+                            "fields": e.fields,
+                            "reason": e.reason,
+                            "base": _version(e.base),
+                            "local": _version(e.local),
+                            "incoming": _version(e.incoming),
+                        }
+                        for e in item.entries
+                    ],
+                },
+                EXIT_OK,
+                False,
+            )
+        result = resolve_conflict(vault, args.id, args.directory)
+        payload = {
+            **_jsonable(result),
+            "git_status": _git(vault.root, "status", "--short", "--branch"),
+        }
+        if result.status in {"conflict", "remote_advanced", "dirty_worktree"}:
+            return payload, EXIT_CONFLICT, False
+        return payload, EXIT_INVALID if result.status == "invalid_candidate" else EXIT_OK, False
+    raise CliError("invalid_usage", f"unknown command: {command}")
+
+
+def _version(version: Any) -> dict[str, Any]:
+    return {
+        "commit": version.commit,
+        "revision": version.revision,
+        "content": version.data.decode("utf-8") if version.data is not None else None,
+    }
+
+
+def _git(root: Path, *args: str) -> str:
+    import subprocess
+
+    result = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def _diagnostics(issues: list[Any]) -> list[dict[str, Any]]:
+    return [{"path": i.source_file, "field": list(i.path), "message": i.message} for i in issues]
+
+
+def _command_exit(result: Any) -> int:
+    exits = {
+        "record_not_found": EXIT_NOT_FOUND,
+        "stale_revision": EXIT_CONFLICT,
+        "operation_conflict": EXIT_CONFLICT,
+        "forbidden": EXIT_FORBIDDEN,
+        "invalid_record": EXIT_INVALID,
+        "unsupported_schema_version": EXIT_INVALID,
+    }
+    return exits.get(result.code, EXIT_FAILURE)
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    parser = _parser()
+    try:
+        args = parser.parse_args(argv)
+        result, code, native = _run(args)
+        _emit(args, args.subcommand, result, native=native)
+        return code
+    except SystemExit as exc:
+        # argparse writes diagnostics to stderr; JSON callers still get the transport contract.
+        code = int(exc.code or 0)
+        if code and "--json" in argv:
+            shim = argparse.Namespace(json=True)
+            err = CliError("invalid_usage", "invalid command arguments")
+            _emit(shim, "usage", error=err)
+            return EXIT_INVALID
+        return code
+    except CliError as exc:
+        _emit(
+            args if "args" in locals() else argparse.Namespace(json="--json" in argv),
+            getattr(args, "subcommand", "unknown"),
+            error=exc,
+        )
+        return exc.exit_code
+    except (VaultFailure, SyncFailure, OSError, json.JSONDecodeError) as exc:
+        err = CliError(getattr(exc, "code", "io_error"), str(exc), EXIT_FAILURE)
+        _emit(
+            args if "args" in locals() else argparse.Namespace(json="--json" in argv),
+            getattr(args, "subcommand", "unknown"),
+            error=err,
+        )
+        return EXIT_FAILURE
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

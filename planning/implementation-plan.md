@@ -74,7 +74,20 @@ See the [foundation implementation review](work-packages/foundation-review.md) f
 - [L04 Developer and agent CLI](work-packages/l04-developer-agent-cli.md)
 - [L05 crm-logic migration](work-packages/l05-crm-logic-migration.md)
 
-Publish L01's interfaces first so L02, L03 and L05 can implement against fixtures. L04 can use service doubles until those integrations land. The specs define the shared boundaries and acceptance cases. G01 runs the integrated two-clone workflow after L04 and L05.
+Publish L01's interfaces first so L02, L03 and L05 can implement against fixtures. L04 can use service doubles until those integrations land.
+
+### Offline gate and intake handoffs
+
+| Handoff | First implementation task |
+| --- | --- |
+| [G01 Offline foundation gate](work-packages/g01-offline-foundation-gate.md) | Exercise the installed CLI, approved migration, cited working-tree search and gated Git sync in a synthetic two-clone test. Record Obsidian and provisioned-model results separately. |
+| [I01 Queue and capture policy](work-packages/i01-queue-capture-policy.md) | Publish durable page acceptance, lease processing and accepted evidence interfaces using F03 fixtures. |
+| [I02 Gmail adapter](work-packages/i02-gmail-adapter.md) | Build the Gmail mapper and history state machine against a fake client, then verify the pinned read-only CLI transport. |
+| [I03 Google Calendar adapter](work-packages/i03-google-calendar-adapter.md) | Build the event mapper and per-calendar token/occurrence state machine against a fake client. Coordinate CLI transport with I02. |
+| [I04 Threads and meeting correlation](work-packages/i04-threads-meeting-correlation.md) | Build source graph and meeting context with a fake I01 accepted source reader. Publish context and binding shapes for I05. |
+| [I05 Triage and proposal review](work-packages/i05-triage-proposal-review.md) | Implement the policy and review service against F02 fixtures, then connect I01 evidence and I04 context. |
+
+G01 can build its fixture workflow in parallel with intake. I02 and I03 can build their independent mapping and checkpoint cases using a fake I01 runner. I04 can assemble fixture context while I01 implements the accepted source reader. I05 can build lifecycle and approval against fake evidence and context. The acceptance dependencies in the package table still apply.
 
 Use the [implementation tracker](../outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx) for owners, status, target dates, blockers and PR links. This plan owns the scope and acceptance criteria. Share one working copy of the tracker for team updates.
 
