@@ -36,3 +36,10 @@ A citation includes source ID, vault byte revision, source event time and approv
 - Add tests for Gmail sent and received replies, quoted text excluded from a contribution, missing ancestor, multi-hop Telegram replies, cycle, out-of-order root arrival and provisional group aliasing. Demonstrate two Google Chat threads in one space remain distinct and cross-thread explicit links go to review. Verify native thread and reply IDs against sanitized provider-shaped evidence or document the remaining live check with X02.
 - Use the Calendar, Granola, Meet and Drive gold fixtures plus a synthetic Drive fixture sharing the Meet backing ID. Assert one meeting context, two distinct notes, one document evidence unit with both paths, stable Activity binding if present, and no join for a same-title unrelated meeting or series-wide code reused across occurrences.
 - Integrate one replay and late backfill with I05. Assert one current brief, the same existing commitment binding, no extra Task and no revived dismissal. Verify stale, deleted and unauthorized evidence gets withheld or reported partial as defined in I01. Run `uv run --locked pytest tests/correlation tests/source_contract`.
+
+
+## Implementation evidence (2026-12-11)
+
+- Added `vex.correlation` with accepted-source context assembly, deterministic revisions and citations, Calendar/Meet/Granola meeting-lineage matching, exact Google Meet backing-Drive deduplication, existing Activity lookup, and revision-checked reviewed-link persistence outside Git.
+- Added credential-free fixture tests for the Calendar, Meet, Granola and Drive lineage fixture, stale reviewed links, multi-hop reply roots, cycles, and separate native chat threads with cross-thread links. `uv run --locked pytest tests/correlation tests/source_contract tests/intake tests/vault` passes (43 tests); Ruff passes for the repository.
+- I05 task lifecycle integration, replay/backfill behavior, thread graph edge cases and live provider identity checks remain open. The package stays in progress until its full acceptance criteria are demonstrated.

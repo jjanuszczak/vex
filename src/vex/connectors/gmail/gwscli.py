@@ -39,6 +39,7 @@ class GwsCliGmailClient:
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
         max_output_bytes: int = DEFAULT_MAX_OUTPUT_BYTES,
         allow_thread_metadata_reads: bool = False,
+        content_mode: bool = False,
     ) -> None:
         resolved = str(binary_path) if binary_path is not None else shutil.which("gwscli")
         if not resolved or not Path(resolved).is_absolute():
@@ -52,6 +53,7 @@ class GwsCliGmailClient:
         self.timeout_seconds = timeout_seconds
         self.max_output_bytes = max_output_bytes
         self.allow_thread_metadata_reads = allow_thread_metadata_reads
+        self.content_mode = content_mode
         self._version_checked = False
         self._message_cache: dict[str, dict[str, Any]] = {}
 
@@ -81,25 +83,36 @@ class GwsCliGmailClient:
         )
         thread_refs, next_token = self._thread_refs(result)
         message_ids = self._enumerate_messages(thread_refs, after=after, before=before)
+        fingerprint = _page_fingerprint(message_ids, self._message_cache)
+        if offset and _decode_fingerprint(page_token) != fingerprint:
+            raise GmailClientError("continuation_page_drift")
         if offset > len(message_ids):
             raise GmailClientError("page_token_malformed")
         end = min(offset + page_size, len(message_ids))
         selected = message_ids[offset:end]
         self._message_cache = {message_id: self._message_cache[message_id] for message_id in selected}
         if end < len(message_ids):
-            next_token = _encode_page_token(provider_token, end)
+            next_token = _encode_page_token(provider_token, end, fingerprint)
         elif next_token is not None:
-            next_token = _encode_page_token(next_token, 0)
+            next_token = _encode_page_token(next_token, 0, None)
         return {
             "messages": [{"id": message_id} for message_id in selected],
             **({"nextPageToken": next_token} if next_token else {}),
         }
 
     def get_message(self, message_id: str) -> dict[str, Any]:
-        message = self._message_cache.pop(message_id, None)
-        if message is None:
+        metadata = self._message_cache.pop(message_id, None)
+        if metadata is None:
             raise GmailClientError("message_not_in_current_search_page")
-        return message
+        if not self.content_mode:
+            return metadata
+        self._ensure_version()
+        result = self._run_json([self.binary_path, "gmail", "get_message", "--messageId", message_id,
+                                 "--messageFormat", "PLAIN_TEXT"])
+        if result.get("id") != message_id:
+            raise GmailClientError("message_identity_mismatch")
+        normalized = self._normalize_message(metadata["threadId"], result, content_mode=True)
+        return normalized
 
     def _ensure_version(self) -> None:
         if self._version_checked:
@@ -199,7 +212,7 @@ class GwsCliGmailClient:
         return list(dict.fromkeys(selected))
 
     @staticmethod
-    def _normalize_message(thread_id: str, metadata: dict[str, Any]) -> dict[str, Any]:
+    def _normalize_message(thread_id: str, metadata: dict[str, Any], *, content_mode: bool = False) -> dict[str, Any]:
         message_id = metadata.get("id")
         date_value = metadata.get("date")
         internal_date = metadata.get("internalDate")
@@ -255,6 +268,13 @@ class GwsCliGmailClient:
         }
         if history_id is not None:
             message["historyId"] = history_id
+        if content_mode:
+            body = metadata.get("plaintextBody", "")
+            if not isinstance(body, str) or len(body.encode("utf-8")) > 512_000:
+                raise GmailClientError("message_body_invalid_or_too_large")
+            message["plaintextBody"] = body
+            if isinstance(metadata.get("viewUrl"), str):
+                message["viewUrl"] = metadata["viewUrl"]
         return message
 
     def _run_json(self, args: list[str]) -> dict[str, Any]:
@@ -265,6 +285,10 @@ class GwsCliGmailClient:
             raise GmailClientError("response_json_invalid") from exc
         if not isinstance(value, dict):
             raise GmailClientError("response_not_object")
+        if "omittedContent" in value:
+            raise GmailClientError("provider_content_omitted")
+        if "error" in value or "errors" in value:
+            raise GmailClientError("provider_error_or_omission")
         return value
 
     def _invoke(self, args: list[str]) -> bytes:
@@ -356,10 +380,10 @@ def _cli_date_query(after: int, before: int) -> str:
     return f"after:{after_day:%Y/%m/%d} before:{before_day:%Y/%m/%d} -in:drafts"
 
 
-def _encode_page_token(provider_token: str | None, offset: int) -> str:
+def _encode_page_token(provider_token: str | None, offset: int, fingerprint: str | None = None) -> str:
     import base64
 
-    payload = json.dumps({"provider_token": provider_token, "offset": offset}, separators=(",", ":"))
+    payload = json.dumps({"provider_token": provider_token, "offset": offset, "fingerprint": fingerprint}, separators=(",", ":"))
     return _LOCAL_PAGE_PREFIX + base64.urlsafe_b64encode(payload.encode()).decode().rstrip("=")
 
 
@@ -379,7 +403,7 @@ def _decode_page_token(token: str | None) -> tuple[str | None, int]:
         raise GmailClientError("page_token_malformed") from exc
     if (
         not isinstance(payload, dict)
-        or payload.keys() != {"provider_token", "offset"}
+        or payload.keys() not in ({"provider_token", "offset"}, {"provider_token", "offset", "fingerprint"})
         or (payload["provider_token"] is not None and not isinstance(payload["provider_token"], str))
         or not isinstance(payload["offset"], int)
         or isinstance(payload["offset"], bool)
@@ -387,3 +411,20 @@ def _decode_page_token(token: str | None) -> tuple[str | None, int]:
     ):
         raise GmailClientError("page_token_malformed")
     return payload["provider_token"], payload["offset"]
+
+
+def _decode_fingerprint(token: str | None) -> str | None:
+    if token is None or not token.startswith(_LOCAL_PAGE_PREFIX):
+        return None
+    import base64
+    try:
+        raw = base64.urlsafe_b64decode(token[len(_LOCAL_PAGE_PREFIX):] + "=" * (-len(token[len(_LOCAL_PAGE_PREFIX):]) % 4))
+        return json.loads(raw).get("fingerprint")
+    except (ValueError, UnicodeError, json.JSONDecodeError, AttributeError):
+        return None
+
+
+def _page_fingerprint(ids: list[str], metadata: dict[str, dict[str, Any]]) -> str:
+    import hashlib
+    raw = json.dumps([(key, metadata[key].get("threadId")) for key in ids], separators=(",", ":"))
+    return hashlib.sha256(raw.encode()).hexdigest()

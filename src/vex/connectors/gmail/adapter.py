@@ -24,6 +24,7 @@ from vex.source_contract import (
 )
 
 from .client import AuthorizationError, GmailClient, GmailClientError, RetryableError
+from .extractor import LocalGmailActionExtractor
 from .mapper import MalformedMessage, map_message
 
 MAX_PAGE_SIZE = 50
@@ -79,6 +80,7 @@ class GmailAdapter:
         overlap_seconds: int = DEFAULT_OVERLAP_SECONDS,
         clock: Callable[[], datetime] | None = None,
         page_size: int = MAX_PAGE_SIZE,
+        action_extractor: Callable[[str], list[str]] | None = None,
     ) -> None:
         if connection.provider != "gmail":
             raise ValueError("Gmail adapter requires a gmail connection")
@@ -97,6 +99,7 @@ class GmailAdapter:
         self.overlap_seconds = overlap_seconds
         self.clock = clock or (lambda: datetime.now(UTC))
         self.page_size = page_size
+        self.action_extractor = action_extractor or LocalGmailActionExtractor()
 
     @property
     def descriptor(self) -> AdapterDescriptor:
@@ -251,9 +254,25 @@ class GmailAdapter:
         result: list[SourceInput] = []
         for message_id in dict.fromkeys(message_ids):
             message = self._call(self.client.get_message, message_id)
+            content = message.pop("plaintextBody", None)
+            if content is not None and self.action_extractor is None:
+                raise GmailProtocolError("body_read_without_local_action_extractor")
+            actions: list[str] = []
+            signals: list[str] = []
+            if content is not None:
+                try:
+                    actions = self.action_extractor(content)
+                    signals = LocalGmailActionExtractor.commercial_signals(
+                        f"{message.get('payload', {}).get('headers', [])} {content}"
+                    )
+                finally:
+                    content = None
+                if not isinstance(actions, list) or not all(isinstance(item, str) for item in actions):
+                    raise GmailProtocolError("action_extractor_output_invalid")
             try:
                 source = map_message(
-                    message, connection_id=connection.connection_id, clock=self.clock
+                    message, connection_id=connection.connection_id, clock=self.clock,
+                    action_strings=actions, commercial_signals=signals,
                 )
             except (MalformedMessage, ValidationError) as exc:
                 raise GmailProtocolError("message_metadata_invalid") from exc

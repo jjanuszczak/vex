@@ -20,6 +20,7 @@ from vex.sync import SyncFailure, inspect_conflict, resolve_conflict, sync
 from vex.vault import VaultFailure, execute, initialize_vault, load_snapshot, open_vault
 from vex.vault.engine import MARKER
 from vex.intake import IntakeFailure, IntakeService, capture_manual
+from vex.triage import ProposalService, TriageService
 
 EXIT_OK = 0
 EXIT_FAILURE = 1
@@ -136,8 +137,16 @@ def _parser() -> argparse.ArgumentParser:
     index_sub = index.add_subparsers(dest="index_action", required=True)
     index_sub.add_parser("status")
     index_sub.add_parser("rebuild")
+    triage = sub.add_parser("triage")
+    triage.add_argument("--source", required=True)
+    triage.add_argument("--policy-file")
     review = sub.add_parser("review")
     review.add_argument("proposal_id", nargs="?")
+    review.add_argument("--apply", action="store_true")
+    review.add_argument("--dismiss", action="store_true")
+    review.add_argument("--expected-revision")
+    review.add_argument("--operation-id")
+    review.add_argument("--reason")
     sync_p = sub.add_parser("sync")
     sync_p.add_argument("--remote")
     sync_p.add_argument("--branch")
@@ -198,6 +207,16 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
     vault = _selected_vault(args.vault)
     if command == "intake":
         return IntakeService(vault).status(), EXIT_OK, False
+    if command == "triage":
+        try:
+            policy = _read_json(args.policy_file) if args.policy_file else None
+        except (OSError, json.JSONDecodeError) as exc:
+            raise CliError("invalid_input", str(exc)) from exc
+        if policy is not None and not isinstance(policy, dict):
+            raise CliError("invalid_input", "policy file must contain a JSON object")
+        result = TriageService(vault).triage(args.source,
+            actor_id=f"local:{__import__('getpass').getuser()}", policy=policy)
+        return result, EXIT_OK, False
     if command == "capture":
         try:
             summary = Path(args.summary_file).read_text(encoding="utf-8")
@@ -309,11 +328,22 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
             request = validate_command(_read_json(args.file))
         except (OSError, json.JSONDecodeError, ValidationError, TypeError) as exc:
             raise CliError("invalid_input", str(exc)) from exc
-        if request.operation in {"propose_changes", "apply_proposal"}:
-            raise CliError(
-                "unsupported_operation", "proposal operations are not available until I05"
+        actor = f"local:{__import__('getpass').getuser()}"
+        if request.operation == "propose_changes":
+            staged = ProposalService(vault).propose(
+                request.payload.model_dump(mode="json"), operation_id=request.operation_id, actor_id=actor
             )
-        result = execute(vault, request, actor_id=f"local:{__import__('getpass').getuser()}")
+            result = {"command_version": 1, "operation_id": request.operation_id, "outcome": "pending",
+                      "affected_records": [{"record_id": staged["proposal_id"], "revision": staged["revision"]}]}
+            return result, EXIT_OK, True
+        if request.operation == "apply_proposal":
+            applied = ProposalService(vault).apply(
+                request.payload.proposal_id, request.payload.expected_revision,
+                operation_id=request.operation_id, actor_id=actor,
+            )
+            return {"command_version": 1, "operation_id": request.operation_id, "outcome": "succeeded",
+                    "affected_records": applied["affected_records"]}, EXIT_OK, True
+        result = execute(vault, request, actor_id=actor)
         if result.__class__.__name__ == "CommandError":
             return result, _command_exit(result), True
         return result, EXIT_OK, True
@@ -352,6 +382,25 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
             False,
         )
     if command == "review":
+        if args.apply and args.dismiss:
+            raise CliError("invalid_usage", "choose either --apply or --dismiss")
+        if args.apply or args.dismiss:
+            if not args.proposal_id or not args.expected_revision or not args.operation_id:
+                raise CliError("invalid_usage", "review decisions require ID, --expected-revision and --operation-id")
+            service = ProposalService(vault)
+            actor = f"local:{__import__('getpass').getuser()}"
+            try:
+                if args.apply:
+                    result = service.apply(args.proposal_id, args.expected_revision, operation_id=args.operation_id, actor_id=actor)
+                else:
+                    if not args.reason:
+                        raise CliError("invalid_usage", "--dismiss requires --reason")
+                    result = service.dismiss(args.proposal_id, args.expected_revision, operation_id=args.operation_id,
+                                             actor_id=actor, reason=args.reason)
+            except VaultFailure as exc:
+                code = exc.code
+                raise CliError(code, str(exc), EXIT_CONFLICT if code in {"stale_revision", "operation_conflict"} else EXIT_FAILURE) from exc
+            return result, EXIT_OK, False
         snapshot = load_snapshot(vault)
         proposals = [d for d in snapshot.documents.values() if d.record.type == "proposal"]
         if args.proposal_id:

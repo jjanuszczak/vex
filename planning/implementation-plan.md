@@ -43,9 +43,9 @@ The first deliverable is a usable local vault and CLI. Prove collaboration with 
 | G03 | Team and web | Team pilot gate | T02 | G02, K03 | Remote integration and recovery tests | Prove concurrent edits, cross-vault isolation and recovery from accepted Git history. |
 | C01 | First connectors | Granola notes | F03 | F01, I01, F04 | Granola adapter and tests | Import authorized notes with meeting provenance and replay safely. |
 | C02 | First connectors | Google Meet notes | F03 | F01, I01, I04, F04 | Meet adapter and tests | Link notes and transcripts to an event and identify the backing Drive file. |
-| C03 | First connectors | Google Drive files | F03 | F01, I01, I04, F04 | Drive adapter and tests | Ingest authorized file revisions and deduplicate the Meet copy. |
-| C04 | First connectors | WhatsApp | F03 | F01, I01, I04, F04 | WhatsApp adapter and tests | Publish a supported capture mode and preserve reply provenance. |
-| C05 | First connectors | Telegram | F03 | F01, I01, I04, F04 | Telegram adapter and tests | Ingest permitted chats and preserve reply links on replay. |
+| C03 | First connectors | [Google Drive files](work-packages/c03-google-drive-files.md) | F03 | F01, I01, I04, F04 | Drive adapter and tests | Ingest authorized file revisions and deduplicate the Meet copy. |
+| C04 | First connectors | [WhatsApp](work-packages/c04-whatsapp-wacli.md) | F03 | F01, I01, I04, F04 | WhatsApp adapter and tests | Publish a supported capture mode and preserve reply provenance. |
+| C05 | First connectors | [Telegram](work-packages/c05-telegram-better-tg-cli.md) | F03 | F01, I01, I04, F04 | Telegram adapter and tests | Ingest permitted chats and preserve reply links on replay. |
 | G04 | First connectors | Packaged release gate | G03 | C01, C02, C03, C04, C05 | Packaging and connector release checks | Publish verified capture modes and prove the shared workflow with live or approved import fixtures. |
 | X01 | Follow-on | Slack | F03 | G04, I01, I04 | Slack adapter and tests | Add Slack with existing chat and thread rules. |
 | X02 | Follow-on | Google Chat | F03 | G04, I01, I04 | Google Chat adapter and tests | Preserve two distinct threads in one space without changing the shared chat model. |
@@ -82,10 +82,11 @@ Publish L01's interfaces first so L02, L03 and L05 can implement against fixture
 | --- | --- |
 | [G01 Offline foundation gate](work-packages/g01-offline-foundation-gate.md) | Exercise the installed CLI, approved migration, cited working-tree search and gated Git sync in a synthetic two-clone test. Record Obsidian and provisioned-model results separately. |
 | [I01 Queue and capture policy](work-packages/i01-queue-capture-policy.md) | Publish durable page acceptance, lease processing and accepted evidence interfaces using F03 fixtures. |
-| [I02 Gmail adapter](work-packages/i02-gmail-adapter.md) | Build the Gmail mapper and timestamp-window polling state machine against a fake client, then verify the pinned read-only CLI transport. |
-| [I03 Google Calendar adapter](work-packages/i03-google-calendar-adapter.md) | Build the event mapper and per-calendar token/occurrence state machine against a fake client. Coordinate CLI transport with I02. |
+| [I02 Gmail adapter](work-packages/i02-gmail-adapter.md) | Qualify Google’s supported `gwscli` using the packaged skills and action schemas. Harden the bounded Gmail transport, restart and publication path. |
+| [I03 Google Calendar adapter](work-packages/i03-google-calendar-adapter.md) | Requalify bounded Calendar snapshots with supported `gwscli` on explicitly selected calendars. Document missing-item, recurrence and cancellation coverage. |
 | [I04 Threads and meeting correlation](work-packages/i04-threads-meeting-correlation.md) | Build source graph and meeting context with a fake I01 accepted source reader. Publish context and binding shapes for I05. |
 | [I05 Triage and proposal review](work-packages/i05-triage-proposal-review.md) | Implement the policy and review service against F02 fixtures, then connect I01 evidence and I04 context. |
+| [G02 Personal intake pilot gate](work-packages/g02-personal-intake-pilot-gate.md) | Exercise capture through cited retrieval in a credential-free integration test, then measure the authorized pilot alongside crm-logic. |
 
 G01 can build its fixture workflow in parallel with intake. I02 and I03 can build their independent mapping and checkpoint cases using a fake I01 runner. I04 can assemble fixture context while I01 implements the accepted source reader. I05 can build lifecycle and approval against fake evidence and context. The acceptance dependencies in the package table still apply.
 
@@ -119,6 +120,8 @@ Use the [implementation tracker](../outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17
 5. After the local pilot, wire a web review and edit to the same Git acceptance path. Pull the web edit into Obsidian and verify the hosted dashboard catches up to the accepted commit.
 
 ## Connector delivery
+
+Use one synthetic G04 trial vault to exercise the [Drive](work-packages/c03-google-drive-files.md), [WhatsApp](work-packages/c04-whatsapp-wacli.md) and [Telegram](work-packages/c05-telegram-better-tg-cli.md) handoffs together. Select a Drive document and provide a C02 fixture with the exact backing ID. Ingest one request and one explicit reply in each messaging provider, with the reply arriving first on one path. Include a chat reference to the selected file and another to an unselected file. Treat the first as a reviewed evidence association and verify the second cannot trigger a fetch. Replay all three sources after an injected queue failure. Expect one Drive evidence item with two provenance references, one source record per eligible message, separate provider reply chains and no duplicate proposal from replay. Use synthetic data until the selected live accounts and their local data flows pass F04.
 
 - Use the [canonical intake contract and gold standard fixtures](source-ingestion.md) to build the first adapters. Use Gmail and Calendar for the end-to-end pilot and two messaging fixtures to test that downstream workflows are provider-independent.
 - Include a Gmail fixture with a received request, a sent reply, a follow-up containing quoted history, and a final reply with the requested document. Replay the same thread and backfill an older message out of order. Verify one source record per message, one updated thread brief, and a single task suggestion supported by the relevant reply.

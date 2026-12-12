@@ -2,6 +2,8 @@
 
 `vex.connectors.gmail.GmailAdapter` polls a configured mailbox through an injected, read-only `GmailClient`. It uses Gmail search time windows rather than the Gmail history API. The adapter supports bounded bootstrap and repeated polling with a configurable overlap (five minutes by default).
 
+I02 uses the supported `gwscli`. The [Gmail implementation spec](../../planning/work-packages/i02-gmail-adapter.md) governs the packaged skills, current provider contract, code changes and qualification. This page records existing code behavior and earlier smoke evidence.
+
 ## Polling contract
 
 - The first poll searches a frozen lookback window (30 days by default, capped at 180 days).
@@ -15,18 +17,23 @@ This is **new-message polling**, not full mailbox synchronization. A timestamp q
 
 ## Scope and privacy
 
-- A connection must name one explicitly authorized `account_ref`. The account reference scopes the checkpoint and connection, but the current `gwscli` command surface does not expose a profile read to verify that the authenticated CLI account matches it. Live activation therefore still requires an operator account check.
+- A connection must name one explicitly authorized `account_ref`. Verify the active mailbox through the operator’s scoped OAuth session and known test messages. Use `auth status` to inspect grants. Its optional user profile alone may not identify the mailbox.
 - One Gmail message maps to one `email_message`; native message ID and thread ID remain separate. `SENT` label membership determines direction.
-- The mapper publishes permitted headers and timestamp. It discards body bytes, MIME content, snippet, Bcc and raw provider response. The CLI summary view does not expose attachment IDs; the transport does not fetch attachment bytes or construct a Gmail URL.
+- Default mode remains metadata-only. The mapper discards body bytes, MIME content, snippet, Bcc and raw provider response.
+- Optional content mode is disabled by default. Set `content_mode=True` on `GwsCliGmailClient` to enable Vex's bundled deterministic local action extractor. It enumerates search results and thread messages with `METADATA_ONLY`, then calls `get_message --messageFormat PLAIN_TEXT` only for selected messages in the current page. It caps a body at 512 KiB, passes it directly to the extractor in process memory, and removes the body from the normalized message. The extractor returns up to 20 concise action strings and a small set of commercial signals. No model or extra service needs configuration. Deployments may supply a replacement local callable.
+- Intake carries only extracted action strings and the Gmail message/thread URL. The original body never enters the queue, vault, logs or index. Do not include quotes, full paragraphs, signatures or attachment contents in action strings. The URL requires the reader's Gmail access.
+- There is no durable raw-body store or temporary body file. A process crash can leave response bytes in memory until the operating system releases them; Vex does not write them to a cache, queue, log or vault. Disable content mode when process dumps or CLI tracing capture stdout/stderr.
 - Never log raw CLI stdout, message bodies, access tokens or error response bodies.
 
 ## CLI transport and live gate
 
-The installed official CLI was verified as `gwscli` version `1.0.6.1026726559`. A live IDs-only comparison found that `after:<Unix seconds>` returned no results while date-form queries returned recent results. The transport uses padded date bounds, then calls `get_thread --messageFormat METADATA_ONLY` to obtain per-message timestamps and labels. It never requests body or full-content formats. The user enabled gwscli's persistent “Always allow this tool” rule for `get_thread`; the client defaults to refusing this read unless `allow_thread_metadata_reads=True` is configured. The live adapter smoke returned a bounded page of 10 received messages and a resumable cursor.
+The installed Google-sponsored CLI was verified as `gwscli` version `1.0.6.1026726559`. The global `gwscli` skill identifies that binary; the separate `gws` binary is the older community CLI. Live help confirms `get_message` supports single-message `PLAIN_TEXT`, while `get_thread` can return every message in a conversation. Vex therefore reads threads as `METADATA_ONLY` and requests the body only for page-selected message IDs. A live seven-day smoke found 10 matching threads on the first search page; a Vex page-size-one poll captured one message, returned a continuation checkpoint, produced zero action candidates and signals for that sample, retained a Gmail link, and excluded the raw body from its typed input. The user enabled persistent `get_message` approval after the CLI's explicit confirmation prompt. This validates one message path only; it does not establish sent/received reconciliation, full pagination, checkpoint durability or pilot coverage.
 
 The authenticated session reports Gmail message-read scopes, along with other granted scopes. The transport calls only `search_threads` in IDs-only mode and `get_thread` with `METADATA_ONLY`; it does not establish profile verification or change-feed access. The current metadata response omits subject and attachment IDs, so the adapter leaves subject empty and does not capture attachment references. The persistent CLI rule is tool-wide, but this client fixes the call to metadata-only. Do not request broader OAuth scopes as part of this timestamp-polling implementation.
 
-Before live capture, complete the F04 account, scope, local-retention and account-owner checks. Verify one received and one sent test message, local date filtering, multi-page continuation and overlap replay, mailbox identity in the local CLI session, and the leak check. The current smoke covered a received-message page and continuation token; sent-message verification and the remaining operator checks are open. This adapter does not capture older label changes or deletions.
+See [the sanitized gwscli live findings](gwscli-live-findings.md) for the full Gmail smoke history, Calendar refusal investigation, and crm-logic comparison.
+
+Before live capture, complete the F04 account, scope, local-retention and account-owner checks. Verify one received and one sent test message, local date filtering, multi-page continuation and overlap replay, mailbox identity in the local CLI session, and the leak check. Content mode additionally requires an approved local extractor, approved action-string publication, and checking that the source URL opens the matching message. The current smoke covered a received-message page and continuation token; sent-message verification and the remaining operator checks are open. This adapter does not capture older label changes or deletions.
 
 Run the credential-free adapter tests with:
 

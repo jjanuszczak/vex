@@ -4,7 +4,7 @@ Vex is an offline-first CRM for developers, agents and sales teams. It turns evi
 
 ## Project state
 
-The repository has working CRM and source contracts, a local Markdown vault engine, Git sync with conflict handling, cited local search, and the installed `vex` CLI. Intake and provider adapters remain planned work. Check the [implementation tracker](outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx) for current package status and acceptance gates. Package implementation does not imply its acceptance gates are complete.
+The repository has working CRM and source contracts, a local Markdown vault engine, Git sync with conflict handling, cited local search, and the installed `vex` CLI. Local intake, Gmail and Google Calendar adapters, meeting correlation, and triage/review code are also present. Live provider acceptance and the personal pilot gate remain incomplete. Check the [implementation tracker](outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx) for package status and acceptance evidence. Code being present does not mean its acceptance gates passed.
 
 The [foundation review](planning/work-packages/foundation-review.md) records contract and repository findings. The [implementation plan](planning/implementation-plan.md) links package specs and release gates. Do not infer package completion from code being present; the tracker is the status source.
 
@@ -19,6 +19,8 @@ The [foundation review](planning/work-packages/foundation-review.md) records con
 - `vex.intake` provides a local SQLite queue, checkpointed adapter runner, policy-gated source publication, manual summary capture and `vex intake status`. See [local intake](docs/intake.md) for state, policy and retention boundaries.
 - `vex.connectors.gmail` maps messages and implements timestamp-window polling through the F03 client boundary, with overlap, scoped page checkpoints, and a bounded read-only `gwscli` transport. Live mailbox acceptance and the account/data-flow gate remain open; see [Gmail adapter status](docs/connectors/gmail.md).
 - `vex.connectors.google_calendar` maps Calendar events and polls allowlisted calendars through a sync-token client or gwscli rolling snapshot. Bounded live snapshot acceptance remains open; see [Google Calendar adapter status](docs/connectors/google-calendar.md).
+- `vex.triage` stages typed evidence-backed proposals, applies or dismisses them with revision checks, and can auto-log a routine received-email Activity under an explicit local policy. See [CLI review and triage](docs/cli.md).
+- `vex.correlation` assembles accepted source artifacts into relationship and thread context for triage. It uses explicit lineage and reviewed links; it does not merge messages on subject similarity alone.
 - Synthetic examples live under `tests/fixtures/`. Contract, vault, sync, migration and search tests live under `tests/`.
 
 Install the project with `uv sync` to use the `vex` command. `docs/cli.md` documents local record work, cited search, review and explicit Git sync. `docs/git-sync.md` shows the sync, candidate validation, conflict inspection and resolution flow. The test remote hook described there is not a production authentication mechanism; T01 owns the hosted acceptance path.
@@ -42,6 +44,16 @@ uv run --locked ruff check src tests
 uv run --locked pytest
 uv build
 ```
+
+## First contribution
+
+1. Read [AGENTS.md](AGENTS.md), the [PRD](planning/prd.md), and [architecture](planning/architecture.md).
+2. Check `git status --short` and preserve existing changes. Find your package in [the implementation plan](planning/implementation-plan.md), read its work-package spec, and check the tracker for dependencies and acceptance status.
+3. Trace the relevant CLI/API, package code, source or record contract, and synthetic fixtures. Keep provider access behind injected clients and keep tests credential-free.
+4. Use only synthetic or sanitized data. Keep private vaults, provider output, credentials, manifests and local state outside this repository.
+5. Update package evidence and the tracker. Run the full checks above for code or setup changes. Leave acceptance gates open when required live or operational evidence is missing.
+
+The current personal intake pilot is not cleared to run as a comparison yet. Gmail and Calendar live coverage, account/data-flow checks, and other G02 evidence remain prerequisites. See the [G02 gate](planning/work-packages/g02-personal-intake-pilot-gate.md), [Gmail status](docs/connectors/gmail.md), and [Calendar status](docs/connectors/google-calendar.md).
 
 To run a focused test suite:
 
@@ -109,6 +121,8 @@ if not snapshot.valid:
 ```
 
 Keep real contact data and provider content out of this repository. Use synthetic fixtures for development. See [AGENTS.md](AGENTS.md) for package workflow, design rules and provider boundaries.
+
+Google connector development uses the supported `gwscli`. See the [Gmail implementation spec](planning/work-packages/i02-gmail-adapter.md) for the packaged skills workflow, read allowlist and live acceptance.
 
 ## Repository map
 

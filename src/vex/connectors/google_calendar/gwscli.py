@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from typing import Any, Callable
@@ -10,6 +11,7 @@ from typing import Any, Callable
 from .client import AuthorizationError, CalendarClientError, RetryableError
 
 MAX_OUTPUT_BYTES = 8 * 1024 * 1024
+CONSOLE_STATUS = re.compile(r"\b(?:http(?: status)?|status(?: code)?|code)\s*[:=]?\s*(\d{3})\b")
 
 
 class GwsCliCalendarClient:
@@ -39,7 +41,9 @@ class GwsCliCalendarClient:
         if page_token:
             args.extend(["--pageToken", page_token])
         response = self._run(args)
-        events = response.get("events", [])
+        if response.get("accessRole") in ("none", "freeBusyReader"):
+            raise CalendarClientError("calendar_event_access_unavailable")
+        events = response.get("events")
         if not isinstance(events, list) or any(not isinstance(event, dict) for event in events):
             raise CalendarClientError("events_malformed")
         next_token = response.get("nextPageToken")
@@ -55,8 +59,10 @@ class GwsCliCalendarClient:
             if exc.code == "resource_not_found":
                 raise CalendarClientError("event_not_found") from exc
             raise
-        if not isinstance(response.get("id"), str):
+        if not isinstance(response.get("id"), str) or not response["id"]:
             raise CalendarClientError("event_shape_malformed")
+        if response["id"] != event_id:
+            raise CalendarClientError("event_identity_mismatch")
         return response
 
     def _run(self, args: list[str]) -> dict[str, Any]:
@@ -77,36 +83,56 @@ class GwsCliCalendarClient:
             raise CalendarClientError("response_not_json") from exc
         if not isinstance(response, dict):
             raise CalendarClientError("response_not_object")
-        if response.get("isError") is True:
-            self._raise_envelope_error(response)
+        if response.get("isError") is True or "error" in response:
+            self._raise_envelope_error(response, result.stderr)
+        if "isError" in response and response["isError"] is not False:
+            raise CalendarClientError("error_envelope_malformed")
         if result.returncode:
             self._raise_process_error(result.stderr)
         return response
 
     @staticmethod
-    def _raise_envelope_error(response: dict[str, Any]) -> None:
-        # The CLI may return policy failures in a JSON envelope, sometimes with
-        # a nonzero exit. Inspect text only to choose a stable code; never echo it.
-        message = " ".join(block.get("text", "") for block in response.get("content", [])
-                           if isinstance(block, dict))
-        lower = message.casefold()
-        if "authoriz" in lower or "permission" in lower:
-            raise AuthorizationError("authorization_denied")
-        if "not found" in lower or "404" in lower:
-            raise CalendarClientError("resource_not_found")
-        if "dlp" in lower or "grounding" in lower or "restricted" in lower:
-            raise CalendarClientError("provider_policy_blocked")
-        raise CalendarClientError("provider_policy_or_tool_error")
+    def _raise_envelope_error(response: dict[str, Any], stderr: str) -> None:
+        # Inspect provider details only to select a stable diagnostic code.
+        details = [stderr]
+        content = response.get("content")
+        if isinstance(content, list):
+            details.extend(block["text"] for block in content
+                           if isinstance(block, dict) and isinstance(block.get("text"), str))
+        error = response.get("error")
+        status = None
+        if isinstance(error, dict):
+            details.extend(error[key] for key in ("message", "status")
+                           if isinstance(error.get(key), str))
+            code = error.get("code")
+            if type(code) is int:
+                status = code
+        GwsCliCalendarClient._raise_process_error(
+            " ".join(details), status=status, fallback="provider_policy_or_tool_error",
+        )
 
     @staticmethod
-    def _raise_process_error(stderr: str) -> None:
+    def _raise_process_error(stderr: str, *, status: int | None = None,
+                             fallback: str = "command_failed") -> None:
         text = stderr.casefold()
-        if any(word in text for word in ("dlp", "grounding", "restricted by policy")):
+        match = CONSOLE_STATUS.search(text)
+        if status is None and match:
+            status = int(match[1])
+        if any(word in text for word in ("confirmation required", "approval_choice")):
+            raise CalendarClientError("interactive_confirmation_required")
+        if any(word in text for word in ("dlp", "grounding", "restricted by policy", "policy restriction")):
             raise CalendarClientError("provider_policy_blocked")
-        if any(word in text for word in ("unauthorized", "permission denied", "insufficient scope")):
-            raise AuthorizationError("authorization_denied")
-        if "404" in text or "not found" in text:
-            raise CalendarClientError("resource_not_found")
-        if any(word in text for word in ("rate limit", "quota", "temporarily unavailable", "timeout")):
+        if status == 429 or (status is not None and 500 <= status < 600) or any(
+            word in text for word in ("rate limit", "quota", "temporarily unavailable", "timeout")
+        ):
             raise RetryableError("provider_temporarily_unavailable")
-        raise CalendarClientError("command_failed")
+        if status == 401 or any(word in text for word in (
+            "unauthorized", "unauthenticated", "insufficient scope",
+            "failed to obtain token", "run gwscli auth login",
+        )):
+            raise AuthorizationError("authorization_denied")
+        if status == 404 or "event not found" in text:
+            raise CalendarClientError("resource_not_found")
+        if status == 403 or "permission denied" in text:
+            raise CalendarClientError("provider_permission_denied")
+        raise CalendarClientError(fallback)

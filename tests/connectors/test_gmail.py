@@ -16,6 +16,7 @@ from vex.connectors.gmail import (
     GwsCliGmailClient,
     RetryableError,
 )
+from vex.connectors.gmail.extractor import LocalGmailActionExtractor
 from vex.intake import IntakeService, PolicyRule
 from vex.source_contract import (
     AdapterCapabilities,
@@ -186,6 +187,39 @@ def test_mapper_omits_body_bcc_and_snippet_but_keeps_safe_metadata() -> None:
     assert source.details.subject == "Project – Proposal"
 
 
+def test_content_is_reduced_to_actions_and_message_link_before_batch_creation() -> None:
+    client = FakeGmailClient()
+    received = fixture("received-message.json")
+    received["plaintextBody"] = "SENTINEL_RAW_BODY: send the revised deck by Friday"
+    received["viewUrl"] = "https://mail.google.com/mail/u/0/#all/thread-001"
+    client.messages[received["id"]] = received
+    client.message_pages = [{"messages": [{"id": received["id"]}]}]
+    seen: list[str] = []
+
+    def extract(body: str) -> list[str]:
+        seen.append(body)
+        return ["Send the revised deck by Friday"]
+
+    source = adapter(client, action_extractor=extract).poll(
+        PollRequest(connection=config())
+    ).batch.items[0]
+    serialized = source.model_dump_json()
+    assert seen == ["SENTINEL_RAW_BODY: send the revised deck by Friday"]
+    assert source.details.action_strings == ["Send the revised deck by Friday"]
+    assert str(source.details.message_url) == "https://mail.google.com/mail/u/0/#all/thread-001"
+    assert "SENTINEL_RAW_BODY" not in serialized
+    assert source.details.commercial_signals == []
+
+
+def test_local_action_extractor_returns_task_candidates_and_commercial_signals() -> None:
+    extractor = LocalGmailActionExtractor()
+    body = "I will send the revised proposal by Friday. We should discuss the retainer and scope of work."
+    actions = extractor(body)
+    assert actions == ["I will send the revised proposal by Friday.",
+                       "We should discuss the retainer and scope of work."]
+    assert extractor.commercial_signals(body) == ["commercial_intent", "commitment"]
+
+
 def test_mapper_accepts_cli_metadata_without_history_revision() -> None:
     client = FakeGmailClient()
     received = fixture("received-message.json")
@@ -304,6 +338,49 @@ def test_gwscli_transport_uses_read_only_ids_search_and_metadata_thread_read(mon
     assert not any("PLAIN_TEXT" in args or "FULL_CONTENT" in args for args in calls)
     search_args = next(args for args in calls if "search_threads" in args)
     assert search_args[search_args.index("--query") + 1] == "after:2026/11/30 before:2026/12/13 -in:drafts"
+
+
+def test_gwscli_content_mode_is_explicit_and_bounded() -> None:
+    client = GwsCliGmailClient("/opt/google/bin/gwscli", allow_thread_metadata_reads=True,
+                               content_mode=True)
+    normalized = client._normalize_message("thread-1", {
+        "id": "msg-1", "sender": "buyer@example.test", "toRecipients": ["pilot@example.test"],
+        "date": "2026-12-11T11:00:00Z", "labelIds": ["INBOX"],
+        "plaintextBody": "synthetic action", "viewUrl": "https://mail.google.com/mail/u/0/#all/thread-1",
+    }, content_mode=True)
+    assert normalized["plaintextBody"] == "synthetic action"
+    assert normalized["viewUrl"].endswith("thread-1")
+    with pytest.raises(GmailClientError, match="too_large"):
+        client._normalize_message("thread-1", {
+            "id": "msg-1", "sender": "buyer@example.test", "toRecipients": ["pilot@example.test"],
+            "date": "2026-12-11T11:00:00Z", "labelIds": ["INBOX"],
+            "plaintextBody": "x" * 512_001,
+        }, content_mode=True)
+
+
+def test_content_mode_fetches_only_selected_message_body(monkeypatch: Any) -> None:
+    client = GwsCliGmailClient("/opt/google/bin/gwscli", allow_thread_metadata_reads=True,
+                               content_mode=True)
+    client._message_cache["msg-1"] = client._normalize_message("thread-1", {
+        "id": "msg-1", "sender": "buyer@example.test", "toRecipients": ["pilot@example.test"],
+        "date": "2026-12-11T11:00:00Z", "labelIds": ["INBOX"],
+    })
+    calls: list[list[str]] = []
+
+    def fake_invoke(args: list[str]) -> bytes:
+        calls.append(args)
+        if args[1:] == ["version"]:
+            return b"gwscli version 1.0.6.1026726559"
+        return json.dumps({"id": "msg-1", "threadId": "thread-1", "sender": "buyer@example.test",
+            "toRecipients": ["pilot@example.test"], "date": "2026-12-11T11:00:00Z",
+            "internalDate": "1797073200000", "labelIds": ["INBOX"], "plaintextBody": "private body",
+            "viewUrl": "https://mail.google.com/mail/u/0/#all/msg-1"}).encode()
+
+    monkeypatch.setattr(client, "_invoke", fake_invoke)
+    result = client.get_message("msg-1")
+    assert result["plaintextBody"] == "private body"
+    assert any("get_message" in call and "PLAIN_TEXT" in call for call in calls)
+    assert not any("get_thread" in call and "PLAIN_TEXT" in call for call in calls)
 
 
 def test_gwscli_transport_continues_empty_pages_with_cli_page_token(monkeypatch: Any) -> None:

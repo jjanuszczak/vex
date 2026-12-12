@@ -60,10 +60,12 @@ def poll(ad, checkpoint=None):
 
 
 def test_maps_timed_all_day_and_scoped_overlap():
-    e = timed("same")
+    e = timed("same", organizer={"email": "private@example.invalid"})
     a = map_event(e, calendar_id="cal-A", connection_id="c", captured_at=NOW)
     b = map_event(e, calendar_id="cal-B", connection_id="c", captured_at=NOW)
     assert a.origin.object_id != b.origin.object_id
+    assert a.details.organizer is None
+    assert a.details.attendees == []
     assert a.details.starts_at.utcoffset().total_seconds() == 8 * 3600
     allday = map_event({"id": "d", "start": {"date": "2026-12-11"},
                         "end": {"date": "2026-12-12"}}, calendar_id="cal-A", connection_id="c", captured_at=NOW)

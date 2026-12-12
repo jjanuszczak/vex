@@ -262,52 +262,54 @@ class IntakeService:
                 (owner, time.time() + LEASE_SECONDS, config.connection_id, time.time()))
             if cur.rowcount != 1:
                 raise IntakeFailure("poll_lease_busy", "another poller holds the connection lease")
-        seen: set[str | None] = set()
-        checkpoint = self._connection(config.connection_id)["checkpoint"]
-        for _ in range(page_budget):
-            if checkpoint in seen:
-                self._set_health(config.connection_id, "checkpoint_stalled")
-                raise IntakeFailure("checkpoint_stalled", "adapter repeated a checkpoint")
-            seen.add(checkpoint)
+        try:
+            seen: set[str | None] = set()
+            checkpoint = self._connection(config.connection_id)["checkpoint"]
+            for _ in range(page_budget):
+                if checkpoint in seen:
+                    self._set_health(config.connection_id, "checkpoint_stalled")
+                    raise IntakeFailure("checkpoint_stalled", "adapter repeated a checkpoint")
+                seen.add(checkpoint)
+                with self._connect() as db:
+                    renewed = db.execute("UPDATE connections SET lease_until=? WHERE id=? AND lease_owner=? AND lease_until>=?",
+                        (time.time() + LEASE_SECONDS, config.connection_id, owner, time.time()))
+                    if renewed.rowcount != 1:
+                        raise IntakeFailure("poll_lease_lost", "poll lease expired")
+                try:
+                    result = adapter.poll(PollRequest(connection=config, checkpoint=checkpoint))
+                except AuthorizationAdapterError:
+                    with self._connect() as db:
+                        db.execute("UPDATE connections SET authorized=0,health='unauthorized',checkpoint=NULL WHERE id=? AND lease_owner=?",
+                                   (config.connection_id, owner))
+                    raise IntakeFailure("unauthorized", "provider authorization was denied")
+                except RetryableAdapterError:
+                    self._set_health(config.connection_id, "retryable_error")
+                    raise
+                if not isinstance(result, PollBatch):
+                    self._set_health(config.connection_id, "reconciliation_required")
+                    with self._connect() as db:
+                        db.execute("UPDATE connections SET checkpoint=NULL,lease_owner=NULL,lease_until=NULL WHERE id=? AND checkpoint=? AND lease_owner=?",
+                                   (config.connection_id, checkpoint, owner))
+                    return {"pages": pages, "accepted": accepted, "status": "reconciliation_required"}
+                if result.has_more and result.proposed_checkpoint == checkpoint:
+                    self._set_health(config.connection_id, "checkpoint_stalled")
+                    raise IntakeFailure("checkpoint_stalled", "nonterminal page made no checkpoint progress")
+                outcome = self.accept_batch(config.connection_id, result.batch,
+                                            expected_checkpoint=checkpoint,
+                                            next_checkpoint=result.proposed_checkpoint,
+                                            _poll_owner=owner)
+                accepted += outcome["accepted"]
+                pages += 1
+                checkpoint = result.proposed_checkpoint
+                if not result.has_more:
+                    with self._connect() as db:
+                        db.execute("UPDATE connections SET last_success=? WHERE id=?",
+                                   (datetime.now(UTC).isoformat(), config.connection_id))
+                    break
+        finally:
             with self._connect() as db:
-                renewed = db.execute("UPDATE connections SET lease_until=? WHERE id=? AND lease_owner=? AND lease_until>=?",
-                    (time.time() + LEASE_SECONDS, config.connection_id, owner, time.time()))
-                if renewed.rowcount != 1:
-                    raise IntakeFailure("poll_lease_lost", "poll lease expired")
-            try:
-                result = adapter.poll(PollRequest(connection=config, checkpoint=checkpoint))
-            except AuthorizationAdapterError:
-                with self._connect() as db:
-                    db.execute("UPDATE connections SET authorized=0,health='unauthorized',checkpoint=NULL WHERE id=? AND lease_owner=?",
-                               (config.connection_id, owner))
-                raise IntakeFailure("unauthorized", "provider authorization was denied")
-            except RetryableAdapterError:
-                self._set_health(config.connection_id, "retryable_error")
-                raise
-            if not isinstance(result, PollBatch):
-                self._set_health(config.connection_id, "reconciliation_required")
-                with self._connect() as db:
-                    db.execute("UPDATE connections SET checkpoint=NULL,lease_owner=NULL,lease_until=NULL WHERE id=? AND checkpoint=? AND lease_owner=?",
-                               (config.connection_id, checkpoint, owner))
-                return {"pages": pages, "accepted": accepted, "status": "reconciliation_required"}
-            if result.has_more and result.proposed_checkpoint == checkpoint:
-                self._set_health(config.connection_id, "checkpoint_stalled")
-                raise IntakeFailure("checkpoint_stalled", "nonterminal page made no checkpoint progress")
-            outcome = self.accept_batch(config.connection_id, result.batch,
-                                        expected_checkpoint=checkpoint,
-                                        next_checkpoint=result.proposed_checkpoint,
-                                        _poll_owner=owner)
-            accepted += outcome["accepted"]
-            pages += 1
-            checkpoint = result.proposed_checkpoint
-            if not result.has_more:
-                with self._connect() as db:
-                    db.execute("UPDATE connections SET last_success=? WHERE id=?",
-                               (datetime.now(UTC).isoformat(), config.connection_id))
-                break
-        with self._connect() as db:
-            db.execute("UPDATE connections SET lease_owner=NULL,lease_until=NULL WHERE id=? AND lease_owner=?",
-                       (config.connection_id, owner))
+                db.execute("UPDATE connections SET lease_owner=NULL,lease_until=NULL WHERE id=? AND lease_owner=?",
+                           (config.connection_id, owner))
         return {"pages": pages, "accepted": accepted, "status": "ready"}
 
     def _all_connections(self) -> list[sqlite3.Row]:

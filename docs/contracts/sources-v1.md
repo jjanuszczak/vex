@@ -39,6 +39,8 @@ Every input has `intake_version: 1`, `operation` (`upsert` or `delete`), `source
 | `file` | `name`, `media_type` | `container_ref`, `checksum` |
 | `app_entry` | Allowlisted `entry_kind` and fields validated for that kind | `collection_ref`, `submitter` |
 
+Email messages may carry up to 20 concise single-line `action_strings` (maximum 500 characters each) and a `message_url` linking to the Gmail record. Content-mode adapters must obtain the body only for an explicitly configured local extractor, then remove it before creating `SourceInput`. The raw body is never part of this contract's durable payload.
+
 The first app-entry allowlist includes `product_interest` (`product_code`, positive integer `quantity`) and `contact_intake` (`full_name`, optional `email` and `organization_name`). A new form kind requires a model and schema update. Unknown form fields are rejected; adapters must not forward arbitrary provider form payloads.
 
 Calendar events validate their interval as well as their types. Timed events need offset-aware datetimes and an end after the start. All-day events need dates and an exclusive end after the start. A sparse cancellation can omit event times only when it carries `status: cancelled` and a stable `occurrence_ref`. This is an upsert of the cancelled event. Reserve `operation: delete` for actual upstream deletion. I01 must retain the last known dates when it projects a sparse cancellation.

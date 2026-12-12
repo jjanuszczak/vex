@@ -59,7 +59,8 @@ def _attachment_ids(part: Any) -> list[str]:
 
 def map_message(
     message: dict[str, Any], *, connection_id: str, captured_at: datetime | None = None,
-    clock: Callable[[], datetime] | None = None,
+    clock: Callable[[], datetime] | None = None, action_strings: list[str] | None = None,
+    commercial_signals: list[str] | None = None,
 ) -> Any:
     """Convert one current Gmail message; never copy body, snippet, or attachment bytes."""
     message_id = message.get("id")
@@ -104,6 +105,9 @@ def map_message(
         "thread_ref": thread_id,
         "cc": sorted(set(cc)),
         "attachment_refs": sorted(set(_attachment_ids(payload))),
+        "action_strings": action_strings or [],
+        "commercial_signals": commercial_signals or [],
+        "message_url": message.get("viewUrl") or f"https://mail.google.com/mail/u/0/#all/{thread_id}",
     }
     return validate_source_input({
         "intake_version": 1,

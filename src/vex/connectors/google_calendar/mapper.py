@@ -98,10 +98,9 @@ def map_event(event: dict[str, Any], *, calendar_id: str, connection_id: str,
             details["occurrence_ref"] = f"{_scope(calendar_id, recurring_id)}@{lineage}"
         else:
             details["occurrence_ref"] = _scope(calendar_id, event_id)
-    organizer = event.get("organizer")
-    if isinstance(organizer, dict) and isinstance(organizer.get("email"), str):
-        details["organizer"] = organizer["email"].casefold()
-    # Attendee lists and private descriptions/links are deliberately not published.
+    # Organizer identities, attendee lists, descriptions and links can reveal
+    # private event details. The approved intake contract keeps only scoped
+    # identity, time/status, revision and approved provenance.
     revision = event.get("etag")
     updated = event.get("updated")
     origin: dict[str, Any] = {"provider": "google_calendar", "connection_id": connection_id,

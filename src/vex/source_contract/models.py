@@ -88,6 +88,16 @@ class EmailMessageDetails(SourceModel):
     reply_to_ref: OpaqueText | None = None
     cc: list[OpaqueText] = Field(default_factory=list)
     attachment_refs: list[OpaqueText] = Field(default_factory=list)
+    action_strings: list[str] = Field(default_factory=list, max_length=20)
+    commercial_signals: list[str] = Field(default_factory=list, max_length=10)
+    message_url: AnyHttpUrl | None = None
+
+    @field_validator("action_strings")
+    @classmethod
+    def validate_action_strings(cls, values: list[str]) -> list[str]:
+        if any(not value.strip() or len(value) > 500 or "\n" in value for value in values):
+            raise ValueError("action strings must be single-line text of at most 500 characters")
+        return [value.strip() for value in values]
 
 
 class ChatMessageDetails(SourceModel):

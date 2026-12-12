@@ -3,9 +3,42 @@
     "AppEntryInput": {
       "additionalProperties": false,
       "properties": {
+        "intake_version": {
+          "const": 1,
+          "title": "Intake Version",
+          "type": "integer"
+        },
+        "operation": {
+          "enum": [
+            "upsert",
+            "delete"
+          ],
+          "title": "Operation",
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/Origin"
+        },
         "captured_at": {
           "format": "date-time",
           "title": "Captured At",
+          "type": "string"
+        },
+        "evidence_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence Ref"
+        },
+        "source_kind": {
+          "const": "app_entry",
+          "title": "Source Kind",
           "type": "string"
         },
         "details": {
@@ -33,39 +66,6 @@
           ],
           "default": null,
           "title": "Details"
-        },
-        "evidence_ref": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Evidence Ref"
-        },
-        "intake_version": {
-          "const": 1,
-          "title": "Intake Version",
-          "type": "integer"
-        },
-        "operation": {
-          "enum": [
-            "upsert",
-            "delete"
-          ],
-          "title": "Operation",
-          "type": "string"
-        },
-        "origin": {
-          "$ref": "#/$defs/Origin"
-        },
-        "source_kind": {
-          "const": "app_entry",
-          "title": "Source Kind",
-          "type": "string"
         }
       },
       "required": [
@@ -82,24 +82,22 @@
       "additionalProperties": false,
       "description": "Timed and all-day events share one typed model with distinct date rules.",
       "properties": {
-        "all_day": {
+        "starts_at": {
           "anyOf": [
             {
-              "type": "boolean"
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "format": "date-time",
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "title": "All Day"
-        },
-        "attendees": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Attendees",
-          "type": "array"
+          "title": "Starts At"
         },
         "ends_at": {
           "anyOf": [
@@ -118,29 +116,26 @@
           "default": null,
           "title": "Ends At"
         },
-        "meeting_ref": {
+        "all_day": {
           "anyOf": [
             {
-              "type": "string"
+              "type": "boolean"
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "title": "Meeting Ref"
+          "title": "All Day"
         },
-        "occurrence_ref": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
+        "status": {
+          "enum": [
+            "confirmed",
+            "tentative",
+            "cancelled"
           ],
-          "default": null,
-          "title": "Occurrence Ref"
+          "title": "Status",
+          "type": "string"
         },
         "organizer": {
           "anyOf": [
@@ -154,6 +149,25 @@
           "default": null,
           "title": "Organizer"
         },
+        "attendees": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attendees",
+          "type": "array"
+        },
+        "meeting_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Meeting Ref"
+        },
         "series_ref": {
           "anyOf": [
             {
@@ -166,14 +180,9 @@
           "default": null,
           "title": "Series Ref"
         },
-        "starts_at": {
+        "occurrence_ref": {
           "anyOf": [
             {
-              "format": "date",
-              "type": "string"
-            },
-            {
-              "format": "date-time",
               "type": "string"
             },
             {
@@ -181,16 +190,7 @@
             }
           ],
           "default": null,
-          "title": "Starts At"
-        },
-        "status": {
-          "enum": [
-            "confirmed",
-            "tentative",
-            "cancelled"
-          ],
-          "title": "Status",
-          "type": "string"
+          "title": "Occurrence Ref"
         }
       },
       "required": [
@@ -202,34 +202,6 @@
     "CalendarEventInput": {
       "additionalProperties": false,
       "properties": {
-        "captured_at": {
-          "format": "date-time",
-          "title": "Captured At",
-          "type": "string"
-        },
-        "details": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/CalendarEventDetails"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "evidence_ref": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Evidence Ref"
-        },
         "intake_version": {
           "const": 1,
           "title": "Intake Version",
@@ -246,10 +218,38 @@
         "origin": {
           "$ref": "#/$defs/Origin"
         },
+        "captured_at": {
+          "format": "date-time",
+          "title": "Captured At",
+          "type": "string"
+        },
+        "evidence_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence Ref"
+        },
         "source_kind": {
           "const": "calendar_event",
           "title": "Source Kind",
           "type": "string"
+        },
+        "details": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CalendarEventDetails"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -265,36 +265,17 @@
     "ChatMessageDetails": {
       "additionalProperties": false,
       "properties": {
-        "attachment_refs": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Attachment Refs",
-          "type": "array"
+        "sent_at": {
+          "format": "date-time",
+          "title": "Sent At",
+          "type": "string"
         },
         "conversation_ref": {
           "title": "Conversation Ref",
           "type": "string"
         },
-        "reply_to_ref": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Reply To Ref"
-        },
         "sender": {
           "title": "Sender",
-          "type": "string"
-        },
-        "sent_at": {
-          "format": "date-time",
-          "title": "Sent At",
           "type": "string"
         },
         "thread_ref": {
@@ -308,6 +289,25 @@
           ],
           "default": null,
           "title": "Thread Ref"
+        },
+        "reply_to_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reply To Ref"
+        },
+        "attachment_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attachment Refs",
+          "type": "array"
         }
       },
       "required": [
@@ -321,34 +321,6 @@
     "ChatMessageInput": {
       "additionalProperties": false,
       "properties": {
-        "captured_at": {
-          "format": "date-time",
-          "title": "Captured At",
-          "type": "string"
-        },
-        "details": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ChatMessageDetails"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "evidence_ref": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Evidence Ref"
-        },
         "intake_version": {
           "const": 1,
           "title": "Intake Version",
@@ -365,10 +337,38 @@
         "origin": {
           "$ref": "#/$defs/Origin"
         },
+        "captured_at": {
+          "format": "date-time",
+          "title": "Captured At",
+          "type": "string"
+        },
+        "evidence_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence Ref"
+        },
         "source_kind": {
           "const": "chat_message",
           "title": "Source Kind",
           "type": "string"
+        },
+        "details": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChatMessageDetails"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -384,6 +384,11 @@
     "ContactIntakeEntry": {
       "additionalProperties": false,
       "properties": {
+        "entry_kind": {
+          "const": "contact_intake",
+          "title": "Entry Kind",
+          "type": "string"
+        },
         "collection_ref": {
           "anyOf": [
             {
@@ -396,14 +401,6 @@
           "default": null,
           "title": "Collection Ref"
         },
-        "entry_kind": {
-          "const": "contact_intake",
-          "title": "Entry Kind",
-          "type": "string"
-        },
-        "fields": {
-          "$ref": "#/$defs/ContactIntakeFields"
-        },
         "submitter": {
           "anyOf": [
             {
@@ -415,6 +412,9 @@
           ],
           "default": null,
           "title": "Submitter"
+        },
+        "fields": {
+          "$ref": "#/$defs/ContactIntakeFields"
         }
       },
       "required": [
@@ -428,6 +428,11 @@
       "additionalProperties": false,
       "description": "Allowlisted fields for a structured contact request.",
       "properties": {
+        "full_name": {
+          "minLength": 1,
+          "title": "Full Name",
+          "type": "string"
+        },
         "email": {
           "anyOf": [
             {
@@ -439,11 +444,6 @@
           ],
           "default": null,
           "title": "Email"
-        },
-        "full_name": {
-          "minLength": 1,
-          "title": "Full Name",
-          "type": "string"
         },
         "organization_name": {
           "anyOf": [
@@ -467,19 +467,10 @@
     "EmailMessageDetails": {
       "additionalProperties": false,
       "properties": {
-        "attachment_refs": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Attachment Refs",
-          "type": "array"
-        },
-        "cc": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Cc",
-          "type": "array"
+        "sent_at": {
+          "format": "date-time",
+          "title": "Sent At",
+          "type": "string"
         },
         "direction": {
           "enum": [
@@ -489,6 +480,14 @@
           "title": "Direction",
           "type": "string"
         },
+        "subject": {
+          "title": "Subject",
+          "type": "string"
+        },
+        "sender": {
+          "title": "Sender",
+          "type": "string"
+        },
         "recipients": {
           "items": {
             "type": "string"
@@ -496,6 +495,18 @@
           "minItems": 1,
           "title": "Recipients",
           "type": "array"
+        },
+        "thread_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Thread Ref"
         },
         "reply_to_ref": {
           "anyOf": [
@@ -509,22 +520,41 @@
           "default": null,
           "title": "Reply To Ref"
         },
-        "sender": {
-          "title": "Sender",
-          "type": "string"
+        "cc": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cc",
+          "type": "array"
         },
-        "sent_at": {
-          "format": "date-time",
-          "title": "Sent At",
-          "type": "string"
+        "attachment_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attachment Refs",
+          "type": "array"
         },
-        "subject": {
-          "title": "Subject",
-          "type": "string"
+        "action_strings": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Action Strings",
+          "type": "array"
         },
-        "thread_ref": {
+        "commercial_signals": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10,
+          "title": "Commercial Signals",
+          "type": "array"
+        },
+        "message_url": {
           "anyOf": [
             {
+              "format": "uri",
+              "minLength": 1,
               "type": "string"
             },
             {
@@ -532,7 +562,7 @@
             }
           ],
           "default": null,
-          "title": "Thread Ref"
+          "title": "Message Url"
         }
       },
       "required": [
@@ -548,34 +578,6 @@
     "EmailMessageInput": {
       "additionalProperties": false,
       "properties": {
-        "captured_at": {
-          "format": "date-time",
-          "title": "Captured At",
-          "type": "string"
-        },
-        "details": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/EmailMessageDetails"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "evidence_ref": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Evidence Ref"
-        },
         "intake_version": {
           "const": 1,
           "title": "Intake Version",
@@ -592,10 +594,38 @@
         "origin": {
           "$ref": "#/$defs/Origin"
         },
+        "captured_at": {
+          "format": "date-time",
+          "title": "Captured At",
+          "type": "string"
+        },
+        "evidence_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence Ref"
+        },
         "source_kind": {
           "const": "email_message",
           "title": "Source Kind",
           "type": "string"
+        },
+        "details": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EmailMessageDetails"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -611,17 +641,15 @@
     "FileDetails": {
       "additionalProperties": false,
       "properties": {
-        "checksum": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Checksum"
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "media_type": {
+          "pattern": "^[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+$",
+          "title": "Media Type",
+          "type": "string"
         },
         "container_ref": {
           "anyOf": [
@@ -635,15 +663,17 @@
           "default": null,
           "title": "Container Ref"
         },
-        "media_type": {
-          "pattern": "^[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+$",
-          "title": "Media Type",
-          "type": "string"
-        },
-        "name": {
-          "minLength": 1,
-          "title": "Name",
-          "type": "string"
+        "checksum": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Checksum"
         }
       },
       "required": [
@@ -656,34 +686,6 @@
     "FileInput": {
       "additionalProperties": false,
       "properties": {
-        "captured_at": {
-          "format": "date-time",
-          "title": "Captured At",
-          "type": "string"
-        },
-        "details": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/FileDetails"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "evidence_ref": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Evidence Ref"
-        },
         "intake_version": {
           "const": 1,
           "title": "Intake Version",
@@ -700,10 +702,38 @@
         "origin": {
           "$ref": "#/$defs/Origin"
         },
+        "captured_at": {
+          "format": "date-time",
+          "title": "Captured At",
+          "type": "string"
+        },
+        "evidence_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence Ref"
+        },
         "source_kind": {
           "const": "file",
           "title": "Source Kind",
           "type": "string"
+        },
+        "details": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FileDetails"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -719,17 +749,14 @@
     "MeetingNoteDetails": {
       "additionalProperties": false,
       "properties": {
-        "backing_file_ref": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
+        "note_kind": {
+          "enum": [
+            "notes",
+            "summary",
+            "transcript"
           ],
-          "default": null,
-          "title": "Backing File Ref"
+          "title": "Note Kind",
+          "type": "string"
         },
         "meeting_ref": {
           "anyOf": [
@@ -743,14 +770,12 @@
           "default": null,
           "title": "Meeting Ref"
         },
-        "note_kind": {
-          "enum": [
-            "notes",
-            "summary",
-            "transcript"
-          ],
-          "title": "Note Kind",
-          "type": "string"
+        "participants": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Participants",
+          "type": "array"
         },
         "observed_at": {
           "anyOf": [
@@ -765,12 +790,17 @@
           "default": null,
           "title": "Observed At"
         },
-        "participants": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Participants",
-          "type": "array"
+        "backing_file_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Backing File Ref"
         }
       },
       "required": [
@@ -782,34 +812,6 @@
     "MeetingNoteInput": {
       "additionalProperties": false,
       "properties": {
-        "captured_at": {
-          "format": "date-time",
-          "title": "Captured At",
-          "type": "string"
-        },
-        "details": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/MeetingNoteDetails"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "evidence_ref": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Evidence Ref"
-        },
         "intake_version": {
           "const": 1,
           "title": "Intake Version",
@@ -826,10 +828,38 @@
         "origin": {
           "$ref": "#/$defs/Origin"
         },
+        "captured_at": {
+          "format": "date-time",
+          "title": "Captured At",
+          "type": "string"
+        },
+        "evidence_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence Ref"
+        },
         "source_kind": {
           "const": "meeting_note",
           "title": "Source Kind",
           "type": "string"
+        },
+        "details": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeetingNoteDetails"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -846,20 +876,20 @@
       "additionalProperties": false,
       "description": "Provider identity for one native object, scoped to a pseudonymous connection.",
       "properties": {
-        "connection_id": {
-          "title": "Connection Id",
+        "provider": {
+          "title": "Provider",
           "type": "string"
         },
-        "object_id": {
-          "title": "Object Id",
+        "connection_id": {
+          "title": "Connection Id",
           "type": "string"
         },
         "object_kind": {
           "title": "Object Kind",
           "type": "string"
         },
-        "provider": {
-          "title": "Provider",
+        "object_id": {
+          "title": "Object Id",
           "type": "string"
         },
         "revision": {
@@ -914,6 +944,11 @@
     "ProductInterestEntry": {
       "additionalProperties": false,
       "properties": {
+        "entry_kind": {
+          "const": "product_interest",
+          "title": "Entry Kind",
+          "type": "string"
+        },
         "collection_ref": {
           "anyOf": [
             {
@@ -926,14 +961,6 @@
           "default": null,
           "title": "Collection Ref"
         },
-        "entry_kind": {
-          "const": "product_interest",
-          "title": "Entry Kind",
-          "type": "string"
-        },
-        "fields": {
-          "$ref": "#/$defs/ProductInterestFields"
-        },
         "submitter": {
           "anyOf": [
             {
@@ -945,6 +972,9 @@
           ],
           "default": null,
           "title": "Submitter"
+        },
+        "fields": {
+          "$ref": "#/$defs/ProductInterestFields"
         }
       },
       "required": [

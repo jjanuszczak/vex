@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import pytest
 
 from vex.connectors.google_calendar import (GwsCliCalendarClient, GwsCliSnapshotAdapter,
-    SnapshotProtocolError, decode_snapshot_checkpoint)
+    CalendarClientError, RetryableError, SnapshotProtocolError, decode_snapshot_checkpoint)
 from vex.source_contract import ConnectionConfig, PollRequest
 
 
@@ -135,3 +135,52 @@ def test_gwscli_dlp_failure_is_sanitized():
             time_zone="UTC", page_token=None, page_size=10)
     assert exc.value.code == "provider_policy_blocked"
     assert "private event title" not in str(exc.value)
+
+
+@pytest.mark.parametrize(("payload", "exit_code", "error_type", "code"), [
+    ({"error": {"code": 403, "message": "permission denied by DLP"}}, 0,
+     CalendarClientError, "provider_policy_blocked"),
+    ({"isError": True, "content": [{"text": 123}, {"text": "confirmation required"}]}, 0,
+     CalendarClientError, "interactive_confirmation_required"),
+    ({"error": {"code": 429}}, 1, RetryableError, "provider_temporarily_unavailable"),
+    ({"events": [], "accessRole": "freeBusyReader"}, 0,
+     CalendarClientError, "calendar_event_access_unavailable"),
+    ({}, 0, CalendarClientError, "events_malformed"),
+])
+def test_gwscli_failure_never_becomes_empty_page(payload, exit_code, error_type, code):
+    def runner(args, **kwargs):
+        return subprocess.CompletedProcess(args, exit_code, json.dumps(payload), "")
+
+    client = GwsCliCalendarClient("/usr/local/bin/gwscli", runner=runner)
+    with pytest.raises(error_type) as exc:
+        client.list_events_snapshot("calendar-a", start_time="2026-12-04T15:00:00",
+            end_time="2026-12-18T15:00:00", time_zone="Asia/Manila", page_token=None,
+            page_size=10)
+    assert exc.value.code == code
+
+
+def test_gwscli_targeted_lookup_rejects_a_different_event():
+    def runner(args, **kwargs):
+        return subprocess.CompletedProcess(args, 0, json.dumps(event("other")), "")
+
+    client = GwsCliCalendarClient("/usr/local/bin/gwscli", runner=runner)
+    with pytest.raises(CalendarClientError) as exc:
+        client.get_event("calendar-a", "event-a")
+    assert exc.value.code == "event_identity_mismatch"
+
+
+def test_explicit_cancellation_replays_once_without_missing_candidate():
+    lineage = {"recurringEventId": "series-a",
+               "originalStartTime": {"dateTime": "2026-12-15T09:00:00+08:00"}}
+    cancellation = {"id": "event-a", "status": "cancelled", **lineage}
+    adapter = make_adapter(FakeGws([{"events": [event(**lineage)]}, {"events": [cancellation]},
+                                  {"events": [cancellation]}, {"events": []}]))
+    first = poll(adapter)
+    second = poll(adapter, first.proposed_checkpoint)
+    assert [item.details.status for item in second.batch.items] == ["cancelled"]
+    assert adapter.last_missing_candidates == ()
+    third = poll(adapter, second.proposed_checkpoint)
+    assert third.batch.items == []
+    fourth = poll(adapter, third.proposed_checkpoint)
+    assert fourth.batch.items == []
+    assert adapter.last_missing_candidates == ()

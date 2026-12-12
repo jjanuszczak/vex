@@ -76,7 +76,7 @@ class GwsCliSnapshotAdapter:
     def __init__(self, client: SnapshotCalendarClient, connection: ConnectionConfig, *,
                  calendar_ids: set[str] | frozenset[str], policy_version: str,
                  time_zone: str, days_back: int = 7, days_forward: int = 90,
-                 clock: Callable[[], datetime] | None = None, page_size: int = MAX_PAGE_SIZE):
+                 clock: Callable[[], datetime] | None = None, page_size: int = 10):
         if connection.provider != "google_calendar":
             raise ValueError("Calendar snapshot adapter requires google_calendar connection")
         if not calendar_ids or not connection.collection_ref or connection.collection_ref not in calendar_ids:
@@ -185,9 +185,8 @@ class GwsCliSnapshotAdapter:
                 continue
             key = source.origin.object_id
             fingerprint, interval = self._fingerprint(source)
-            if source.details is None or source.details.status != "cancelled":
-                current[key] = {"fingerprint": fingerprint, **interval,
-                                "event_id": str(event.get("id", ""))}
+            current[key] = {"fingerprint": fingerprint, **interval,
+                            "event_id": str(event.get("id", ""))}
             if previous.get(key, {}).get("fingerprint") != fingerprint:
                 items.append(source)
             if len(current) > MAX_SNAPSHOT_EVENTS:
@@ -210,6 +209,10 @@ class GwsCliSnapshotAdapter:
                     event = self.client.get_event(self.calendar_id, event_id)
                     source = map_event(event, calendar_id=self.calendar_id,
                         connection_id=self.connection.connection_id, clock=self.clock)
+                except AuthorizationError as exc:
+                    raise AuthorizationAdapterError("Calendar authorization is unavailable") from exc
+                except RetryableError as exc:
+                    raise RetryableAdapterError("Calendar read can be retried") from exc
                 except CalendarClientError as exc:
                     if exc.code == "event_not_found":
                         unresolved.append(key)
@@ -223,8 +226,10 @@ class GwsCliSnapshotAdapter:
                 fingerprint, interval = self._fingerprint(source)
                 if previous.get(key, {}).get("fingerprint") != fingerprint:
                     items.append(source)
-                if source.details is not None and source.details.status != "cancelled" and self._overlaps_window(
-                        interval, cp.window_start, cp.window_end):
+                if source.details is not None and (
+                    source.details.status == "cancelled"
+                    or self._overlaps_window(interval, cp.window_start, cp.window_end)
+                ):
                     current[key] = {"fingerprint": fingerprint, **interval, "event_id": event_id}
             self.last_missing_candidates = tuple(sorted(unresolved))
             retained = {key: previous[key] for key in unresolved if key in previous}
@@ -241,6 +246,7 @@ class GwsCliSnapshotAdapter:
         details = source.details.model_dump(mode="json", exclude_none=True) if source.details else {}
         return fingerprint, {"starts_at": str(details.get("starts_at", "")),
                              "ends_at": str(details.get("ends_at", "")),
+                             "status": str(details.get("status", "")),
                              "all_day": str(bool(details.get("all_day", False)))}
 
     def _missing_candidates(self, previous: dict[str, dict[str, str]],
@@ -250,7 +256,7 @@ class GwsCliSnapshotAdapter:
         end = datetime.fromisoformat(window_end).replace(tzinfo=self.zone)
         missing: list[str] = []
         for key, old in previous.items():
-            if key in current:
+            if key in current or old.get("status") == "cancelled":
                 continue
             try:
                 old_start, old_end = self._interval_in_zone(old)
