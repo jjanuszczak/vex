@@ -2,6 +2,8 @@
 
 Install the checkout with `uv sync`, then run `vex`. The CLI calls the vault, search and sync services directly. Keep private vaults in separate data repositories.
 
+For a step-by-step guide for new users, see the [Vex user manual](user-manual.md). In the current private-candidate flow, the Source Artifact diff is metadata-only and its Markdown body is empty; captured provider text stays in encrypted local evidence. Full-source publication with editing or redaction is not implemented.
+
 Global options go before the command:
 
 ```sh
@@ -23,10 +25,14 @@ Without `--vault`, Vex selects the nearest parent containing `vex-vault.json`. I
 | `vex validate` | Validate records, references and graph rules in the current working tree. |
 | `vex search QUERY [filters] [--limit N]` | Refresh the projection and return ranked results with exact byte revisions and citations. |
 | `vex index status` / `vex index rebuild` | Inspect or explicitly rebuild the local projection. |
-| `vex review [PROPOSAL_ID]` | Read pending proposal rationale, evidence and typed suggestions. This command does not change state. |
-| `vex review ID --apply --expected-revision REV --operation-id ID` | Apply a proposal as the local reviewer. The service rechecks proposal, evidence, target and policy revisions and writes all suggested changes with the terminal proposal status in one vault operation. |
-| `vex review ID --dismiss --expected-revision REV --operation-id ID --reason TEXT` | Dismiss a pending proposal and persist its effect dismissal. |
-| `vex triage --source ID [--policy-file FILE]` | Assemble current accepted-source context and route it. Without an explicit policy, triage returns a review-required result. A policy can authorize routine received-email Activity logging after an exact, unique Contact match. |
+| `vex intake poll --connection-file FILE --page-budget N` | Poll one explicitly configured Gmail or Calendar connection through I01. Review capture requires per-connection opt-in and stores text outside the vault. The command returns safe counts and reason codes. |
+| `vex intake review` | List queued, deferred, policy-review and `source_published` follow-up candidates with metadata, source revisions, proposal IDs and opaque evidence references. |
+| `vex evidence open REF --revision REV --connection ID` | Open one local evidence item after vault, connection, actor, expiry and revision checks. This is the only CLI command that prints captured source text. |
+| `vex review [PROPOSAL_ID]` | Read a published or private proposal and its exact diff. Private candidate payloads stay encrypted outside the vault. Read-only review does not change state. |
+| `vex review ID --apply --expected-revision REV --operation-id ID [--include-effect EFFECT_ID]` | Apply a published proposal or approve a private candidate. A combined Source Artifact and selected CRM approval uses one L01 batch. Source-only approval publishes the Source Artifact and keeps unselected effects plus encrypted evidence available offline until the original evidence expiry; the candidate remains `source_published` for a later, separately revision-checked CRM approval. |
+| `vex review ID --dismiss --expected-revision REV --operation-id ID --reason CODE` | Dismiss a private candidate, remove it from the active queue, retain deduplication state and purge its captured evidence. Published proposal dismissal still uses the existing proposal writer. |
+| `vex review ID --defer --expected-revision REV --operation-id ID [--reason CODE]` | Mark a private candidate deferred while leaving it visible in the queue. Deferral creates no Markdown or provider call. |
+| `vex triage --source ID [--policy-file FILE] [--effects-file FILE]` | Accept an accepted Source Artifact ID or private `candidate_ID` from `intake review`. Candidate triage checks current access/evidence/policy, assembles I04 context and can stage selectable CRM effects from a private JSON file outside the repository. It never applies effects. Existing accepted-source routing and explicit routine Activity policy behavior remain separate. |
 | `vex sync [--remote NAME] [--branch BRANCH]` | Sync the current branch's configured upstream. Supply remote and branch when the checkout has no configured upstream. A vault with no remote returns `local_only`. |
 | `vex conflict show ID` | Read saved base, local and incoming versions for a conflict. |
 | `vex conflict resolve ID --from DIR` | Apply the explicit path resolutions described in the conflict bundle. |

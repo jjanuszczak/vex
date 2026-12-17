@@ -2,6 +2,10 @@
 
 Ship the installed `vex` command for offline record work, cited search and explicit Git sync. The CLI translates inputs and results while the owning services enforce record, search and sync rules.
 
+## G02 local evidence handoff
+
+Expose private source listing and explicit evidence opening through the [G02 CLI contract](../g02-local-evidence-review.md#installed-cli-contract). Route local decisions through I05. Keep text and JSON review and F02 execution behavior compatible for existing callers. Test that restricted text is available through explicit local evidence display only and that denial, expiry and invalid IDs cannot disclose text or local paths.
+
 ## Ownership and dependencies
 
 Own `src/vex/cli/`, `tests/cli/`, a CLI reference with JSON examples, and the README's CLI setup and first workflow. Coordinate the `vex = "vex.cli:main"` entry point in `pyproject.toml` with F01. Start on [F02](f02-crm-command-contracts.md) request and result fixtures and use injected service doubles. Accept with [L01](l01-vault-engine-validation.md), [L02](l02-git-sync-conflicts.md) and [L03](l03-lancedb-projection-search.md) wired through the installed executable. I05 owns proposal staging, approvals and application. [L05](l05-crm-logic-migration.md) provides a separate module entry point so migration can ship in parallel.
@@ -29,6 +33,10 @@ Read all input before writing. Use explicit IDs for linkage and the current revi
 ## Output contract
 
 For `--json execute` emit the native F02 success/error object with no CLI wrapper. For other commands emit one object using either `{"cli_version":1,"command":"...","result":{...}}` or `{"cli_version":1,"command":"...","error":{"code":"...","message":"..."}}`. Transport failures on `execute`, such as malformed JSON, unsupported operations or unavailable storage, also use the CLI error envelope. Preserve structured issue arrays and service status fields when available. Serialize dates and decimals through the shared models. Use relative vault paths in diagnostics and citations. Diagnostics and debug text stay off JSON stdout. A parse or usage failure in JSON mode emits the same CLI error shape.
+
+## G02 installed review commands (2026-12-14)
+
+Added `vex intake poll --connection-file FILE --page-budget N`, candidate-aware `vex triage --source candidate_ID`, and read-only `vex review PROPOSAL_ID` for private pre-publication proposals. `docs/cli.md` and `docs/intake.md` describe the connection file, scope boundary, offline evidence-open command and safe output. Synthetic Gmail and Calendar subprocess-style CLI coverage is in `tests/triage/test_intake_poll_cli.py`; full repository checks pass (151 tests). The live queue milestone is ready for operator review, while L04/G02 approval, publication, receipt, sync and cited-search acceptance remains open.
 
 | Exit | Meaning |
 | --- | --- |

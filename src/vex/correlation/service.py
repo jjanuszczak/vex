@@ -10,6 +10,7 @@ from typing import Any
 
 from vex.intake import accepted_sources
 from vex.source_contract import meeting_lineage_key
+from vex.source_contract import SourceInput
 from vex.source_contract.models import SourceArtifactFields
 from vex.vault import Vault, load_snapshot
 
@@ -36,6 +37,28 @@ def _db(vault: Vault, path: str | Path | None = None) -> sqlite3.Connection:
 def _sources(vault: Vault, state_path: str | Path | None = None) -> list[dict[str, Any]]:
     rows = accepted_sources(vault, state_path=state_path)
     return [r for r in rows if not r.get("deleted") and r.get("fields")]
+
+
+def build_candidate_context(vault: Vault, source: SourceInput) -> dict[str, Any]:
+    """Correlate an unpublished candidate against current CRM and accepted sources."""
+    snapshot = load_snapshot(vault)
+    contacts = []
+    candidates = []
+    if source.source_kind == "email_message" and source.details is not None:
+        sender = source.details.sender.casefold()
+        contacts = [{"record_id": doc.id, "revision": doc.revision}
+            for doc in snapshot.documents.values() if doc.record.type == "contact"
+            and sender in {email.casefold() for email in doc.record.email_addresses}]
+    elif source.source_kind == "calendar_event" and source.details is not None:
+        occurrence = source.details.occurrence_ref
+        if occurrence:
+            candidates = [{"record_id": doc.id, "revision": doc.revision}
+                for doc in snapshot.documents.values() if doc.source_fields
+                and doc.source_fields.source_kind == "calendar_event"
+                and doc.source_fields.details.occurrence_ref == occurrence]
+    return {"status": "exact" if len(contacts) == 1 else "candidate" if contacts or candidates else "unresolved",
+            "contact_matches": contacts, "occurrence_matches": candidates,
+            "candidate_revision": source.origin.revision}
 
 
 def _identity(row: dict[str, Any]) -> tuple[str, str, str, str]:

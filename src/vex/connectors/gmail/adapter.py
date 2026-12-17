@@ -81,6 +81,7 @@ class GmailAdapter:
         clock: Callable[[], datetime] | None = None,
         page_size: int = MAX_PAGE_SIZE,
         action_extractor: Callable[[str], list[str]] | None = None,
+        evidence_capture: Callable[[ConnectionConfig, SourceInput, str | None, str], str] | None = None,
     ) -> None:
         if connection.provider != "gmail":
             raise ValueError("Gmail adapter requires a gmail connection")
@@ -100,6 +101,7 @@ class GmailAdapter:
         self.clock = clock or (lambda: datetime.now(UTC))
         self.page_size = page_size
         self.action_extractor = action_extractor or LocalGmailActionExtractor()
+        self.evidence_capture = evidence_capture
 
     @property
     def descriptor(self) -> AdapterDescriptor:
@@ -260,13 +262,10 @@ class GmailAdapter:
             actions: list[str] = []
             signals: list[str] = []
             if content is not None:
-                try:
-                    actions = self.action_extractor(content)
-                    signals = LocalGmailActionExtractor.commercial_signals(
-                        f"{message.get('payload', {}).get('headers', [])} {content}"
-                    )
-                finally:
-                    content = None
+                actions = self.action_extractor(content)
+                signals = LocalGmailActionExtractor.commercial_signals(
+                    f"{message.get('payload', {}).get('headers', [])} {content}"
+                )
                 if not isinstance(actions, list) or not all(isinstance(item, str) for item in actions):
                     raise GmailProtocolError("action_extractor_output_invalid")
             try:
@@ -277,5 +276,10 @@ class GmailAdapter:
             except (MalformedMessage, ValidationError) as exc:
                 raise GmailProtocolError("message_metadata_invalid") from exc
             if source is not None:
+                if self.evidence_capture is not None:
+                    state = "present" if content else "empty" if content == "" else "unavailable"
+                    reference = self.evidence_capture(connection, source, content, state)
+                    source = source.model_copy(update={"evidence_ref": reference})
+                content = None
                 result.append(source)
         return result

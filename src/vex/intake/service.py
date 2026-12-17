@@ -61,6 +61,8 @@ class PolicyRule(BaseModel):
     confirm_audience: bool = False
     allowed_fields: frozenset[str] = frozenset()
     actor_id: str | None = None
+    capture_review_evidence: bool = False
+    evidence_audience: str | None = None
 
 
 def _state_path(vault: Vault) -> Path:
@@ -79,6 +81,7 @@ class IntakeService:
 
     def __init__(self, vault: Vault, *, state_path: str | Path | None = None):
         self.vault = vault
+        self.evidence_store = None
         self.path = Path(state_path) if state_path else _state_path(vault)
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         self._init()
@@ -135,11 +138,43 @@ class IntakeService:
                 CREATE TABLE IF NOT EXISTS tombstones(
                     identity_key TEXT PRIMARY KEY, artifact_id TEXT NOT NULL, created_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS private_candidates(
+                    proposal_id TEXT PRIMARY KEY, candidate_id TEXT NOT NULL UNIQUE,
+                    connection_id TEXT NOT NULL, proposal_ref TEXT NOT NULL,
+                    proposal_revision TEXT NOT NULL, source_ref TEXT NOT NULL DEFAULT '',
+                    source_revision TEXT NOT NULL DEFAULT '', policy_version TEXT NOT NULL DEFAULT '',
+                    source_artifact_id TEXT NOT NULL DEFAULT '',
+                    source_artifact_revision TEXT NOT NULL DEFAULT '',
+                    source_operation_id TEXT, source_decision_actor TEXT,
+                    source_decision_digest TEXT, source_decision_result TEXT,
+                    status TEXT NOT NULL,
+                    decision_kind TEXT, decision_operation_id TEXT, decision_actor TEXT,
+                    decision_ref TEXT, decision_revision TEXT, decision_digest TEXT,
+                    decision_reason_code TEXT, decision_result TEXT,
+                    cleanup_pending INTEGER NOT NULL DEFAULT 0,
+                    FOREIGN KEY(connection_id) REFERENCES connections(id)
+                );
+                CREATE INDEX IF NOT EXISTS private_candidates_status
+                    ON private_candidates(status, candidate_id);
+                CREATE UNIQUE INDEX IF NOT EXISTS private_decision_operation
+                    ON private_candidates(decision_operation_id)
+                    WHERE decision_operation_id IS NOT NULL;
                 CREATE TABLE IF NOT EXISTS approved_summaries(
                     identity_key TEXT PRIMARY KEY, summary TEXT NOT NULL
                 );
                 INSERT OR IGNORE INTO meta(key,value) VALUES('schema_version','1');
             """)
+            columns = {row[1] for row in db.execute("PRAGMA table_info(private_candidates)")}
+            for name, kind in (
+                ("source_artifact_id", "TEXT NOT NULL DEFAULT ''"),
+                ("source_artifact_revision", "TEXT NOT NULL DEFAULT ''"),
+                ("source_operation_id", "TEXT"),
+                ("source_decision_actor", "TEXT"),
+                ("source_decision_digest", "TEXT"),
+                ("source_decision_result", "TEXT"),
+            ):
+                if name not in columns:
+                    db.execute(f"ALTER TABLE private_candidates ADD COLUMN {name} {kind}")
 
     def configure(self, connection: ConnectionConfig, policy: PolicyRule) -> None:
         if connection.vault_id != self.vault.vault_id or policy.vault_id != self.vault.vault_id:
@@ -247,14 +282,36 @@ class IntakeService:
         return self.accept_batch(connection_id, batch, expected_checkpoint=current,
                                  next_checkpoint=current)
 
-    def run_poll(self, adapter: SourceAdapter, *, page_budget: int = 10) -> dict[str, Any]:
+    def run_poll(self, adapter: SourceAdapter, *, page_budget: int = 10,
+                 connection_id: str | None = None) -> dict[str, Any]:
         if page_budget < 1:
             raise IntakeFailure("invalid_budget", "page budget must be positive")
         config = next((ConnectionConfig.model_validate_json(row["scope_json"])
                        for row in self._all_connections()
-                       if row["provider"] == adapter.descriptor.provider), None)
+                       if row["provider"] == adapter.descriptor.provider
+                       and (connection_id is None or row["id"] == connection_id)), None)
         if config is None:
             raise IntakeFailure("connection_unknown", "adapter has no configured connection")
+        with self._connect() as db:
+            policy_row = db.execute("SELECT policy_json FROM connections WHERE id=?",
+                                    (config.connection_id,)).fetchone()
+        policy = PolicyRule.model_validate_json(policy_row["policy_json"]) if policy_row and policy_row["policy_json"] else None
+        if policy and policy.capture_review_evidence:
+            if not policy.actor_id or not policy.evidence_audience:
+                raise IntakeFailure("evidence_policy_missing", "review capture requires actor and audience")
+            store = self.evidence_store
+            if store is None:
+                from vex.intake.evidence import EvidenceError, EvidenceStore, MacOSKeychain
+                root = Path(os.environ.get("VEX_EVIDENCE_DIR", Path.home() / ".local" / "share" / "vex" / "evidence"))
+                try:
+                    store = EvidenceStore(root, MacOSKeychain(),
+                        forbidden_roots=(self.vault.root, Path.cwd()))
+                except EvidenceError as exc:
+                    raise IntakeFailure("evidence_store_unavailable", "restricted evidence store is unavailable") from exc
+            callback = store.capture_callback(actor_id=policy.actor_id, audience=policy.evidence_audience)
+            if not hasattr(adapter, "evidence_capture"):
+                raise IntakeFailure("evidence_adapter_unsupported", "adapter cannot capture restricted evidence")
+            adapter.evidence_capture = callback
         accepted, pages = 0, 0
         owner = f"poll_{uuid.uuid4().hex}"
         with self._connect() as db:
@@ -555,6 +612,54 @@ class IntakeService:
                                "fields": None if deleted else doc.source_fields.model_dump(mode="json", exclude_none=True),
                                "evidence_available": False, "deleted": deleted})
         return result
+
+    def review_queue(self) -> list[dict[str, Any]]:
+        """Return non-content local review rows; bodies remain in EvidenceStore."""
+        with self._connect() as db:
+            rows = db.execute("SELECT j.id,j.connection_id,j.payload,j.status,j.created_at,"
+                               "p.proposal_id,p.status AS review_status FROM jobs j "
+                               "LEFT JOIN private_candidates p ON p.candidate_id='candidate_' || j.id "
+                               "WHERE j.status IN ('queued','policy_review','deferred','applying') "
+                               "OR p.status='source_published' "
+                               "ORDER BY j.id").fetchall()
+        result = []
+        for row in rows:
+            try:
+                source = validate_source_input(json.loads(row["payload"]))
+            except (ValueError, TypeError):
+                continue
+            result.append({"job_id": row["id"], "connection_id": row["connection_id"],
+                "candidate_id": f"candidate_{row['id']}",
+                "source_kind": source.source_kind, "source_id": source.origin.object_id,
+                "revision": source_revision(source), "evidence_ref": source.evidence_ref,
+                "status": row["review_status"] or row["status"],
+                "proposal_id": row["proposal_id"],
+                "created_at": row["created_at"]})
+        return result
+
+    def load_review_candidate(self, candidate_id: str) -> tuple[SourceInput, PolicyRule, str]:
+        if not candidate_id.startswith("candidate_"):
+            raise IntakeFailure("candidate_not_found", "review candidate is unavailable")
+        try:
+            job_id = int(candidate_id.removeprefix("candidate_"))
+        except ValueError as exc:
+            raise IntakeFailure("candidate_not_found", "review candidate is unavailable") from exc
+        with self._connect() as db:
+            row = db.execute("SELECT j.*,c.policy_json,c.authorized,p.status AS private_status "
+                "FROM jobs j JOIN connections c "
+                "ON c.id=j.connection_id LEFT JOIN private_candidates p "
+                "ON p.candidate_id='candidate_' || j.id "
+                "WHERE j.id=?", (job_id,)).fetchone()
+        reviewable = row and (row["status"] in {"queued", "policy_review", "deferred"}
+                              or (row["status"] == "processed" and row["private_status"] == "source_published"))
+        if not reviewable or not row["authorized"]:
+            raise IntakeFailure("candidate_unavailable", "candidate is no longer reviewable")
+        if not row["policy_json"]:
+            raise IntakeFailure("policy_missing", "candidate review policy is unavailable")
+        source = validate_source_input(json.loads(row["payload"]))
+        if not source.evidence_ref:
+            raise IntakeFailure("evidence_unavailable", "candidate has no captured private evidence")
+        return source, PolicyRule.model_validate_json(row["policy_json"]), row["connection_id"]
 
     def revoke(self, connection_id: str) -> None:
         with self._connect() as db:

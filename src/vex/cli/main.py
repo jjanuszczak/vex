@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import uuid
 from dataclasses import asdict, is_dataclass
@@ -140,10 +141,13 @@ def _parser() -> argparse.ArgumentParser:
     triage = sub.add_parser("triage")
     triage.add_argument("--source", required=True)
     triage.add_argument("--policy-file")
+    triage.add_argument("--effects-file")
     review = sub.add_parser("review")
     review.add_argument("proposal_id", nargs="?")
     review.add_argument("--apply", action="store_true")
     review.add_argument("--dismiss", action="store_true")
+    review.add_argument("--defer", action="store_true")
+    review.add_argument("--include-effect", action="append", default=[])
     review.add_argument("--expected-revision")
     review.add_argument("--operation-id")
     review.add_argument("--reason")
@@ -160,6 +164,16 @@ def _parser() -> argparse.ArgumentParser:
     intake = sub.add_parser("intake")
     intake_sub = intake.add_subparsers(dest="intake_action", required=True)
     intake_sub.add_parser("status")
+    intake_sub.add_parser("review")
+    poll = intake_sub.add_parser("poll")
+    poll.add_argument("--connection-file", required=True)
+    poll.add_argument("--page-budget", type=int, default=2)
+    evidence = sub.add_parser("evidence")
+    evidence_sub = evidence.add_subparsers(dest="evidence_action", required=True)
+    evidence_open = evidence_sub.add_parser("open")
+    evidence_open.add_argument("reference")
+    evidence_open.add_argument("--revision", required=True)
+    evidence_open.add_argument("--connection", required=True)
     capture = sub.add_parser("capture")
     capture_sub = capture.add_subparsers(dest="capture_action", required=True)
     manual = capture_sub.add_parser("manual")
@@ -206,16 +220,83 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
         return {"vault_id": vault.vault_id, "root": str(vault.root)}, EXIT_OK, False
     vault = _selected_vault(args.vault)
     if command == "intake":
-        return IntakeService(vault).status(), EXIT_OK, False
+        service = IntakeService(vault)
+        if args.intake_action == "review":
+            TriageService(vault).recover_private_candidates()
+            return {"items": service.review_queue()}, EXIT_OK, False
+        if args.intake_action == "poll":
+            try:
+                config_data = _read_json(args.connection_file)
+            except (OSError, json.JSONDecodeError) as exc:
+                raise CliError("invalid_input", "connection file is unreadable") from exc
+            if not isinstance(config_data, dict):
+                raise CliError("invalid_input", "connection file must be a JSON object")
+            from vex.source_contract import ConnectionConfig
+            from vex.intake import PolicyRule
+            try:
+                connection = ConnectionConfig.model_validate(config_data["connection"])
+                policy_data = dict(config_data["policy"])
+                policy = PolicyRule.model_validate(policy_data)
+            except (KeyError, TypeError, ValidationError) as exc:
+                raise CliError("invalid_input", "connection file is malformed") from exc
+            if connection.vault_id != vault.vault_id:
+                raise CliError("forbidden", "connection belongs to another vault", EXIT_FORBIDDEN)
+            service.configure(connection, policy)
+            if connection.provider == "gmail":
+                from vex.connectors.gmail import GmailAdapter, GwsCliGmailClient
+                client = GwsCliGmailClient(allow_thread_metadata_reads=True,
+                    content_mode=policy.capture_review_evidence)
+                adapter = GmailAdapter(client, connection, policy_version=policy.version,
+                    lookback_days=int(config_data.get("lookback_days", 7)),
+                    page_size=int(config_data.get("page_size", 2)))
+            elif connection.provider == "google_calendar":
+                from vex.connectors.google_calendar import GwsCliCalendarClient, GwsCliSnapshotAdapter
+                if not connection.collection_ref or config_data.get("calendar_ids") != [connection.collection_ref]:
+                    raise CliError("invalid_input", "Calendar ID must be explicitly allowlisted")
+                client = GwsCliCalendarClient()
+                adapter = GwsCliSnapshotAdapter(client, connection,
+                    calendar_ids={connection.collection_ref}, policy_version=policy.version,
+                    time_zone=str(config_data.get("time_zone", "Asia/Manila")),
+                    days_back=int(config_data.get("days_back", 2)),
+                    days_forward=int(config_data.get("days_forward", 14)),
+                    page_size=int(config_data.get("page_size", 2)))
+            else:
+                raise CliError("unsupported_provider", "intake poll supports configured Gmail and Calendar")
+            result = service.run_poll(adapter, page_budget=args.page_budget,
+                                      connection_id=connection.connection_id)
+            return {**result, "queue": service.status()["counts"],
+                    "review_candidates": len(service.review_queue())}, EXIT_OK, False
+        return service.status(), EXIT_OK, False
+    if command == "evidence":
+        from vex.intake.evidence import EvidenceError, EvidenceStore, MacOSKeychain
+        root = Path(os.environ.get("VEX_EVIDENCE_DIR", Path.home() / ".local" / "share" / "vex" / "evidence"))
+        store = EvidenceStore(root, MacOSKeychain(), forbidden_roots=(vault.root,))
+        actor = f"local:{__import__('getpass').getuser()}"
+        try:
+            payload = store.read(reference=args.reference, revision=args.revision,
+                vault_id=vault.vault_id, connection_id=args.connection, actor_id=actor,
+                allowed_actor_id=actor)
+        except EvidenceError as exc:
+            raise CliError("evidence_unavailable", str(exc)) from exc
+        return payload, EXIT_OK, False
     if command == "triage":
         try:
             policy = _read_json(args.policy_file) if args.policy_file else None
+            effects = _read_json(args.effects_file) if args.effects_file else None
         except (OSError, json.JSONDecodeError) as exc:
             raise CliError("invalid_input", str(exc)) from exc
         if policy is not None and not isinstance(policy, dict):
             raise CliError("invalid_input", "policy file must contain a JSON object")
+        if effects is not None and not isinstance(effects, dict):
+            raise CliError("invalid_input", "effects file must contain a JSON object")
+        if args.effects_file:
+            effects_path = Path(args.effects_file).expanduser().resolve()
+            repo_root = Path(__file__).resolve().parents[3]
+            if effects_path == repo_root or repo_root in effects_path.parents:
+                raise CliError("forbidden", "private effects file must be outside the code repository", EXIT_FORBIDDEN)
         result = TriageService(vault).triage(args.source,
-            actor_id=f"local:{__import__('getpass').getuser()}", policy=policy)
+            actor_id=f"local:{__import__('getpass').getuser()}", policy=policy,
+            effects=effects if args.source.startswith("candidate_") else None)
         return result, EXIT_OK, False
     if command == "capture":
         try:
@@ -382,11 +463,30 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
             False,
         )
     if command == "review":
-        if args.apply and args.dismiss:
-            raise CliError("invalid_usage", "choose either --apply or --dismiss")
-        if args.apply or args.dismiss:
+        selected_actions = sum(bool(value) for value in (args.apply, args.dismiss, args.defer))
+        if selected_actions > 1:
+            raise CliError("invalid_usage", "choose only one of --apply, --dismiss or --defer")
+        if args.include_effect and not args.apply:
+            raise CliError("invalid_usage", "--include-effect is valid only with --apply")
+        if selected_actions:
             if not args.proposal_id or not args.expected_revision or not args.operation_id:
                 raise CliError("invalid_usage", "review decisions require ID, --expected-revision and --operation-id")
+            if args.proposal_id.startswith("localproposal_"):
+                if args.apply and args.reason:
+                    raise CliError("invalid_usage", "--reason is only valid with --dismiss or --defer")
+                actor = f"local:{__import__('getpass').getuser()}"
+                try:
+                    result = TriageService(vault).decide_candidate(args.proposal_id,
+                        "apply" if args.apply else "dismiss" if args.dismiss else "defer",
+                        expected_revision=args.expected_revision, operation_id=args.operation_id,
+                        actor_id=actor, effect_ids=args.include_effect,
+                        reason_code=args.reason)
+                except VaultFailure as exc:
+                    code = exc.code
+                    raise CliError(code, str(exc), EXIT_CONFLICT if code in {"stale_revision", "operation_conflict"} else EXIT_FAILURE) from exc
+                return result, EXIT_OK, False
+            if args.defer or args.include_effect:
+                raise CliError("invalid_usage", "defer and effect selection apply only to private candidate proposals")
             service = ProposalService(vault)
             actor = f"local:{__import__('getpass').getuser()}"
             try:
@@ -401,6 +501,12 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
                 code = exc.code
                 raise CliError(code, str(exc), EXIT_CONFLICT if code in {"stale_revision", "operation_conflict"} else EXIT_FAILURE) from exc
             return result, EXIT_OK, False
+        TriageService(vault).recover_private_candidates()
+        if args.proposal_id:
+            private = TriageService(vault).private_review(
+                args.proposal_id, actor_id=f"local:{__import__('getpass').getuser()}")
+            if private is not None:
+                return private, EXIT_OK, False
         snapshot = load_snapshot(vault)
         proposals = [d for d in snapshot.documents.values() if d.record.type == "proposal"]
         if args.proposal_id:

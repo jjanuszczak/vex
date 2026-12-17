@@ -4,6 +4,10 @@ Define the boundary between a provider adapter and shared intake. Deliver typed 
 
 Read the [source ingestion design](../source-ingestion.md), especially the source types, per-message provenance, thread behavior and gold standard examples.
 
+## G02 local evidence handoff
+
+Adapters in G02 use I01's injected restricted writer and return only a scoped opaque reference in the typed source envelope. Use the existing F03 evidence reference and keep canonical projection and replay semantics compatible. If an adapter must report content availability, keep that delivery metadata local and out of canonical projection. Direct adapter callers and fake clients must have a metadata-only path. Test that the reference and captured text cannot reach the canonical projection.
+
 ## Ownership and dependencies
 
 Own `src/vex/source_contract/`, `tests/source_contract/`, `tests/fixtures/sources/` and `docs/contracts/sources-v1.md`. Use the Python baseline, Pydantic v2 and PyYAML supplied by [F01](f01-repository-ci.md). Build against self-contained fixtures before F01 or F02 merges. [F02](f02-crm-command-contracts.md) owns the common record envelope. F03 owns fields added to the envelope for a Source Artifact. I01 owns durable storage and queue execution. I02 and I03 own the first live provider adapters. I04 owns CRM thread and meeting correlation.

@@ -2,6 +2,10 @@
 
 Start after F03. Accept after F01, I01 and F04. Deliver local polling of explicitly selected calendars with independent progress per calendar.
 
+## G02 local evidence handoff
+
+Add opt-in G02 review capture for approved descriptions and allowlisted context from qualified Calendar reads. Pass those fields only to I01's restricted writer, keeping them out of the typed projection and shared Markdown. Preserve private/busy exclusions, occurrence identity, positive cancellation, and frozen snapshot bounds. Test missing and empty descriptions, denied visibility, offline reopening, failed staging, and replay after a moved or cancelled occurrence. Capture is required on the bounded snapshot adapter used for the live pilot. The injected sync-token path retains its existing regression suite.
+
 ## Scope and ownership
 
 Use Google's supported `gwscli` for the G02 Calendar path. I03 owns `src/vex/connectors/google_calendar/` and the Calendar contract fixtures. I01 owns durable queue, checkpoint, lease and publication behavior. I04 owns meeting correlation. The operator reports resolving the earlier CLI errors. Recheck the corrected session and previously affected coverage on the same approved scope. Keep the old refusal samples as regression evidence.
@@ -26,7 +30,7 @@ The configured bounds are deliberate and authorized. Use neither default-window 
 
 - Treat verified credential rejection or insufficient scope as authorization failure. Keep an item/calendar permission denial, provider policy refusal and operator confirmation as distinct blocked conditions. Inspect only enough raw error data in memory to classify the failure. Structured error envelopes can accompany successful process exit. Unknown, malformed or over-limit output fails the page. Keep diagnostics to stable codes. Rate limits, timeouts and transient service errors are retryable.
 - A blocked or failed scan retains its prior complete snapshot and last durable page. I01 releases the lease on failure. After the operator clears the cause, resume at the same committed token and bounds. If the provider explicitly expires the token or the qualified request contract changes, perform a controlled restart of that agreed window from page one and deduplicate accepted records. Keep disclosure and coverage gaps visible during recovery. Never carry another calendar's token or infer absence from an error.
-- Normalize only scoped occurrence identity, permitted times/status, revision and approved provenance. Preserve all-day exclusive end and the original slot of a moved occurrence. Discard descriptions, attendees, meeting URLs and other raw event details before durable intake. Verify what private/busy-only replies actually contain and how many eligible events are withheld. Explicit cancellations are upserts. Replaying a cancellation or later omitting it cannot create an additional change.
+- Normalize only scoped occurrence identity, permitted times/status, revision and approved provenance. Preserve all-day exclusive end and the original slot of a moved occurrence. Keep descriptions, attendees and meeting URLs out of the typed projection. In G02 review capture, route allowlisted fields to restricted I01 storage. Discard the remaining raw event details. Verify what private/busy-only replies actually contain and how many eligible events are withheld. Explicit cancellations are upserts. Replaying a cancellation or later omitting it cannot create an additional change.
 
 ### G02 requalification evidence
 
@@ -74,4 +78,11 @@ On 2026-12-12, the installed `1.0.6.1026726559` exposed both read actions, their
 - Rechecked the installed Google-sponsored `gwscli` v1.0.6.1026726559, packaged skill listing, Calendar command help, `list_events`/`get_event` schemas and scopes, and authenticated account status. The CLI lists only its general skill. Both read commands recommend `calendar.events.readonly`; the active session has broader Calendar grants, so it does not establish least-privilege pilot authorization.
 - A bounded read-only smoke on `primary` returned process success but not the required `events` response shape. Treat this as malformed/incomplete coverage, never an empty calendar. No bounded empty page, continuation, restart, event reconciliation, recurring move, cancellation or UI comparison passed in this recheck. Provider details remain outside this repository.
 - Removed organizer email mapping to match the permitted publication fields. The source contract retains nullable organizer/attendee fields, but the adapter now leaves them empty. Credential-free connector and G02 integration checks are the regression gate.
-- I03 and G02 remain in progress. Do not start the one-week comparison until bounded paging and the required recurrence/cancellation and ACL cases pass on the intended runner.
+- I03 and G02 remain in progress. Do not start the bounded Vex-only pilot until bounded paging and the required recurrence/cancellation and ACL cases pass on the intended runner.
+# G02 evidence implementation note, 2026-12-13
+
+The rolling snapshot adapter accepts an injected restricted-evidence callback. It captures event descriptions with a 64 KiB cap and explicit present/empty/unavailable/truncated state before returning a page to I01. The G02 synthetic integration verifies restart/offline open, no pre-processing Calendar artifact, and no private canary in ordinary search. Live schema and account checks succeeded for the approved `primary` calendar; a bounded Dec 12–15 read returned one event without a description. I03 remains open pending a live content-bearing event, recurrence move/cancellation, two-page restart and F04 approval.
+
+## Installed poll handoff milestone (2026-12-14)
+
+The normal installed Vex poll used the explicitly configured `primary` collection and a two-page budget, capturing four Calendar candidates into the encrypted local queue before checkpoint acceptance. One content-bearing candidate reopened offline after restart and produced a pending private proposal. This confirms the normal Vex-to-I01 evidence path for that selected sample. It does not close the earlier bounded-window refusals, recurrence-move/cancellation coverage, broader snapshot reconciliation, F04 signoff or I03 acceptance.

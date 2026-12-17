@@ -76,6 +76,7 @@ class GwsCliSnapshotAdapter:
     def __init__(self, client: SnapshotCalendarClient, connection: ConnectionConfig, *,
                  calendar_ids: set[str] | frozenset[str], policy_version: str,
                  time_zone: str, days_back: int = 7, days_forward: int = 90,
+                 evidence_capture: Callable[[ConnectionConfig, SourceInput, str | None, str], str] | None = None,
                  clock: Callable[[], datetime] | None = None, page_size: int = 10):
         if connection.provider != "google_calendar":
             raise ValueError("Calendar snapshot adapter requires google_calendar connection")
@@ -93,6 +94,7 @@ class GwsCliSnapshotAdapter:
         self.policy_version, self.time_zone = policy_version, time_zone
         self.days_back, self.days_forward = days_back, days_forward
         self.clock, self.page_size = clock or (lambda: datetime.now(UTC)), page_size
+        self.evidence_capture = evidence_capture
         self.last_missing_candidates: tuple[str, ...] = ()
 
     @property
@@ -183,6 +185,17 @@ class GwsCliSnapshotAdapter:
                 raise SnapshotProtocolError("event_metadata_invalid") from exc
             if source is None:
                 continue
+            if self.evidence_capture is not None:
+                description = event.get("description")
+                if description is not None and not isinstance(description, str):
+                    raise SnapshotProtocolError("event_description_malformed")
+                if description is not None and len(description.encode("utf-8")) > 65536:
+                    description = description.encode("utf-8")[:65536].decode("utf-8", errors="ignore")
+                    state = "truncated"
+                else:
+                    state = "present" if description else "empty" if description == "" else "unavailable"
+                reference = self.evidence_capture(self.connection, source, description, state)
+                source = source.model_copy(update={"evidence_ref": reference})
             key = source.origin.object_id
             fingerprint, interval = self._fingerprint(source)
             current[key] = {"fingerprint": fingerprint, **interval,

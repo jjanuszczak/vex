@@ -2,6 +2,10 @@
 
 Determine what Vex can ingest from each planned provider for the personal pilot, first connector set and later team deployments. Publish documented account fit, capture modes and data handling so connector developers can test against realistic access boundaries. This package is research and decision documentation. Live adapter code is assigned separately.
 
+## G02 local evidence handoff
+
+Before live G02 content capture, record approval for the actual account, selected collections, effective read-only grants, per-provider field allowlist, evidence storage and encryption, expiry and disconnect, local model and logging, and the shared vault audience. Qualify Gmail and Calendar separately with the existing read-only action contracts. Record the approved request mode and visibility/omission outcomes. Provider refusal blocks that flow until the owner clears it. A successful call and the accepted product design do not establish provider authorization. Update the [pilot data flows](../../docs/connectors/pilot-data-flows.md) with recorded qualification evidence.
+
 ## Ownership and inputs
 
 Own `docs/connectors/provider-coverage.md` and `docs/connectors/pilot-data-flows.md`. Read the [PRD release boundaries](../prd.md#release-boundaries), [source contract](../source-ingestion.md), and [access and retention design](../architecture.md#access-and-retention). Start independently with public provider documentation. For account-specific assertions, use an authorized test account or mark the assertion unverified.

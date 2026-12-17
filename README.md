@@ -13,10 +13,10 @@ The [foundation review](planning/work-packages/foundation-review.md) records con
 - `vex.record_contract` defines CRM record validation and command models. `vex.source_contract` defines source artifact models and adapter interfaces.
 - `vex.vault` opens or initializes a vault, parses Markdown records, validates the full tree and relationships, computes byte-based revisions, reads snapshots and applies managed changes with locking, recovery and audit receipts.
 - `vex.sync` synchronizes Git branches, validates candidate commits, merges independent record fields and non-overlapping body edits, and preserves conflicting versions for explicit review and resolution.
-- `vex.cli` provides local record, validation, search, review and explicit sync commands. See [the CLI reference](docs/cli.md).
+- `vex.cli` provides local record, validation, search, review and explicit sync commands. See the [beginner-friendly user manual](docs/user-manual.md) and [CLI reference](docs/cli.md).
 - `vex.search` builds a disposable LanceDB projection outside the vault and Git repository. The CLI uses keyword search. The Python search API accepts an embedding adapter for hybrid retrieval.
 - `vex.migration` plans and applies crm-logic Markdown imports through a reviewed JSON manifest and the vault batch writer. Its implementation remains in progress against the full L05 acceptance suite.
-- `vex.intake` provides a local SQLite queue, checkpointed adapter runner, policy-gated source publication, manual summary capture and `vex intake status`. See [local intake](docs/intake.md) for state, policy and retention boundaries.
+- `vex.intake` provides a local SQLite queue, checkpointed adapter runner, policy-gated source publication, encrypted local evidence, manual summary capture, `vex intake poll/review`, and `vex evidence open`. Private candidates can be triaged and reviewed before publication. The current Source Artifact is metadata-only; full-source publication remains future work. See [the user manual](docs/user-manual.md) and [local intake](docs/intake.md) for operator steps and privacy boundaries.
 - `vex.connectors.gmail` maps messages and implements timestamp-window polling through the F03 client boundary, with overlap, scoped page checkpoints, and a bounded read-only `gwscli` transport. Live mailbox acceptance and the account/data-flow gate remain open; see [Gmail adapter status](docs/connectors/gmail.md).
 - `vex.connectors.google_calendar` maps Calendar events and polls allowlisted calendars through a sync-token client or gwscli rolling snapshot. Bounded live snapshot acceptance remains open; see [Google Calendar adapter status](docs/connectors/google-calendar.md).
 - `vex.triage` stages typed evidence-backed proposals, applies or dismisses them with revision checks, and can auto-log a routine received-email Activity under an explicit local policy. See [CLI review and triage](docs/cli.md).
@@ -24,6 +24,8 @@ The [foundation review](planning/work-packages/foundation-review.md) records con
 - Synthetic examples live under `tests/fixtures/`. Contract, vault, sync, migration and search tests live under `tests/`.
 
 Install the project with `uv sync` to use the `vex` command. `docs/cli.md` documents local record work, cited search, review and explicit Git sync. `docs/git-sync.md` shows the sync, candidate validation, conflict inspection and resolution flow. The test remote hook described there is not a production authentication mechanism; T01 owns the hosted acceptance path.
+
+New users can start with the [Vex user manual](docs/user-manual.md), which explains vault setup, local provider configuration, polling, private review, and current feature limits.
 
 ## How the system is organized
 
@@ -45,6 +47,18 @@ uv run --locked pytest
 uv build
 ```
 
+For a quick local smoke workflow, initialize a disposable vault outside this checkout, add a record, and validate it:
+
+```sh
+uv run --locked vex init /tmp/vex-dev-vault --vault-id vault_dev
+uv run --locked vex --vault /tmp/vex-dev-vault new organization \
+  --id org_example --title "Example Company" --owner-id owner_local
+uv run --locked vex --vault /tmp/vex-dev-vault validate
+uv run --locked vex --vault /tmp/vex-dev-vault search "Example Company"
+```
+
+Use a fresh path and vault ID if that directory already exists. Never put a real CRM vault, provider state, or private source content under this repository.
+
 ## First contribution
 
 1. Read [AGENTS.md](AGENTS.md), the [PRD](planning/prd.md), and [architecture](planning/architecture.md).
@@ -53,7 +67,7 @@ uv build
 4. Use only synthetic or sanitized data. Keep private vaults, provider output, credentials, manifests and local state outside this repository.
 5. Update package evidence and the tracker. Run the full checks above for code or setup changes. Leave acceptance gates open when required live or operational evidence is missing.
 
-The current personal intake pilot is not cleared to run as a comparison yet. Gmail and Calendar live coverage, account/data-flow checks, and other G02 evidence remain prerequisites. See the [G02 gate](planning/work-packages/g02-personal-intake-pilot-gate.md), [Gmail status](docs/connectors/gmail.md), and [Calendar status](docs/connectors/google-calendar.md).
+G02 has a documented live queue milestone, but the full acceptance gate remains open. Check the tracker for the current outstanding live decisions and evidence. G02 uses crm-logic as a historical implementation reference, not a side-by-side comparator. See the [G02 gate](planning/work-packages/g02-personal-intake-pilot-gate.md), [pilot runbook](docs/personal-intake-pilot.md), [Gmail status](docs/connectors/gmail.md), and [Calendar status](docs/connectors/google-calendar.md).
 
 To run a focused test suite:
 
@@ -108,6 +122,10 @@ uv run --locked vex --vault /path/to/private-vault --json search "energy investm
 
 `refresh_state: ready` and a nonzero `record_count` confirm a built local projection. The CLI currently reports `mode: keyword`; no embedding model is configured for vector or hybrid search.
 
+## Debug a feature
+
+Start with the failing command or test and reduce it to the smallest reproducible case. Find the code and tests with `rg -n "command_or_symbol" src tests`; inspect the owning package spec and tracker row before editing. Add or update a credential-free test with synthetic input, then run that test and the package suite. After the fix, run the complete checks listed under [Get started](#get-started), inspect `git diff --check` and `git status --short`, and update the owning spec and tracker with actual results. Connector work also requires the provider preflight in [AGENTS.md](AGENTS.md); do not use a successful live command as a substitute for coverage evidence.
+
 The vault and sync APIs are exported from `vex.vault` and `vex.sync`. For example, initialize a local vault and validate its current contents:
 
 ```python
@@ -135,12 +153,18 @@ Google connector development uses the supported `gwscli`. See the [Gmail impleme
 | `src/vex/cli/` | Installed `vex` command and JSON transport |
 | `src/vex/search/` | Local LanceDB projection and cited search |
 | `src/vex/migration/` | Reviewed crm-logic migration plan and apply service |
+| `src/vex/intake/` | Local queue, checkpoint processing, policy and restricted evidence |
+| `src/vex/connectors/` | Provider adapters, including Gmail and Google Calendar |
+| `src/vex/correlation/` | Thread, event and relationship context assembly |
+| `src/vex/triage/` | Private and published proposal staging, review and decisions |
 | `tests/fixtures/crm/` | Synthetic CRM records and command examples |
 | `tests/fixtures/sources/` | Valid, invalid and replay source examples |
 | `tests/fixtures/local_vault/` | Synthetic Markdown vault records |
 | `tests/` | Contract, vault, sync, migration and search tests |
+| `.agents/skills/` | Repo-local agent workflows and operator guidance |
 | `docs/git-sync.md` | Local sync flow, conflict handling and remote acceptance contract |
 | `docs/cli.md` | CLI reference and JSON examples |
+| `docs/user-manual.md` | Beginner guide to vaults, intake, settings and triage |
 | `planning/work-packages/` | Ownership boundaries and acceptance criteria |
 | `.github/workflows/ci.yml` | Python 3.12 lint, test, lock and build checks on Linux and macOS |
 

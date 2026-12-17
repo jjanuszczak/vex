@@ -221,8 +221,38 @@ class TriageService:
         self.vault = vault
         self.intake_state_path = intake_state_path
         self.proposals = ProposalService(vault, state_path=triage_state_path)
+        self.evidence_store = None
 
-    def triage(self, source_id: str, *, actor_id: str, policy: dict[str, Any] | None = None) -> dict[str, Any]:
+    def triage_candidate(self, candidate_id: str, *, actor_id: str) -> dict[str, Any]:
+        """Stage a private source publication proposal before a canonical artifact exists."""
+        return self._private_candidates().stage(candidate_id, actor_id=actor_id)
+
+    def _private_candidates(self):
+        from .private_candidates import PrivateCandidateService
+        return PrivateCandidateService(self.vault, intake_state_path=self.intake_state_path,
+            triage_state_path=self.proposals.state_path, evidence_store=self.evidence_store)
+
+    def stage_candidate(self, candidate_id: str, *, actor_id: str,
+                        effects: dict[str, Any] | None = None) -> dict[str, Any]:
+        return self._private_candidates().stage(candidate_id, actor_id=actor_id, effects=effects)
+
+    def decide_candidate(self, proposal_id: str, action: str, *, expected_revision: str,
+                         operation_id: str, actor_id: str, effect_ids: list[str] | None = None,
+                         reason_code: str | None = None) -> dict[str, Any]:
+        return self._private_candidates().decide(proposal_id, action,
+            expected_revision=expected_revision, operation_id=operation_id,
+            actor_id=actor_id, effect_ids=effect_ids, reason_code=reason_code)
+
+    def recover_private_candidates(self) -> None:
+        self._private_candidates().recover()
+
+    def private_review(self, proposal_id: str, *, actor_id: str) -> dict[str, Any] | None:
+        return self._private_candidates().review(proposal_id, actor_id=actor_id)
+
+    def triage(self, source_id: str, *, actor_id: str, policy: dict[str, Any] | None = None,
+               effects: dict[str, Any] | None = None) -> dict[str, Any]:
+        if source_id.startswith("candidate_"):
+            return self.stage_candidate(source_id, actor_id=actor_id, effects=effects)
         from vex.correlation import build_message_context
         from vex.intake import accepted_sources
 

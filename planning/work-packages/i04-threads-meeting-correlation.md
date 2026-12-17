@@ -2,6 +2,10 @@
 
 Start after F03. Accept after I01. Provide evidence grouping and revisioned context to I05 and K01. Use accepted source fixtures until the live adapters land.
 
+## G02 local evidence handoff
+
+Add a scoped reader for private G02 context using I01 candidate and evidence revisions alongside a current vault snapshot. Return ordered citations, lineage, exact relationship matches or candidates, and a context revision suitable for apply checks. A source read must enforce current access, including during correlation refresh. Private context stays out of ordinary retrieval and canonical summaries until approved. Test identical subjects in separate threads, ambiguous identity, occurrence shifts, incomplete evidence, and the exact contribution of a newly arrived message.
+
 ## Implementation review and ownership
 
 F03 can extract a scoped native thread key, a direct reply key, a meeting reference and a backing Drive file ID. A direct reply key does not traverse the graph. Existing fixtures cover two Google Chat threads in one space, Telegram reply-only evidence, and explicit Calendar, Meet and Granola lineage. There is no context assembler, durable group binding or correlation service. Own `src/vex/correlation/`, `tests/correlation/` and synthetic fixtures for graph and lineage cases. I01 owns accepted source records and I05 owns CRM mutation decisions. [Source helpers](../../src/vex/source_contract/models.py) · [Ingestion examples](../source-ingestion.md)
