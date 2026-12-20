@@ -17,7 +17,7 @@ This is **new-message polling**, not full mailbox synchronization. A timestamp q
 
 ## Scope and privacy
 
-- A connection must name one explicitly authorized `account_ref`. Verify the active mailbox through the operator’s scoped OAuth session and known test messages. Use `auth status` to inspect grants. Its optional user profile alone may not identify the mailbox.
+- A connection must name one explicitly authorized `account_ref`. Verify the active mailbox through the operator’s scoped OAuth session and known test messages. On the first Gmail read, Vex uses `gwscli auth status` to require `gmail.messages.readonly` or `gmail.readonly`. Extra grants can coexist on the session. Vex invokes only its fixed read commands. Its optional user profile alone may not identify the mailbox.
 - One Gmail message maps to one `email_message`; native message ID and thread ID remain separate. `SENT` label membership determines direction.
 - Default mode remains metadata-only. The mapper discards body bytes, MIME content, snippet, Bcc and raw provider response.
 - Optional content mode is disabled by default. Set `content_mode=True` on `GwsCliGmailClient` to enable Vex's bundled deterministic local action extractor. It enumerates search results and thread messages with `METADATA_ONLY`, then calls `get_message --messageFormat PLAIN_TEXT` only for selected messages in the current page. It caps a body at 512 KiB, passes it directly to the extractor in process memory, and removes the body from the normalized message. The extractor returns up to 20 concise action strings and a small set of commercial signals. No model or extra service needs configuration. Deployments may supply a replacement local callable.

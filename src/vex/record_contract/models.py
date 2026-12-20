@@ -153,11 +153,15 @@ class LeadRecord(RecordBase):
     ]
     contact_id: StableId | None = None
     organization_id: StableId | None = None
+    lead_score: Annotated[StrictInt, Field(ge=0, le=100)] | None = None
+    lead_score_method: StableId | None = None
 
     @model_validator(mode="after")
     def require_person_or_organization(self) -> LeadRecord:
         if self.contact_id is None and self.organization_id is None:
             raise ValueError("lead requires contact_id or organization_id")
+        if (self.lead_score is None) != (self.lead_score_method is None):
+            raise ValueError("lead_score and lead_score_method must be set together")
         return self
 
 

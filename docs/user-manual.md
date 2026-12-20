@@ -29,6 +29,8 @@ flowchart LR
 | Proposal | A private description of changes Vex suggests. It has no effect until you approve it. |
 | CRM effect | A proposed change to a Contact, Organization, Task, Activity, or another CRM record. |
 | Evidence | The captured original text used to check a candidate. Captured provider text is encrypted locally and is not ordinary search content. |
+| Contact | A person. An initial record can leave the email, mobile number, and employer blank. |
+| Lead | A specific potential business relationship linked to a Contact, an Organization, or both. `prospect` is a Lead status. |
 
 ## What source approval saves today
 
@@ -62,6 +64,8 @@ uv run --locked vex --vault ~/Vex/personal validate
 
 Without `--vault`, Vex looks upward from the current folder for the nearest Vex vault. If in doubt, specify the path so you know which CRM you are changing.
 
+To review the Markdown records in Obsidian, use **Open folder as vault** and select the initialized Vex folder containing `vex-vault.json`. The Vex source checkout and any legacy CRM vault use separate folders. Use `vex get RECORD_ID` to find the note's path in the selected vault.
+
 ## Add your first records
 
 Create an Organization (a company or other organization):
@@ -80,6 +84,22 @@ uv run --locked vex --vault ~/Vex/personal validate
 
 See [the CLI reference](cli.md) for record types, fields, relationship links, and update commands. Do not edit files under Vex's local state directories.
 
+For an agent-assisted Contact, Organization, or Lead, give the corresponding skill the target vault and starting evidence. Use `vex-triage` for a combined Gmail or Calendar intake proposal. The skill can reuse an existing pursuit, attach a new source, and keep the existing Task when the next action stays the same. [Vex skill map](skill-map.md)
+
+### Lead scoring
+
+The `vex-create-lead` skill uses `b2b-v1` to prioritize follow-up. It saves the total in `lead_score`, the version in `lead_score_method`, and the evidence and component points in the Lead's Markdown body.
+
+| Component | How to award points |
+| --- | --- |
+| Fit (35) | 20 for a verified match between the buyer's use case and the offering. 15 for evidence that the commercial model works. |
+| Engagement (25) | Use the strongest supported signal once. Targeted outbound without a reply earns 0, a concrete referral offer 5, expressed buyer interest 10, a booked meeting or detailed qualification information 20, and completed discovery 25. |
+| BANT (40) | 10 each for confirmed budget, authority to buy, need, and timeline. |
+
+Unknown facts earn zero points. For example, a buyer with verified product fit and need who expresses interest scores 40. The skill can assign a Task to verify trading volume for transaction-based pricing. A Lead becomes `qualified` when all four BANT dimensions are confirmed, regardless of score.
+
+Custom scoring methods, previews, and bulk rescoring are planned. The product requirement covers how a user or authorized agent will create or revise a versioned method, preview changes, and explicitly activate and apply it. [Lead task breakdown](../planning/vex-create-lead-breakdown.md#product-requirement-for-scoring-methods)
+
 ## Search and share your CRM
 
 Search finds approved records in the current vault:
@@ -95,7 +115,7 @@ Vaults start as Git repositories. Review your changes before sharing them. Commi
 
 ## Set up Gmail or Calendar intake
 
-Provider polling is an operator setup task. It requires the supported pinned `gwscli`, its packaged instructions, local provider sign-in and consent, read-only access, and a documented approval for the exact account, calendar, time window, fields, retention, and audience. Stop if the provider refuses a read or the session has broader access than the approved boundary. Vex does not provide an account-connection screen.
+Provider polling is an operator setup task. It requires the supported pinned `gwscli`, its packaged instructions, local provider sign-in and consent, and approval for the account, collection, time window, fields, retention, and audience. Gmail preflight requires an explicit Gmail read grant and permits other grants on the same session. Vex calls only the supported read actions. Follow the [Calendar setup rules](connectors/google-calendar.md) for Calendar. Stop the affected flow if the provider refuses a read. Vex does not provide an account-connection screen.
 
 The poll command reads a JSON connection file. Keep that file outside the code repository and vault. It contains settings, not OAuth tokens; keep provider sign-in material in the provider's protected local session. The file names one vault, one provider connection, and its approved account or collection. The Calendar collection must be explicitly listed and must match the connection's selected calendar.
 

@@ -1,0 +1,34 @@
+# Vex skills and the MVP handoff
+
+The current goal is to turn a bounded Gmail or Calendar intake item into approved, cited CRM records. Start with a referral that identifies a person, an organization when supported, and a concrete business reason to follow up.
+
+## Where to start
+
+Read [AGENTS.md](../AGENTS.md) for workspace rules, [the README](../README.md#get-started) for Python 3.12 and locked setup, and [I05](../planning/work-packages/i05-triage-proposal-review.md) for proposal ownership. Use a disposable vault outside the source checkout. The credential-free starting point is:
+
+```sh
+uv run --locked pytest tests/triage tests/integration/test_personal_intake.py \
+  tests/record_contract tests/vault
+```
+
+The private queue and review commands accept typed CRM effects today. Run `vex intake review`, use `vex evidence open` for one authorized candidate, and stage proposed changes with `vex triage --source CANDIDATE_ID --effects-file FILE`. Inspect the exact diff with `vex review PROPOSAL_ID`. Only after explicit approval, apply the selected effects with the current review revision and one operation ID. For syntax and evidence handling, follow the [CLI reference](cli.md) and [pilot runbook](personal-intake-pilot.md).
+
+| Workflow | Status | Responsibility |
+| --- | --- | --- |
+| [`vex-create-contact`](../.agents/skills/vex-create-contact/SKILL.md) | Available | Find or prepare a Contact from a direct request or intake. Research the person, check identity, and show the proposed details before writing. Follow the [Contact task breakdown](../planning/vex-create-contact-breakdown.md). |
+| [`vex-triage`](../.agents/skills/vex-triage/SKILL.md) | Available | Review captured evidence, stage source metadata and supplied CRM effects, and apply the operator's decision. Candidate triage without supplied effects stages a Source Artifact only. |
+| [`vex-create-organization`](../.agents/skills/vex-create-organization/SKILL.md) | Available | Match and enrich an Organization from a direct request, notes, or selected intake. Save routine Organization changes directly or return an effect for combined review. Follow the [Organization task breakdown](../planning/vex-create-organization-breakdown.md). |
+| [`vex-create-lead`](../.agents/skills/vex-create-lead/SKILL.md) | Available | Reuse or create a sales pursuit, cite qualification and attribution, score it, and assign the next Task. Save direct requests or return effects for triage. Follow the [Lead task breakdown](../planning/vex-create-lead-breakdown.md). |
+
+The live Gmail pilot captured one referral and staged a private Contact proposal. The operator then approved the Contact for a direct write in the isolated vault, where Vex validated it. The private candidate's combined source-and-Contact decision remains unexercised in that run. See the [sanitized pilot milestone](personal-intake-pilot.md#one-message-contact-pilot-2026-12-19).
+
+## Build the referral workflow
+
+1. Use `vex-create-organization` to resolve a company before adding an affiliation. Use verified domain and name evidence and ask about conflicting matches. A Contact can exist without an Organization. An Account records a managed relationship with an organization and needs its own business reason.
+2. Use `vex-create-lead` to track a specific pursuit. A referral with a concrete business purpose can begin at `prospect`. Record the offer, introducer, and whether the introduction happened. Associate repeat sources with the same Lead and keep any existing Task for the same action. Use `qualified` when budget, authority, need, and timeline are all confirmed. [Lead scoring](user-manual.md#lead-scoring)
+3. Use `vex-triage` to compose the three skills' typed effects in one private proposal. Include dependent effects together, such as a new Organization, Contact, Lead, and linked next Task. Triage owns proposal staging, source citation, effect selection, review, and the revision-checked vault write.
+4. The synthetic referral case builds one Gmail proposal and applies it through the installed CLI. A Calendar follow-up adds evidence to the same Lead and preserves the Contact, Organization, and Task. The test supplies deterministic skill effects and also verifies rejection of missing dependencies, replay, validation, and cited search. Live combined approval and Obsidian verification remain open. [Referral integration test](../tests/integration/test_personal_intake.py)
+
+Trace implementation from `src/vex/cli/main.py` through `src/vex/triage/private_candidates.py` to the record contract and `src/vex/vault/engine.py`. Add focused tests under `tests/triage` and use `tests/integration/test_personal_intake.py` for the installed flow across connectors. Use synthetic content and injected providers for ordinary tests. Keep evidence, provider sessions, private proposal payloads, and vaults outside the checkout. Use [G02](../planning/work-packages/g02-personal-intake-pilot-gate.md) for the separately authorized live acceptance run.
+
+This referral slice advances the MVP. The broader Gmail and Calendar workflow still needs reviewed Accounts and Opportunities where warranted, Activities for actual interactions or scheduled meetings, and Tasks for concrete next actions. Add WhatsApp after that core loop works. Lead conversion, opportunity progression, and engagement setup are later workflows.

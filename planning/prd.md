@@ -43,6 +43,8 @@ A Product can be a physical item, software license, service package or investmen
 
 The first release needs Organization, Account, Contact, Lead, Opportunity, Product, Activity, Note, Source Artifact, Inbox and Task. Import legacy crm-logic Deal records as investment offerings with their source links and fundraising details. Preserve and expose existing Engagement, Workstream and finance records on migration. Expand their dedicated workflows after validating the core intake and relationship loop. Add a canonical proposal record when a review decision must survive restarts, sharing or audit.
 
+Lead scoring starts with a documented B2B method and stores the numeric score and method version together. Planned scoring administration lets a user or authorized agent create or revise a versioned method, validate it, preview score changes, and explicitly activate and rescore. Support different methods for B2B, SMB, and B2C sales as those workflows develop. [Scoring product requirement](vex-create-lead-breakdown.md#product-requirement-for-scoring-methods)
+
 ## Release measures
 
 Initial pilot targets, to calibrate against a one-week crm-logic baseline and a labeled evaluation set:

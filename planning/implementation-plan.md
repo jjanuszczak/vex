@@ -13,6 +13,10 @@ The first deliverable is a usable local vault and CLI. Prove collaboration with 
 5. **Integrate team and web access.** Develop the remote API and web app against the published command and query fixtures while the local pilot runs. Release after the local workflow is proven. Verify round-trips from the web back to a local Git checkout and isolation between vaults.
 6. **Complete the connector set.** Build Granola, Meet, Drive, WhatsApp and Telegram adapters in parallel as access and contracts permit. Each adapter has its own tests and release decision. Slack and Google Chat can follow without changing the shared chat or thread workflow.
 
+## Next local MVP slice
+
+The [reviewed referral workflow](../docs/skill-map.md#build-the-referral-workflow) uses the Organization, Contact, and Lead skills under I05. The credential-free Gmail and Calendar case verifies proposal apply and reuse with fixture effects. G02 owns live combined approval and retrieval. Broader K02 lead research and [configurable scoring methods](vex-create-lead-breakdown.md#product-requirement-for-scoring-methods) remain follow-on work.
+
 ## Parallel work packages
 
 `Start after` is the earliest handoff for implementation. Work that starts on fixtures can continue while other packages are in build. `Accept after` lists additional integrations or release gates. The file boundaries are proposed ownership scopes. Choose one owner per row before assigning names or dates.

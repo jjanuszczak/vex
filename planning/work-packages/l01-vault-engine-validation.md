@@ -52,4 +52,6 @@ Expose a snapshot fingerprint over sorted path and byte-revision pairs, includin
 
 ## Acceptance
 
+The synthetic referral regression verifies a managed update that appends a second `evidence_ids` entry and advances `updated_at` while preserving the Lead body and linked records. It passes with the vault suite and the full repository suite (166 tests). [Referral integration test](../../tests/integration/test_personal_intake.py)
+
 Run `uv run --locked pytest tests/vault` and the README checks. Wrap the F02 YAML records in Markdown fixtures and add F03 gold files. Prove title rename and file move preserve links, both Opportunities reference one Product with different terms, validation rejects a missing or wrong-type reference, and a batch accepts linked creates together. Exercise ID and source collisions, malformed YAML and unknown versions, CRLF preservation, comment retention, stale writes after a direct edit, duplicate operation IDs, changed-on-disk writes, rollback and restart. Hand L02 a tree validator, L03 a snapshot and diagnostics, L04 F02 result fixtures, and L05 a transactional batch interface.

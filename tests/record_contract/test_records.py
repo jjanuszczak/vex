@@ -78,6 +78,21 @@ def test_required_relationships_and_calendar_dates_are_validated() -> None:
         validate_record(bad_date)
 
 
+def test_lead_score_and_method_are_optional_together() -> None:
+    lead = next(item for item in load_yaml_records() if item["type"] == "lead")
+    assert validate_record(lead).lead_score is None
+    for score in (0, 100):
+        scored = validate_record({**lead, "lead_score": score, "lead_score_method": "b2b-v1"})
+        assert (scored.lead_score, scored.lead_score_method) == (score, "b2b-v1")
+    for invalid in (
+        {"lead_score": 5},
+        {"lead_score_method": "b2b-v1"},
+        *({"lead_score": score, "lead_score_method": "b2b-v1"} for score in (-1, 101, "5", True)),
+    ):
+        with pytest.raises(ValidationError):
+            validate_record({**lead, **invalid})
+
+
 def test_json_round_trip_keeps_ids_decimal_amounts_and_dates() -> None:
     raw_product = next(item for item in load_yaml_records() if item["type"] == "product")
     product = validate_record(raw_product)

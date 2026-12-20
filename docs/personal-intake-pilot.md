@@ -50,6 +50,12 @@ Credential-free checks passed on macOS / Python 3.12.12: lock check, locked sync
 
 This is a queue-readiness milestone, not G02 acceptance. The live reviewer has not decided the pending proposals; approval receipts, canonical validation, local Git remote synchronization and cited search after publication remain pending. The wider live coverage matrix and bounded-pilot reconciliation are not complete. G02 remains open until those criteria are evidenced.
 
+## One-message Contact pilot (2026-12-19)
+
+Vex verified the required Gmail read grant on the authenticated session and captured one referral using a one-day lookback, a message page size of one, and a one-page budget. The candidate reopened through the evidence command and produced one encrypted Contact proposal with a metadata-only Source Artifact. The operator approved writing just the Contact to the isolated pilot vault through `vex execute`. `vex validate` and `vex get` confirmed the record, its introduction note, and the absence of an unverified email address. The referral came through an introducer, so the sender's email did not belong on the Contact.
+
+This run verified live capture, private staging, and a separate direct Contact write. It did not exercise acceptance of selected effects through `vex review --apply`, publish the source, or write a Lead or Organization. `vex get` verified the Markdown path. Obsidian did not register the temporary vault during the run. Use **Open folder as vault** on the initialized Vex folder for the next Obsidian check. The [skill map](skill-map.md) defines the referral flow to test next.
+
 ## Measurement definitions
 
 Use one private ledger row per distinct warranted CRM effect. Replayed messages, revisions and approval retries supporting the same action share a row. Keep no-action and out-of-scope labels with reasons. Record pseudonymous effect ID, source mode (Gmail, Calendar, manual or mixed), lineage, effect type, eligibility, event and availability times, first durable capture/review, accepted write, terminal result, manual change and reason, receipt/citation checks, and health window. crm-logic can be cited as design provenance, but runtime outcomes are not compared.

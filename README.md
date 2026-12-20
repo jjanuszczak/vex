@@ -8,6 +8,8 @@ The repository has working CRM and source contracts, a local Markdown vault engi
 
 The [foundation review](planning/work-packages/foundation-review.md) records contract and repository findings. The [implementation plan](planning/implementation-plan.md) links package specs and release gates. Do not infer package completion from code being present; the tracker is the status source.
 
+`vex-triage` uses the Organization, Contact, and Lead skills to prepare one evidence-backed referral proposal. A credential-free Gmail and Calendar test verifies combined approval and record reuse with fixture effects. The live combined approval remains open. See the [skill map and implementation handoff](docs/skill-map.md) for the workflow and acceptance cases.
+
 ## What works today
 
 - `vex.record_contract` defines CRM record validation and command models. `vex.source_contract` defines source artifact models and adapter interfaces.

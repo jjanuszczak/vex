@@ -182,15 +182,6 @@ def render_new_document(frontmatter: Mapping[str, Any], body: str) -> bytes:
     return b"---\n" + rendered + b"---\n" + body.encode("utf-8")
 
 
-def _yaml_scalar(value: Any) -> bytes:
-    return (
-        yaml.safe_dump({"v": value}, allow_unicode=True, sort_keys=False, width=1000)
-        .encode()[3:]
-        .replace(b"v:", b"", 1)
-        .lstrip()
-    )
-
-
 def render_updated_document(
     document: Document,
     field_changes: Mapping[str, Any],
@@ -219,27 +210,32 @@ def render_updated_document(
         if current is not None:
             spans[current] = (start, len(lines))
         default_eol = b"\r\n" if b"\r\n" in original else b"\n"
+        replacements: list[tuple[int, int, bytes]] = []
+        additions: list[bytes] = []
         for key, value in field_changes.items():
             if not re.fullmatch(r"[A-Za-z_][\w-]*", key):
                 raise VaultFailure("invalid_record", f"invalid top-level field name: {key}")
-            replacement = f"{key}: ".encode() + _yaml_scalar(value)
-            if not replacement.endswith(b"\n"):
-                replacement += default_eol
+            replacement = yaml.safe_dump(
+                {key: value}, allow_unicode=True, sort_keys=False, width=1000
+            ).encode("utf-8")
             if key in spans:
                 start, end = spans[key]
                 # Inline comments on the changed field remain attached to that field.
                 old_line = lines[start]
-                eol = b"\r\n" if old_line.endswith(b"\r\n") else b"\n"
+                eol = old_line[len(old_line.rstrip(b"\r\n")):] or default_eol
                 comment = re.search(rb"\s+#.*(?=\r?\n?$)", old_line)
                 if comment:
-                    replacement = replacement.rstrip(b"\r\n") + b" " + comment.group().strip() + eol
-                elif old_line.endswith((b"\n", b"\r")):
-                    replacement = replacement.rstrip(b"\r\n") + eol
-                lines[start:end] = [replacement]
+                    header, newline, rest = replacement.partition(b"\n")
+                    replacement = header + b" " + comment.group().strip() + newline + rest
+                replacements.append((start, end, replacement.replace(b"\n", eol)))
             else:
-                if lines and not lines[-1].endswith((b"\n", b"\r")):
-                    lines[-1] += default_eol
-                lines.append(replacement)
+                additions.append(replacement.replace(b"\n", default_eol))
+        # Replace from the bottom so a multiline value cannot shift a later edit's span.
+        for start, end, replacement in sorted(replacements, reverse=True):
+            lines[start:end] = [replacement]
+        if additions and lines and not lines[-1].endswith((b"\n", b"\r")):
+            lines[-1] += default_eol
+        lines.extend(additions)
         fm = b"".join(lines)
     line_ending = b"\r\n" if b"\r\n" in document.raw[: document.raw.find(b"---", 3)] else b"\n"
     prefix = b"---" + line_ending + fm

@@ -22,6 +22,10 @@ DEFAULT_MAX_OUTPUT_BYTES = 1_000_000
 DEFAULT_TIMEOUT_SECONDS = 30.0
 _WINDOW_QUERY = re.compile(r"after:(\d+) before:(\d+) -in:drafts\Z")
 _LOCAL_PAGE_PREFIX = "gwscli-page-v1:"
+_READ_SCOPES = {
+    "https://www.googleapis.com/auth/gmail.messages.readonly",
+    "https://www.googleapis.com/auth/gmail.readonly",
+}
 
 
 class GwsCliGmailClient:
@@ -54,7 +58,7 @@ class GwsCliGmailClient:
         self.max_output_bytes = max_output_bytes
         self.allow_thread_metadata_reads = allow_thread_metadata_reads
         self.content_mode = content_mode
-        self._version_checked = False
+        self._preflight_checked = False
         self._message_cache: dict[str, dict[str, Any]] = {}
 
     def list_messages(
@@ -106,7 +110,7 @@ class GwsCliGmailClient:
             raise GmailClientError("message_not_in_current_search_page")
         if not self.content_mode:
             return metadata
-        self._ensure_version()
+        self._ensure_preflight()
         result = self._run_json([self.binary_path, "gmail", "get_message", "--messageId", message_id,
                                  "--messageFormat", "PLAIN_TEXT"])
         if result.get("id") != message_id:
@@ -114,19 +118,26 @@ class GwsCliGmailClient:
         normalized = self._normalize_message(metadata["threadId"], result, content_mode=True)
         return normalized
 
-    def _ensure_version(self) -> None:
-        if self._version_checked:
+    def _ensure_preflight(self) -> None:
+        if self._preflight_checked:
             return
         stdout = self._invoke([self.binary_path, "version"])
         text = stdout.decode("utf-8", errors="replace").strip()
         if text != f"gwscli version {self.expected_version}":
             raise GmailClientError("cli_version_mismatch")
-        self._version_checked = True
+        status = self._invoke([self.binary_path, "auth", "status"]).decode("utf-8", errors="replace")
+        _, _, grants = status.partition("Granted the following scopes:\n")
+        # Only consider actual grant entries immediately after the heading.
+        scope_list = re.match(r"(?:[ \t]+- \S+\n?)+", grants)
+        scopes = {line.strip()[2:] for line in scope_list[0].splitlines()} if scope_list else set()
+        if not _READ_SCOPES.intersection(scopes):
+            raise AuthorizationError("gmail_read_scope_missing")
+        self._preflight_checked = True
 
     def _search_threads(
         self, query: str, page_token: str | None, page_size: int
     ) -> dict[str, Any]:
-        self._ensure_version()
+        self._ensure_preflight()
         args = [
             self.binary_path,
             "gmail",

@@ -311,6 +311,8 @@ def test_gwscli_transport_uses_read_only_ids_search_and_metadata_thread_read(mon
         calls.append(args)
         if args[1:] == ["version"]:
             return b"gwscli version 1.0.6.1026726559\n"
+        if args[1:] == ["auth", "status"]:
+            return GWSCLI_GRANTED_SCOPES
         if "search_threads" in args:
             return json.dumps({"threads": [{"id": "thread-1"}]}).encode()
         if "get_thread" in args:
@@ -338,6 +340,36 @@ def test_gwscli_transport_uses_read_only_ids_search_and_metadata_thread_read(mon
     assert not any("PLAIN_TEXT" in args or "FULL_CONTENT" in args for args in calls)
     search_args = next(args for args in calls if "search_threads" in args)
     assert search_args[search_args.index("--query") + 1] == "after:2026/11/30 before:2026/12/13 -in:drafts"
+
+
+GWSCLI_GRANTED_SCOPES = (
+    b"Granted the following scopes:\n"
+    b"  - https://www.googleapis.com/auth/gmail.messages.readonly\n"
+    b"  - https://www.googleapis.com/auth/gmail.send\n"
+    b"  - https://www.googleapis.com/auth/calendar.events\n"
+)
+
+
+def test_gwscli_requires_read_grant_before_gmail_calls(monkeypatch: Any) -> None:
+    client = GwsCliGmailClient("/opt/google/bin/gwscli")
+    calls = []
+
+    def invoke(args):
+        calls.append(args[1:])
+        if args[1:] == ["version"]:
+            return b"gwscli version 1.0.6.1026726559"
+        return (
+            b"Granted the following scopes:\n"
+            b"  - https://www.googleapis.com/auth/gmail.modify\n"
+            b"\nLogged in as the following user:\n"
+            b"  - https://www.googleapis.com/auth/gmail.messages.readonly\n"
+        )
+
+    monkeypatch.setattr(client, "_invoke", invoke)
+    with pytest.raises(AuthorizationError, match="gmail_read_scope_missing"):
+        client.list_messages(query="after:1796000000 before:1797000000 -in:drafts",
+                             page_token=None, page_size=1)
+    assert calls == [["version"], ["auth", "status"]]
 
 
 def test_gwscli_content_mode_is_explicit_and_bounded() -> None:
@@ -371,6 +403,8 @@ def test_content_mode_fetches_only_selected_message_body(monkeypatch: Any) -> No
         calls.append(args)
         if args[1:] == ["version"]:
             return b"gwscli version 1.0.6.1026726559"
+        if args[1:] == ["auth", "status"]:
+            return GWSCLI_GRANTED_SCOPES
         return json.dumps({"id": "msg-1", "threadId": "thread-1", "sender": "buyer@example.test",
             "toRecipients": ["pilot@example.test"], "date": "2026-12-11T11:00:00Z",
             "internalDate": "1797073200000", "labelIds": ["INBOX"], "plaintextBody": "private body",
@@ -393,6 +427,8 @@ def test_gwscli_transport_continues_empty_pages_with_cli_page_token(monkeypatch:
         calls.append(args)
         if args[1:] == ["version"]:
             return b"gwscli version 1.0.6.1026726559\n"
+        if args[1:] == ["auth", "status"]:
+            return GWSCLI_GRANTED_SCOPES
         if "search_threads" in args:
             search_count += 1
             if search_count == 1:
@@ -433,6 +469,8 @@ def test_gwscli_transport_splits_large_thread_page_and_resumes_within_page(monke
         calls.append(args)
         if args[1:] == ["version"]:
             return b"gwscli version 1.0.6.1026726559\n"
+        if args[1:] == ["auth", "status"]:
+            return GWSCLI_GRANTED_SCOPES
         if "search_threads" in args:
             return json.dumps({"threads": [{"id": "thread-1"}]}).encode()
         if "get_thread" in args:
@@ -458,6 +496,8 @@ def test_gwscli_requires_explicit_metadata_thread_read_setting(monkeypatch: Any)
         calls.append(args)
         if args[1:] == ["version"]:
             return b"gwscli version 1.0.6.1026726559\n"
+        if args[1:] == ["auth", "status"]:
+            return GWSCLI_GRANTED_SCOPES
         if "search_threads" in args:
             return json.dumps({"threads": [{"id": "thread-1"}]}).encode()
         raise AssertionError("get_thread must be blocked before CLI invocation")
@@ -480,7 +520,7 @@ def test_gwscli_transport_fails_closed_for_bad_queries_output_and_omissions(monk
         client.list_messages(query="newer_than:7d", page_token=None, page_size=5)
 
     monkeypatch.setattr(client, "_invoke", lambda _: b"not json")
-    client._version_checked = True
+    client._preflight_checked = True
     with pytest.raises(GmailClientError, match="json_invalid"):
         client._search_threads("after:100 before:200 -in:drafts", None, 5)
 

@@ -1159,6 +1159,32 @@
           "title": "Id",
           "type": "string"
         },
+        "lead_score": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lead Score"
+        },
+        "lead_score_method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lead Score Method"
+        },
         "legacy": {
           "anyOf": [
             {
