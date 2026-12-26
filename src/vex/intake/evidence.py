@@ -152,3 +152,45 @@ class EvidenceStore:
 
     def purge(self, reference: str, revision: str) -> None:
         (self.root / f"{reference}.{revision}.evx").unlink(missing_ok=True)
+
+    def _scan(self, vault_id: str, *, connection_id: str | None,
+              only_expired: bool) -> int:
+        """Delete matching evidence files, decrypting with the vault's key."""
+        if not self.root.exists():
+            return 0
+        key = self.keys.get_key(vault_id)
+        now = self.clock()
+        removed = 0
+        for path in sorted(self.root.glob("*.evx")):
+            parts = path.name.split(".")
+            if len(parts) < 3:
+                continue
+            reference, revision = parts[0], parts[1]
+            try:
+                data = path.read_bytes()
+                payload = json.loads(AESGCM(key).decrypt(data[5:17], data[17:],
+                                                         f"{reference}:{revision}".encode()))
+            except Exception:
+                continue  # another vault's key, or corrupt; leave it alone
+            if payload.get("vault_id") != vault_id:
+                continue
+            if connection_id is not None and payload.get("connection_id") != connection_id:
+                continue
+            if only_expired:
+                try:
+                    expired = datetime.fromisoformat(payload["expires_at"]) <= now
+                except (KeyError, ValueError):
+                    expired = True
+                if not expired:
+                    continue
+            path.unlink(missing_ok=True)
+            removed += 1
+        return removed
+
+    def purge_expired(self, vault_id: str, *, connection_id: str | None = None) -> int:
+        """Proactively remove evidence whose retention window has elapsed."""
+        return self._scan(vault_id, connection_id=connection_id, only_expired=True)
+
+    def purge_connection(self, vault_id: str, connection_id: str) -> int:
+        """Remove every evidence file belonging to one connection (revocation)."""
+        return self._scan(vault_id, connection_id=connection_id, only_expired=False)

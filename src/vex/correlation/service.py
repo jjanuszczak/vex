@@ -4,15 +4,23 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sqlite3
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from vex.intake import accepted_sources
 from vex.source_contract import meeting_lineage_key
 from vex.source_contract import SourceInput
 from vex.source_contract.models import SourceArtifactFields
 from vex.vault import Vault, load_snapshot
+
+# Deterministic isolation of quoted history and signatures before a contribution.
+_QUOTE_LINE = re.compile(r"^\s*>")
+_ORIGINAL_MESSAGE = re.compile(r"^\s*-{3,}\s*Original Message\s*-{3,}\s*$", re.IGNORECASE)
+_RULE_SEPARATOR = re.compile(r"^\s*_{5,}\s*$")
+_ON_WROTE = re.compile(r"^On .{0,300} wrote:\s*$", re.IGNORECASE)
+_SIGNATURE = re.compile(r"^\s*--\s*$")
 
 
 def _state_path(vault: Vault) -> Path:
@@ -30,7 +38,16 @@ def _db(vault: Vault, path: str | Path | None = None) -> sqlite3.Connection:
       CREATE TABLE IF NOT EXISTS aliases(loser TEXT PRIMARY KEY, survivor TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS links(source_id TEXT PRIMARY KEY, target_id TEXT, rejected INTEGER NOT NULL DEFAULT 0,
         actor TEXT NOT NULL, reason TEXT NOT NULL, revisions TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS groups(group_id TEXT PRIMARY KEY, issued_seq INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS group_members(group_id TEXT NOT NULL, artifact_id TEXT NOT NULL,
+        PRIMARY KEY(group_id, artifact_id));
+      CREATE TABLE IF NOT EXISTS briefs(group_id TEXT PRIMARY KEY, revision TEXT NOT NULL,
+        source_set TEXT NOT NULL, payload TEXT NOT NULL);
     """)
+    try:
+        db.execute("ALTER TABLE links ADD COLUMN stale INTEGER NOT NULL DEFAULT 0")
+    except sqlite3.OperationalError:
+        pass
     return db
 
 
@@ -158,6 +175,59 @@ def _group(rows: list[dict[str, Any]], start: dict[str, Any], vault_id: str) -> 
     return group_id, ordered, sorted(unresolved)
 
 
+def _resolve_alias(db: sqlite3.Connection, group_id: str) -> str:
+    seen: set[str] = set()
+    while True:
+        row = db.execute("SELECT survivor FROM aliases WHERE loser=?", (group_id,)).fetchone()
+        if row is None or group_id in seen:
+            return group_id
+        seen.add(group_id)
+        group_id = row["survivor"]
+
+
+def _issue_and_alias(db: sqlite3.Connection, group_id: str, member_ids: set[str]) -> tuple[str, list[str]]:
+    """Issue the computed group, keep an already issued group ID, and map losing IDs.
+
+    Returns the surviving group ID and any family groups that already carry bindings.
+    """
+    member_rows = db.execute("SELECT group_id, artifact_id FROM group_members").fetchall()
+    members_by_group: dict[str, set[str]] = {}
+    for row in member_rows:
+        members_by_group.setdefault(row["group_id"], set()).add(row["artifact_id"])
+    overlapping = [gid for gid, members in members_by_group.items() if members & member_ids]
+    if overlapping:
+        issued = {row["group_id"]: row["issued_seq"] for row in db.execute("SELECT group_id, issued_seq FROM groups")}
+        survivor = min(overlapping, key=lambda gid: (issued.get(gid, 0), gid))
+        if survivor != group_id:
+            db.execute("INSERT OR IGNORE INTO aliases(loser, survivor) VALUES(?, ?)", (group_id, survivor))
+    else:
+        survivor = group_id
+    if db.execute("SELECT 1 FROM groups WHERE group_id=?", (group_id,)).fetchone() is None:
+        seq = db.execute("SELECT COALESCE(MAX(issued_seq), 0) + 1 FROM groups").fetchone()[0]
+        db.execute("INSERT INTO groups(group_id, issued_seq) VALUES(?, ?)", (group_id, seq))
+    for artifact_id in sorted(member_ids):
+        db.execute("INSERT OR IGNORE INTO group_members(group_id, artifact_id) VALUES(?, ?)", (group_id, artifact_id))
+    # Family: the survivor plus every group whose alias chain resolves to it.
+    family = {survivor}
+    for loser, survivor_of in db.execute("SELECT loser, survivor FROM aliases"):
+        if _resolve_alias(db, loser) == survivor:
+            family.add(loser)
+    return survivor, sorted(family)
+
+
+def _bound_groups(vault: Vault, db: sqlite3.Connection, family: list[str]) -> list[str]:
+    """Report family groups that already have a Task or Activity binding for I05 consolidation."""
+    snapshot = load_snapshot(vault)
+    bindings: dict[str, set[str]] = {}
+    for doc in snapshot.documents.values():
+        if doc.record.type in {"activity", "task"} and doc.record.evidence_ids:
+            for gid in family:
+                if {m["artifact_id"] for m in db.execute(
+                        "SELECT artifact_id FROM group_members WHERE group_id=?", (gid,))} & set(doc.record.evidence_ids):
+                    bindings.setdefault(gid, set()).add(doc.id)
+    return sorted(bindings)
+
+
 def _citations(vault: Vault, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     snap = load_snapshot(vault)
     return [{"source_id": r["artifact_id"], "revision": r["revision"],
@@ -176,25 +246,105 @@ def build_message_context(vault: Vault, source_id: str, *, state_path: str | Pat
     group_id, members, unresolved = _group(rows, start, vault.vault_id)
     db = _db(vault, state_path)
     try:
-        aliases = dict(db.execute("SELECT loser,survivor FROM aliases"))
-        while group_id in aliases:
-            group_id = aliases[group_id]
+        with db:
+            group_id, family = _issue_and_alias(db, group_id, {r["artifact_id"] for r in members})
+        bound = _bound_groups(vault, db, family)
     finally:
         db.close()
     # A missing restricted payload does not expose it; the typed projection remains citeable.
     rev = hashlib.sha256(json.dumps(sorted((r["artifact_id"], r["revision"]) for r in members), separators=(",", ":")).encode()).hexdigest()
+    consolidation_review = bound if len(bound) > 1 else []
     return {"group_id": group_id, "revision": "sha256:" + rev,
             "citations": _citations(vault, members), "partial_reasons": unresolved,
-            "restricted_evidence_unavailable": any(not r.get("evidence_available") for r in members)}
+            "restricted_evidence_unavailable": any(not r.get("evidence_available") for r in members),
+            "consolidation_review": consolidation_review}
 
 
-def refresh_thread_brief(vault: Vault, source_id: str, *, state_path: str | Path | None = None) -> dict[str, Any]:
+def _extract_contribution(content: str) -> tuple[str, bool]:
+    """Deterministically isolate the current contribution from quoted history and signatures."""
+    lines = content.splitlines()
+    kept: list[str] = []
+    isolated = False
+    for line in lines:
+        if _QUOTE_LINE.match(line) or _ORIGINAL_MESSAGE.match(line) or _RULE_SEPARATOR.match(line) \
+                or _ON_WROTE.match(line) or _SIGNATURE.match(line):
+            isolated = True
+            break
+        kept.append(line)
+    return "\n".join(kept).strip(), isolated
+
+
+def refresh_thread_brief(vault: Vault, source_id: str, *, state_path: str | Path | None = None,
+                         evidence_reader: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None,
+                         commitment_ids: list[str] | None = None) -> dict[str, Any]:
+    """Upsert the derived brief by stable group ID; refresh once per changed source revision set."""
     context = build_message_context(vault, source_id, state_path=state_path)
     rows = _sources(vault, state_path)
-    _, members, _ = _group(rows, next(r for r in rows if r["artifact_id"] == source_id), vault.vault_id)
-    context["new_source_ids"] = sorted(r["artifact_id"] for r in members)
-    context["contributions"] = [{"source_id": r["artifact_id"], "event_time": r["fields"]["details"].get("sent_at"), "contribution_available": False} for r in members]
-    return context
+    start = next(r for r in rows if r["artifact_id"] == source_id)
+    _, members, _ = _group(rows, start, vault.vault_id)
+    source_set = sorted((r["artifact_id"], r["revision"]) for r in members)
+    db = _db(vault, state_path)
+    try:
+        stored = db.execute("SELECT revision, source_set, payload FROM briefs WHERE group_id=?",
+                            (context["group_id"],)).fetchone()
+        if stored is not None and stored["revision"] == context["revision"]:
+            return {**context, "changed": False, "new_source_ids": [],
+                    "brief": json.loads(stored["payload"])}
+        prior = {tuple(pair) for pair in json.loads(stored["source_set"])} if stored else set()
+        new_source_ids = sorted(aid for aid, revision in source_set if (aid, revision) not in prior)
+        contributions = []
+        for row in members:
+            entry: dict[str, Any] = {"source_id": row["artifact_id"],
+                                     "event_time": row["fields"]["details"].get("sent_at"),
+                                     "contribution_available": False, "reason": "evidence_unavailable"}
+            payload = evidence_reader(row) if evidence_reader is not None else None
+            if payload is not None:
+                state = payload.get("state")
+                content = payload.get("content")
+                if state == "headers_only" or (state == "present" and not (content or "").strip()):
+                    entry["reason"] = "evidence_only_headers"
+                elif state == "present" and content:
+                    text, isolated = _extract_contribution(content)
+                    if text:
+                        entry.update(contribution_available=True, reason=None,
+                                     excerpt=text, quoted_history_isolated=isolated)
+                    else:
+                        entry["reason"] = "evidence_only_headers"
+                else:
+                    entry["reason"] = "evidence_unavailable"
+            contributions.append(entry)
+        brief = {"contributions": contributions,
+                 "commitment_ids": sorted(commitment_ids or []),
+                 "citations": context["citations"],
+                 "partial_reasons": context["partial_reasons"]}
+        with db:
+            db.execute("INSERT OR REPLACE INTO briefs(group_id, revision, source_set, payload) VALUES(?, ?, ?, ?)",
+                       (context["group_id"], context["revision"],
+                        json.dumps([list(pair) for pair in source_set], separators=(",", ":")),
+                        json.dumps(brief, sort_keys=True, separators=(",", ":"))))
+    finally:
+        db.close()
+    return {**context, "changed": True, "new_source_ids": new_source_ids, "brief": brief}
+
+
+def _reviewed_link_state(vault: Vault, db: sqlite3.Connection, source_ids: list[str],
+                         current: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Check stored links against current revisions on read; mark lineage changes stale."""
+    revisions = {r["artifact_id"]: r["revision"] for r in current}
+    result = []
+    for sid in source_ids:
+        row = db.execute("SELECT target_id, rejected, actor, reason, revisions, stale FROM links WHERE source_id=?",
+                         (sid,)).fetchone()
+        if row is None:
+            continue
+        stored = json.loads(row["revisions"])
+        stale = bool(row["stale"]) or any(revisions.get(k) != v for k, v in stored.items())
+        if stale and not row["stale"]:
+            db.execute("UPDATE links SET stale=1 WHERE source_id=?", (sid,))
+        result.append({"source_id": sid, "target_id": row["target_id"],
+                       "rejected": bool(row["rejected"]), "actor": row["actor"],
+                       "reason": row["reason"], "stale": stale})
+    return result
 
 
 def correlate_meeting(vault: Vault, source_id: str, *, state_path: str | Path | None = None) -> dict[str, Any]:
@@ -224,25 +374,45 @@ def correlate_meeting(vault: Vault, source_id: str, *, state_path: str | Path | 
         units.setdefault(unit, []).append(r["artifact_id"])
     snap = load_snapshot(vault)
     activity_matches = [doc.id for doc in snap.documents.values() if doc.record.type == "activity" and set(doc.record.evidence_ids) & {r["artifact_id"] for r in evidence_rows}]
-    return {"status": status, "reason_codes": [] if status == "exact" else ["meeting_lineage_ambiguous" if candidates else "meeting_lineage_unresolved"],
-            "source_ids": [r["artifact_id"] for r in [start, *candidates]], "evidence_units": [{"unit_id": k, "source_ids": sorted(v)} for k,v in sorted(units.items())],
+    reason_codes = [] if status == "exact" else ["meeting_lineage_ambiguous" if candidates else "meeting_lineage_unresolved"]
+    # A cancelled occurrence is status evidence; the recorded interaction history is preserved.
+    cancelled = any(r["fields"]["source_kind"] == "calendar_event"
+                    and r["fields"]["details"].get("status") == "cancelled" for r in evidence_rows)
+    if cancelled:
+        reason_codes.append("cancelled_occurrence_status_evidence")
+    db = _db(vault, state_path)
+    try:
+        with db:
+            links = _reviewed_link_state(vault, db, [r["artifact_id"] for r in evidence_rows], evidence_rows)
+        if any(link["stale"] for link in links):
+            reason_codes.append("reviewed_link_stale")
+    finally:
+        db.close()
+    return {"status": status, "reason_codes": reason_codes,
+            "source_ids": [r["artifact_id"] for r in [start, *candidates]],
+            "evidence_units": [{"unit_id": k, "source_ids": sorted(v)} for k, v in sorted(units.items())],
             "activity_id": activity_matches[0] if len(activity_matches) == 1 else None,
-            "activity_conflict": len(activity_matches) > 1, "citations": _citations(vault, evidence_rows)}
+            "activity_conflict": len(activity_matches) > 1,
+            "reviewed_links": links, "citations": _citations(vault, evidence_rows)}
 
 
 def record_reviewed_link(vault: Vault, candidate: dict[str, Any], expected_context_revision: str, actor: str, *, state_path: str | Path | None = None) -> dict[str, Any]:
     source_ids = sorted(set(candidate["source_ids"]))
     current = [r for r in _sources(vault, state_path) if r["artifact_id"] in source_ids]
     current_rev = "sha256:" + hashlib.sha256(json.dumps(sorted((r["artifact_id"], r["revision"]) for r in current), separators=(",", ":")).encode()).hexdigest()
-    if current_rev != expected_context_revision or len(current) != len(source_ids):
-        return {"status": "stale", "revision": current_rev}
     db = _db(vault, state_path)
     try:
-        db.execute("BEGIN IMMEDIATE")
-        for sid in source_ids:
-            db.execute("INSERT OR REPLACE INTO links(source_id,target_id,rejected,actor,reason,revisions) VALUES(?,?,?,?,?,?)",
-                       (sid, candidate.get("target_id"), int(bool(candidate.get("rejected"))), actor, candidate.get("reason", "reviewed"), json.dumps({r["artifact_id"]: r["revision"] for r in current}, sort_keys=True)))
-        db.commit()
+        if current_rev != expected_context_revision or len(current) != len(source_ids):
+            # Lineage changed: mark stored links stale and stage review instead of reassigning.
+            if source_ids:
+                with db:
+                    db.execute("UPDATE links SET stale=1 WHERE source_id IN (%s)"
+                               % ",".join("?" * len(source_ids)), source_ids)
+            return {"status": "stale", "revision": current_rev}
+        with db:
+            for sid in source_ids:
+                db.execute("INSERT OR REPLACE INTO links(source_id,target_id,rejected,actor,reason,revisions) VALUES(?,?,?,?,?,?)",
+                           (sid, candidate.get("target_id"), int(bool(candidate.get("rejected"))), actor, candidate.get("reason", "reviewed"), json.dumps({r["artifact_id"]: r["revision"] for r in current}, sort_keys=True)))
     finally:
         db.close()
     return {"status": "recorded", "source_ids": source_ids, "target_id": candidate.get("target_id"), "rejected": bool(candidate.get("rejected")), "actor": actor, "revision": current_rev}

@@ -4,7 +4,7 @@ Determine what Vex can ingest from each planned provider for the personal pilot,
 
 ## G02 local evidence handoff
 
-Before live G02 content capture, record approval for the actual account, selected collections, effective read-only grants, per-provider field allowlist, evidence storage and encryption, expiry and disconnect, local model and logging, and the shared vault audience. Qualify Gmail and Calendar separately with the existing read-only action contracts. Record the approved request mode and visibility/omission outcomes. Provider refusal blocks that flow until the owner clears it. A successful call and the accepted product design do not establish provider authorization. Update the [pilot data flows](../../docs/connectors/pilot-data-flows.md) with recorded qualification evidence.
+Before live G02 content capture, record approval for the actual account, selected collections, explicit provider read grants and fixed read-only connector actions, per-provider field allowlist, evidence storage and encryption, expiry and disconnect, actual model processing and logging, and the shared vault audience. Qualify Gmail and Calendar separately with the existing read-only action contracts. Record the approved request mode and visibility/omission outcomes. Provider refusal blocks that flow until the owner clears it. A successful call and the accepted product design do not establish provider authorization. Update the [pilot data flows](../../docs/connectors/pilot-data-flows.md) with recorded qualification evidence.
 
 ## Ownership and inputs
 

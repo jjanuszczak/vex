@@ -14,7 +14,7 @@ import time
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from pydantic import BaseModel, ConfigDict
 
@@ -63,6 +63,20 @@ class PolicyRule(BaseModel):
     actor_id: str | None = None
     capture_review_evidence: bool = False
     evidence_audience: str | None = None
+    erasure: bool = False
+
+
+def _default_search_verifier(vault: Vault) -> Callable[[str], bool]:
+    """True when derived retrieval no longer returns the erased record."""
+
+    def verify(record_id: str) -> bool:
+        try:
+            from vex.search import search
+        except ImportError:
+            return True  # no derived retrieval exists to withhold from
+        return not any(hit.record_id == record_id for hit in search(vault, record_id).results)
+
+    return verify
 
 
 def _state_path(vault: Vault) -> Path:
@@ -82,6 +96,7 @@ class IntakeService:
     def __init__(self, vault: Vault, *, state_path: str | Path | None = None):
         self.vault = vault
         self.evidence_store = None
+        self.search_verifier: Callable[[str], bool] | None = None
         self.path = Path(state_path) if state_path else _state_path(vault)
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         self._init()
@@ -187,6 +202,26 @@ class IntakeService:
                 scope_json=excluded.scope_json, policy_json=excluded.policy_json""",
                 (connection.connection_id, connection.provider,
                  connection.model_dump_json(exclude_none=True), policy.model_dump_json()))
+
+    def configure_default(self, connection: ConnectionConfig, policy: PolicyRule) -> None:
+        """Bind a fresh default connection or verify the existing binding."""
+        scope = connection.model_dump_json(exclude_none=True)
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT scope_json,authorized FROM connections WHERE id=?",
+                             (connection.connection_id,)).fetchone()
+            if row is None:
+                db.execute("INSERT INTO connections(id,provider,scope_json,policy_json) VALUES(?,?,?,?)",
+                           (connection.connection_id, connection.provider, scope, policy.model_dump_json()))
+            elif ConnectionConfig.model_validate_json(row["scope_json"]) != connection:
+                raise IntakeFailure("account_binding_changed", "active Google account differs from the vault binding")
+            elif not row["authorized"]:
+                raise IntakeFailure("unauthorized", "default connection was revoked")
+
+    def configured_connection(self, connection_id: str) -> tuple[ConnectionConfig, PolicyRule]:
+        row = self._connection(connection_id)
+        return (ConnectionConfig.model_validate_json(row["scope_json"]),
+                PolicyRule.model_validate_json(row["policy_json"]))
 
     def _connection(self, connection_id: str) -> sqlite3.Row:
         with self._connect() as db:
@@ -299,21 +334,15 @@ class IntakeService:
         if policy and policy.capture_review_evidence:
             if not policy.actor_id or not policy.evidence_audience:
                 raise IntakeFailure("evidence_policy_missing", "review capture requires actor and audience")
-            store = self.evidence_store
-            if store is None:
-                from vex.intake.evidence import EvidenceError, EvidenceStore, MacOSKeychain
-                root = Path(os.environ.get("VEX_EVIDENCE_DIR", Path.home() / ".local" / "share" / "vex" / "evidence"))
-                try:
-                    store = EvidenceStore(root, MacOSKeychain(),
-                        forbidden_roots=(self.vault.root, Path.cwd()))
-                except EvidenceError as exc:
-                    raise IntakeFailure("evidence_store_unavailable", "restricted evidence store is unavailable") from exc
+            store = self._evidence_store(policy)
             callback = store.capture_callback(actor_id=policy.actor_id, audience=policy.evidence_audience)
             if not hasattr(adapter, "evidence_capture"):
                 raise IntakeFailure("evidence_adapter_unsupported", "adapter cannot capture restricted evidence")
             adapter.evidence_capture = callback
         accepted, pages = 0, 0
         owner = f"poll_{uuid.uuid4().hex}"
+        if policy and policy.capture_review_evidence and self.evidence_store is not None:
+            self.evidence_store.purge_expired(self.vault.vault_id, connection_id=config.connection_id)
         with self._connect() as db:
             cur = db.execute("UPDATE connections SET lease_owner=?,lease_until=? WHERE id=? AND authorized=1 AND (lease_until IS NULL OR lease_until<?)",
                 (owner, time.time() + LEASE_SECONDS, config.connection_id, time.time()))
@@ -376,6 +405,53 @@ class IntakeService:
     def _set_health(self, connection_id: str, health: str) -> None:
         with self._connect() as db:
             db.execute("UPDATE connections SET health=? WHERE id=?", (health, connection_id))
+
+    def _evidence_store(self, policy: PolicyRule):
+        """Return the restricted-evidence store when capture is configured."""
+        if self.evidence_store is not None:
+            return self.evidence_store
+        if policy is None or not policy.capture_review_evidence:
+            return None
+        from vex.intake.evidence import EvidenceError, EvidenceStore, MacOSKeychain
+        root = Path(os.environ.get("VEX_EVIDENCE_DIR", Path.home() / ".local" / "share" / "vex" / "evidence"))
+        try:
+            self.evidence_store = EvidenceStore(root, MacOSKeychain(),
+                forbidden_roots=(self.vault.root, Path.cwd()))
+        except EvidenceError as exc:
+            raise IntakeFailure("evidence_store_unavailable", "restricted evidence store is unavailable") from exc
+        return self.evidence_store
+
+    def _purge_evidence_for(self, job: sqlite3.Row, policy: PolicyRule | None) -> None:
+        """Stop serving and purge every restricted revision of one source identity."""
+        store = self._evidence_store(policy)
+        if store is None:
+            return
+        try:
+            source = validate_source_input(json.loads(job["payload"]))
+        except (ValueError, TypeError):
+            return
+        from vex.intake.evidence import EvidenceStore
+        reference = EvidenceStore.reference(self.vault.vault_id,
+                                            source.origin.connection_id, source.origin.object_id)
+        for path in sorted(store.root.glob(f"{reference}.*.evx")):
+            store.purge(reference, path.name.split(".")[1])
+
+    @staticmethod
+    def _referenced_by_other_records(snapshot: Any, record_id: str) -> int:
+        target = snapshot.documents.get(record_id)
+        names = {record_id}
+        if target is not None:
+            names.add(Path(target.path).stem)
+        count = 0
+        for doc in snapshot.documents.values():
+            if doc.id == record_id:
+                continue
+            blob = json.dumps(doc.record.model_dump(mode="json"), default=str)
+            linked = any(name in blob for name in names)
+            linked = linked or any(f"[[{name}]]" in doc.body or f"[[{name}|" in doc.body for name in names)
+            if linked:
+                count += 1
+        return count
 
     def process_next(self, *, now: datetime | None = None) -> dict[str, Any] | None:
         clock = (now or datetime.now(UTC)).timestamp()
@@ -442,7 +518,9 @@ class IntakeService:
         with self._connect() as db:
             head = db.execute("SELECT * FROM heads WHERE identity_key=?", (key,)).fetchone()
         if head:
-            if head["revision"] == job["revision"]:
+            if head["revision"] == job["revision"] and source.operation != "delete":
+                # The provider may reuse an opaque revision on delete, so a delete
+                # with the head revision is a real upstream deletion, not a replay.
                 return self._finalize(job["id"], worker, "processed", None, artifact_id=head["artifact_id"])
             if source.origin.source_updated_at and head["updated_at"]:
                 incoming = source.origin.source_updated_at.isoformat()
@@ -473,6 +551,34 @@ class IntakeService:
                            (key, artifact_id, existing.source_fields.origin.revision,
                             prior_time.isoformat() if prior_time else None))
         if source.operation == "delete":
+            self._purge_evidence_for(job, policy)
+            actor = policy.actor_id or f"intake:{source.origin.connection_id}"
+            delete_operation = f"delete_{hashlib.sha256((key + job['revision']).encode()).hexdigest()[:32]}"
+            if policy.erasure and existing:
+                if self._referenced_by_other_records(snapshot, existing.id):
+                    # Preserve valid CRM graph references; stage the erasure for review.
+                    if "[Upstream source deleted]" not in existing.body:
+                        body = existing.body
+                        separator = "" if not body or body.endswith("\n") else "\n"
+                        apply_batch(self.vault, [{"operation": "update", "record_id": existing.id,
+                            "expected_revision": existing.revision,
+                            "body_replacement": body + separator + "\n" + "[Upstream source deleted]" + "\n"}],
+                            actor_id=actor, operation_id=delete_operation,
+                            expected_snapshot=snapshot.fingerprint)
+                    self._record_tombstone(key, artifact_id, job, source)
+                    return self._finalize(job["id"], worker, "policy_review", "erasure_graph_review",
+                                          artifact_id=artifact_id, deleted=True)
+                apply_batch(self.vault, [{"operation": "delete", "record_id": existing.id,
+                    "expected_revision": existing.revision}], actor_id=actor,
+                    operation_id=f"erase_{hashlib.sha256((key + job['revision']).encode()).hexdigest()[:32]}",
+                    expected_snapshot=snapshot.fingerprint)
+                self._record_tombstone(key, artifact_id, job, source)
+                verifier = self.search_verifier or _default_search_verifier(self.vault)
+                if not verifier(existing.id):
+                    return self._finalize(job["id"], worker, "policy_review", "erasure_search_not_safe",
+                                          artifact_id=artifact_id, deleted=True)
+                return self._finalize(job["id"], worker, "processed", None,
+                                      artifact_id=artifact_id, deleted=True, erased=True)
             if existing:
                 marker = "[Upstream source deleted]"
                 if marker not in existing.body:
@@ -481,15 +587,10 @@ class IntakeService:
                     change = [{"operation": "update", "record_id": existing.id,
                                "expected_revision": existing.revision,
                                "body_replacement": body + separator + "\n" + marker + "\n"}]
-                    operation_id = f"delete_{hashlib.sha256((key + job['revision']).encode()).hexdigest()[:32]}"
-                    apply_batch(self.vault, change, actor_id=policy.actor_id or f"intake:{source.origin.connection_id}",
+                    operation_id = delete_operation
+                    apply_batch(self.vault, change, actor_id=actor,
                                 operation_id=operation_id, expected_snapshot=snapshot.fingerprint)
-            with self._connect() as db:
-                db.execute("INSERT OR REPLACE INTO tombstones VALUES(?,?,?)",
-                           (key, artifact_id, datetime.now(UTC).isoformat()))
-                db.execute("INSERT INTO heads(identity_key,artifact_id,revision,updated_at,deleted) VALUES(?,?,?,?,1) "
-                    "ON CONFLICT(identity_key) DO UPDATE SET artifact_id=excluded.artifact_id,revision=excluded.revision,updated_at=excluded.updated_at,deleted=1",
-                    (key, artifact_id, job["revision"], source.origin.source_updated_at.isoformat() if source.origin.source_updated_at else None))
+            self._record_tombstone(key, artifact_id, job, source)
             return self._finalize(job["id"], worker, "processed", None, artifact_id=artifact_id, deleted=True)
         if source.details is None:
             return self._finalize(job["id"], worker, "quarantined", "missing_details")
@@ -552,8 +653,35 @@ class IntakeService:
             db.execute("DELETE FROM intents WHERE job_id=?", (job["id"],))
         return self._finalize(job["id"], worker, "processed", None, artifact_id=artifact_id)
 
+    def _record_tombstone(self, key: str, artifact_id: str, job: sqlite3.Row,
+                          source: Any) -> None:
+        with self._connect() as db:
+            db.execute("INSERT OR REPLACE INTO tombstones VALUES(?,?,?)",
+                       (key, artifact_id, datetime.now(UTC).isoformat()))
+            db.execute("INSERT INTO heads(identity_key,artifact_id,revision,updated_at,deleted) VALUES(?,?,?,?,1) "
+                "ON CONFLICT(identity_key) DO UPDATE SET artifact_id=excluded.artifact_id,revision=excluded.revision,updated_at=excluded.updated_at,deleted=1",
+                (key, artifact_id, job["revision"], source.origin.source_updated_at.isoformat() if source.origin.source_updated_at else None))
+
+    def takeover(self, connection_id: str) -> dict[str, Any]:
+        """Explicit runner takeover: review expired coverage and reset the cursor."""
+        conn = self._connection(connection_id)
+        now = time.time()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            cur = db.execute("""UPDATE jobs SET status='quarantined',error_code='coverage_expired',
+                payload='',lease_owner=NULL,lease_until=NULL
+                WHERE connection_id=? AND status IN ('queued','leased') AND created_at<?""",
+                (connection_id, now - MAX_QUEUE_AGE))
+            quarantined = cur.rowcount
+            db.execute("""UPDATE connections SET checkpoint=NULL,health='reconciliation_required',
+                lease_owner=NULL,lease_until=NULL WHERE id=?""", (connection_id,))
+            db.execute("COMMIT")
+        return {"connection_id": connection_id, "provider": conn["provider"],
+                "quarantined_expired": quarantined, "checkpoint_reset": True,
+                "health": "reconciliation_required"}
+
     def _finalize(self, job_id: int, worker: str, status: str, reason: str | None,
-                  *, artifact_id: str | None = None, deleted: bool = False) -> dict[str, Any]:
+                  *, artifact_id: str | None = None, deleted: bool = False, erased: bool = False) -> dict[str, Any]:
         with self._connect() as db:
             identity = db.execute("SELECT identity_key FROM jobs WHERE id=?", (job_id,)).fetchone()
             db.execute("UPDATE jobs SET status=?,error_code=?,payload='',lease_owner=NULL,lease_until=NULL WHERE id=? AND lease_owner=?",
@@ -567,6 +695,8 @@ class IntakeService:
             result["artifact_id"] = artifact_id
         if deleted:
             result["deleted"] = True
+        if erased:
+            result["erased"] = True
         return result
 
     def _retry_or_hold(self, job_id: int, reason: str, *, retryable: bool) -> dict[str, Any]:
@@ -604,13 +734,17 @@ class IntakeService:
         deleted_ids: set[str] = set()
         with self._connect() as db:
             deleted_ids = {row[0] for row in db.execute("SELECT artifact_id FROM tombstones")}
+            revoked = {row[0] for row in db.execute("SELECT id FROM connections WHERE health='revoked' OR authorized=0")}
         result = []
         for doc in snapshot.documents.values():
             if doc.source_fields:
                 deleted = doc.id in deleted_ids
-                result.append({"artifact_id": doc.id, "revision": doc.revision,
-                               "fields": None if deleted else doc.source_fields.model_dump(mode="json", exclude_none=True),
-                               "evidence_available": False, "deleted": deleted})
+                entry = {"artifact_id": doc.id, "revision": doc.revision,
+                         "fields": None if deleted else doc.source_fields.model_dump(mode="json", exclude_none=True),
+                         "evidence_available": False, "deleted": deleted}
+                if doc.source_fields.origin.connection_id in revoked:
+                    entry["connection_revoked"] = True
+                result.append(entry)
         return result
 
     def review_queue(self) -> list[dict[str, Any]]:
@@ -670,6 +804,14 @@ class IntakeService:
                        (connection_id,))
             db.execute("DELETE FROM receipts WHERE connection_id=?", (connection_id,))
             db.execute("COMMIT")
+        with self._connect() as db:
+            row = db.execute("SELECT policy_json FROM connections WHERE id=?", (connection_id,)).fetchone()
+        policy = PolicyRule.model_validate_json(row["policy_json"]) if row and row["policy_json"] else None
+        store = self.evidence_store
+        if store is None and policy is not None and policy.capture_review_evidence:
+            store = self._evidence_store(policy)
+        if store is not None:
+            store.purge_connection(self.vault.vault_id, connection_id)
 
 
 def accepted_sources(vault: Vault, *, state_path: str | Path | None = None) -> list[dict[str, Any]]:

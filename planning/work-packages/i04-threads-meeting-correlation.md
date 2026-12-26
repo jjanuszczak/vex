@@ -42,8 +42,16 @@ A citation includes source ID, vault byte revision, source event time and approv
 - Integrate one replay and late backfill with I05. Assert one current brief, the same existing commitment binding, no extra Task and no revived dismissal. Verify stale, deleted and unauthorized evidence gets withheld or reported partial as defined in I01. Run `uv run --locked pytest tests/correlation tests/source_contract`.
 
 
-## Implementation evidence (2026-12-11)
+## Implementation evidence (2026-12-21)
 
 - Added `vex.correlation` with accepted-source context assembly, deterministic revisions and citations, Calendar/Meet/Granola meeting-lineage matching, exact Google Meet backing-Drive deduplication, existing Activity lookup, and revision-checked reviewed-link persistence outside Git.
-- Added credential-free fixture tests for the Calendar, Meet, Granola and Drive lineage fixture, stale reviewed links, multi-hop reply roots, cycles, and separate native chat threads with cross-thread links. `uv run --locked pytest tests/correlation tests/source_contract tests/intake tests/vault` passes (43 tests); Ruff passes for the repository.
-- I05 task lifecycle integration, replay/backfill behavior, thread graph edge cases and live provider identity checks remain open. The package stays in progress until its full acceptance criteria are demonstrated.
+- Added durable group issuance and alias mapping: a provisional reply group keeps its issued ID when a parent or native key arrives through late backfill; losing IDs map to the survivor; aliases resolve before brief refresh; merged groups that already carry Activity/Task bindings are reported for I05 consolidation.
+- Thread briefs persist by stable group ID and refresh once per changed source revision set (`changed`, `new_source_ids`). Contributions are extracted deterministically from restricted evidence with quoted history and signatures isolated; headers-only or missing evidence records an explicit reason. I05 supplies active commitment IDs; I05 owns commitment interpretation.
+- Meeting correlation marks cancelled occurrences as status evidence, reports Activity conflicts, re-checks reviewed links on read, marks links stale when lineage changes, and preserves rejected links as review history.
+- Added credential-free tests: out-of-order root arrival, provisional aliasing, consolidation report, multi-hop Telegram chains, Gmail sent/received thread ordering, mailbox-separated copies, contribution isolation and reason codes, cancelled occurrence, series-wide reuse ambiguity, same-title non-join, Activity binding and conflict, stale and rejected reviewed links, and the I05 replay/late-backfill integration (one current brief, stable binding, no extra Task, dismissal not revived).
+- `uv run --locked pytest tests/correlation tests/source_contract` passes (43 tests); the full suite passes (182 tests); Ruff, lock check, locked sync, and build pass.
+- Remaining: live provider native thread and reply ID checks for chat providers are documented with X02; final acceptance is gated on I01 formal acceptance.
+
+## Acceptance gate resolved (2026-12-26)
+
+I01 reached formal acceptance on 2026-12-26 (queue/capture policy evidence in the I01 spec and tracker row 19), which was the only gate keeping this package In progress. The credential-free correlation suite continues to pass within the full repository suite (250 passed at HEAD `63d8da3` plus the uncommitted worktree; `uv run --locked pytest tests/correlation tests/source_contract` unchanged). Live chat-provider native thread/reply ID checks remain documented with X02 and are not a gate for I04. Package accepted.

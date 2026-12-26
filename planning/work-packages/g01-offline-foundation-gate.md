@@ -35,3 +35,20 @@ Two behaviors matter for the gate. The CLI currently calls search without an emb
 1. Open clone A as a folder vault in Obsidian. Edit a synthetic note body and save while its remote is unavailable. Repeat the CLI get and cited-search checks from step 3. Apply a revision-checked CLI change to another field in the same note, reopen the file in Obsidian, and confirm the original body, new field and linked record open correctly.
 2. Provision the accepted L03 local embedding model before disconnecting. While offline, run the same cited query through `vex.search.search(vault, query, embedding=adapter)`, or the CLI if L04 has added model configuration. Confirm hybrid mode and record the model identifier and asset checksum. Run the CLI keyword check independently. Follow L03's platform and model acceptance requirements and record any unavailable prerequisite.
 3. Run the focused integration test and the repository lock, sync, lint, pytest and build commands from [README](../../README.md). Record OS, Obsidian and model versions, tested Git revision, exact commands and outcomes, cited path and revision, conflict ID and accepted commit IDs. Record missing runs explicitly. Mark the gate complete after the end-to-end test, human checks, and prerequisite evidence pass.
+
+## Implementation evidence (2026-12-26)
+
+Gate run recorded in [docs/offline-foundation-gate-transcript-2026-12-26.md](../../docs/offline-foundation-gate-transcript-2026-12-26.md) at revision `63d8da3655cd339beda75c2d9536ed7864f22db0` (`63d8da3`), macOS 15.0 (Darwin 24.0.0, arm64), Python 3.12.12 via uv.
+
+Automated results (all from repository root):
+
+- `uv lock --check` — resolved 52 packages, lock fresh.
+- `uv run --locked ruff check src tests` — all checks passed.
+- `uv run --locked pytest -q` — **228 passed, 2 skipped** in 93.25s.
+- `uv build` — `dist/vex-0.1.0.tar.gz` and `dist/vex-0.1.0-py3-none-any.whl`.
+- `uv run --locked pytest tests/integration/test_offline_foundation.py -q` — **1 passed** in 25.33s. This single gate test exercises all six acceptance areas: migration plan → apply → receipt-replay retry → empty replan (3-record synthetic corpus — Organization, offering Product, buyer Opportunity; 0 blockers); offline dual-clone Markdown edit with cited search (citation compared against file bytes and byte revision); stale typed update exit 4 with bytes intact; dirty-draft sync leaving draft, index, and HEAD unchanged; conflict show/resolve with base/local/incoming preservation; fresh-clone index rebuild with migration manifest, projection, and conflict bundles absent from tracked paths.
+- Provisioned-model run: `Qdrant/bge-small-en-v1.5-onnx-Q` @ `aa8f8b060edb00e03bfdd08813a2949946c8ba55`, `model_optimized.onnx` sha256 `51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431`. `uv run --locked --extra semantic pytest tests/search/test_search.py -k "provisioned or model"` — **2 passed** in 29.26s with the real `FastEmbedAdapter` against the provisioned cache.
+
+Prerequisite baselines confirmed at gate time: L01–L05 all Complete with their own evidence (L04 row 16, L05 row 17). The earlier blocker note ("L04/L05 recorded Not started") is resolved.
+
+Human acceptance completed 2026-12-26 with Obsidian **1.16.2** (the app auto-updated from 1.15.1 between gate runs; the current version is what was tested). With the bare remote renamed offline, an editor append through the running Obsidian app left the 483-byte YAML frontmatter byte-identical (new revision `sha256:09a4d702...`); CLI get/validate/cited-search matched the edited bytes (citation heading `Obsidian operator note`, lines 31–31, same revision); a revision-checked CLI `update_record` (`stage: qualified`) exited 0 producing revision `sha256:5440cc1a...` and a stale replay exited 4 (`stale_revision`); reopening in Obsidian showed the typed field, the intact editor body, and opened the linked Organization from the body wikilink. Full transcript: [docs/offline-foundation-gate-transcript-2026-12-26.md](../../docs/offline-foundation-gate-transcript-2026-12-26.md).

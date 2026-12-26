@@ -40,3 +40,19 @@ Parse numeric values from their original scalar text with decimal semantics. Use
 ## Acceptance
 
 Run `uv run --locked pytest tests/migration` and the README checks. Import the legacy example graph and additional synthetic Engagement, Workstream, Retainer, Invoice, Payment and Source Artifact fixtures. Verify qualified Lead links, reused Product inventory across two Opportunities, precise raise/valuation amounts, buyer-specific terms, evidence, note body text and retained unknown fields. Exercise bare names and path links, ambiguous and missing references, alias disagreement, absent currency, a waiting task without a date, invalid IDs and a destination collision. Inject a write failure and prove no partial candidate is accepted. Reapply the same manifest and create a new plan to demonstrate byte-identical results with zero extra records. Record counts and hashes, a human spot check and source/destination recovery refs in the tracker evidence.
+
+## Implementation evidence (2026-12-26)
+
+Checks all green: `uv run --locked pytest tests/migration` (11 passed), `uv run --locked pytest` (228 passed, 2 skipped), `uv run --locked ruff check src tests`, `uv lock --check`, `uv build`.
+
+- Synthetic legacy tree (19 records, 16 entity types) imports with zero blocking issues. Verified qualified Lead links, Product inventory reused across two Opportunities (including a Deal-side-only link contributing a deduplicated Product line), decimal raise/valuation Money, buyer-specific `product-service` terms on the Opportunity line, typed buyer fields, resolved evidence, Note body text with rewritten/aliased/anchored and code-fence-preserved links, and unmodeled fields retained under `legacy`.
+- Edge cases blocked/excluded with reviewable reasons: missing org, waiting task without review date, unknown/cancelled task status, absent required currency, ambiguous amount syntax, ambiguous basename, missing reference, invalid explicit ID, and a parse-failure exclusion.
+- Injected `os.replace` write failure: durable journal, no partial candidate; recovery replays to a valid snapshot; retry succeeds.
+- Reapply returns the identical receipt; a new plan after import reports zero changes, all `identical`, unchanged bytes.
+- A differing destination record with the same ID is a reviewable `conflict` that blocks apply.
+- CLI `python -m vex.migration plan/apply` round-trips; `--overrides` honored and recorded in manifest `options`; unknown override paths rejected; `--default-currency` resolves a missing required currency.
+- Real reviewed corpus at `6f7e09c` (`crm-logic/examples`, 10 records) plans with zero blocking issues and zero exclusions; date-only and currency-absent values preserved under `legacy` with warnings, never inferred.
+- Spot check: manifest inspected for Product, Opportunity, an evidence link, and the Engagement → Retainer → Invoice → Payment finance chain before import.
+- Real `crm-data` vault (read-only plan + best-effort apply `--skip-blocked`): 2,589 mapped records; apply created 1,964 and the vault validates with zero diagnostics. Reconciliation backlog: 625 blocked rows and 6 parse-failure exclusions.
+- Recovery refs in the manifest: `source_commit`, `destination_snapshot`, per-record source hashes, `manifest_digest`, counts by type, and the deterministic `l05-import-<digest>` operation ID; the L01 receipt supports keep/revert.
+- Open operator items (not package gates): reconcile the 625 blocked `crm-data` rows and 6 exclusions; the human operator walkthrough is delivered at G01.

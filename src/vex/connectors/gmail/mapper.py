@@ -6,12 +6,44 @@ from datetime import UTC, datetime
 from email.header import decode_header, make_header
 from email.utils import getaddresses
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 from vex.source_contract import validate_source_input
 
 
 class MalformedMessage(ValueError):
     """A Gmail message lacks metadata required by the shared source contract."""
+
+
+_SECRET_QUERY_PREFIXES = ("access_token", "token", "key", "sig", "signature")
+
+
+def _thread_fallback(thread_id: str) -> str:
+    """The thread view link opens the containing thread; document this in review."""
+    return f"https://mail.google.com/mail/u/0/#all/{thread_id}"
+
+
+def _validated_view_url(value: Any, thread_id: str) -> str:
+    """Keep only a validated HTTPS mail.google.com link; reject userinfo, other hosts
+    and secret-bearing queries, falling back to the containing-thread view."""
+    if not isinstance(value, str) or not value:
+        return _thread_fallback(thread_id)
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        return _thread_fallback(thread_id)
+    if parts.scheme != "https" or (parts.hostname or "") != "mail.google.com":
+        return _thread_fallback(thread_id)
+    if parts.username or parts.password:
+        return _thread_fallback(thread_id)
+    candidates = [parts.query]
+    if "?" in parts.fragment:
+        candidates.append(parts.fragment.split("?", 1)[1])
+    for candidate in candidates:
+        keys = [pair.split("=", 1)[0].casefold() for pair in candidate.split("&") if pair]
+        if any(key.startswith(_SECRET_QUERY_PREFIXES) for key in keys):
+            return _thread_fallback(thread_id)
+    return value
 
 
 def _decoded(value: str) -> str:
@@ -107,7 +139,7 @@ def map_message(
         "attachment_refs": sorted(set(_attachment_ids(payload))),
         "action_strings": action_strings or [],
         "commercial_signals": commercial_signals or [],
-        "message_url": message.get("viewUrl") or f"https://mail.google.com/mail/u/0/#all/{thread_id}",
+        "message_url": _validated_view_url(message.get("viewUrl"), thread_id),
     }
     return validate_source_input({
         "intake_version": 1,

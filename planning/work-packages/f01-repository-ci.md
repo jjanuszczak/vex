@@ -33,3 +33,10 @@ Show that the smoke test passes in a clean environment and that the installed pa
 ## Handoff
 
 F02 and F03 should add tests under their assigned paths without editing the workflow or manifest. If either package needs an additional dependency, coordinate a standalone manifest and lockfile change with the F01 owner. Give downstream agents the exact command for running the full suite and a single test file.
+
+## Implementation evidence (2026-12-26)
+
+- The shared scaffold is complete: Python 3.12 baseline, committed lockfile, Hatchling build, Ruff configuration, `.gitignore`, the bootstrap import smoke test, and the GitHub Actions matrix on `ubuntu-latest` and `macos-latest` with read-only permissions, pinned Python from `.python-version`, and pinned uv. No fixture test needs provider credentials, model downloads or external services.
+- The CI matrix blocker is resolved. The December 17 and 20 runs failed because the credential-free installed poll CLI test resolved `gwscli` through `shutil.which`, which is absent on CI runners; the lookup is patched to the pinned absolute path. CI run 51898800009 on commit 63d8da3 passed on both runners (lock check, locked sync, Ruff, full pytest, build).
+- Local verification on 2026-12-26: `uv lock --check`, `uv sync --locked --all-groups`, Ruff, the full suite (182 tests) and `uv build` pass; the full suite also passes with a runner-equivalent PATH that has no `gwscli`, confirming no test depends on the local binary.
+- The README documents the exact setup and verification commands, and the package map links the CI workflow. F01 is accepted; dependent packages keep their own acceptance gates.

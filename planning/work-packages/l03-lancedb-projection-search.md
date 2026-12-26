@@ -25,3 +25,17 @@ Every hit carries `vault_id`, `record_id`, `relative_path`, `revision`, `heading
 ## Acceptance
 
 Run `uv run --locked pytest tests/search` and the README checks. Put a unique phrase under a heading in a synthetic Obsidian-style note, search, edit it without committing, and verify the new excerpt resolves to the expected file, lines and byte revision. Rename and delete the note and verify the old path or snippet disappears. Test an invalid edit, a duplicate ID, an excluded Proposal, source citation expansion, an interrupted publish and two simultaneous readers. Select another vault and prove zero results or counts leak from the first. Delete the projection and rebuild from a checkout. Compare record IDs, citations and stable ordering for the same queries and model. Disable the network for a smoke run with provisioned model assets and separately prove keyword fallback with those assets absent. Report measured refresh latency and query latency on a named synthetic corpus.
+
+## Implementation evidence (2026-12-26)
+
+All acceptance items are proven by `tests/search/test_search.py` (14 tests: 12 fixture-based, 2 opt-in provisioning smokes):
+
+- Uncommitted edits index with exact citations: a unique phrase under a heading resolves to the expected file, heading path, one-based lines and working-tree byte revision; editing without committing updates the excerpt and revision, and the old phrase disappears.
+- Rename updates the citation path; deletion removes the record; a second vault proves zero leakage; deleting the projection and rebuilding from the checkout reproduces it.
+- Invalid edits retain only the labeled `last_good` historical excerpt; duplicate IDs and pending Proposals are withheld; legacy payloads stay out of ordinary retrieval.
+- Source citation expansion: hits carry `evidence_ids` under the same visibility rules; source artifacts are searchable by identity metadata only and raw provider body content is never indexed.
+- Interrupted publish: a failed table write keeps the last good generation available, suppresses known deletions, exclusions and renames from it, reports the failure and generation age, and a later successful refresh clears the failure. Corrupt manifests rebuild. Two simultaneous readers plus a refresh complete.
+- Stable ordering: the same query returns identical record IDs and citations across searches and after a rebuild.
+- Provisioned model: `BAAI/bge-small-en-v1.5` (384 dimensions) via fastembed 0.10.0 in the `semantic` extra. The offline smoke run blocks every non-loopback socket and still returns hybrid results with exact citations; absent assets with the network blocked degrade to keyword with a reported reason. CI and fresh checkouts without the extra skip both smokes.
+- Ubuntu platform: the 9-test suite at commit `63d8da3` passed on ubuntu-latest in CI run 51898800009; the extended suite re-verifies on both platforms on the next push.
+- Full checks: 202 passed, 2 skipped, Ruff clean, `uv lock --check`, locked sync and `uv build` pass. Latency baseline is recorded in `docs/search-compatibility.md`. CLI semantic wiring belongs to L04.

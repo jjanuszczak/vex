@@ -13,6 +13,7 @@ import time
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -22,6 +23,7 @@ CHUNKER_VERSION = "atx-paragraph-v1"
 MAX_CHARS = 1500
 MANIFEST_VERSION = 1
 LANCEDB_VERSION = "0.42.1"
+FAILURE_FILE = "refresh_failure.json"
 
 
 class EmbeddingAdapter(Protocol):
@@ -121,6 +123,61 @@ def _manifest(root: Path) -> dict[str, Any] | None:
     ):
         return None
     return data
+
+
+def _record_refresh_failure(root: Path, snapshot: Snapshot, exc: Exception) -> None:
+    """Remember why the newest build failed so readers can suppress stale rows."""
+    suppress_all = any(issue.source_file is None for issue in snapshot.diagnostics)
+    payload = {
+        "reason": f"{type(exc).__name__}: {exc}",
+        "failed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "suppress_all": suppress_all,
+    }
+    try:
+        (root / FAILURE_FILE).write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _read_refresh_failure(root: Path) -> dict[str, Any] | None:
+    try:
+        data = json.loads((root / FAILURE_FILE).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _generation_age(indexed_at: str | None) -> str:
+    if not indexed_at:
+        return "unknown age"
+    try:
+        then = datetime.strptime(indexed_at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return "unknown age"
+    seconds = max(0, int((datetime.now(timezone.utc) - then).total_seconds()))
+    if seconds < 60:
+        return f"{seconds}s"
+    if seconds < 3600:
+        return f"{seconds // 60}m"
+    return f"{seconds // 3600}h"
+
+
+def _failed_status(vault: Vault, meta: dict[str, Any] | None, snapshot: Snapshot, exc: Exception) -> SearchStatus:
+    return SearchStatus(
+        vault.vault_id,
+        meta.get("generation") if meta else None,
+        meta.get("indexed_at") if meta else None,
+        meta.get("record_count", 0) if meta else 0,
+        meta.get("chunk_count", 0) if meta else 0,
+        "refresh_failed",
+        tuple(
+            _warnings(snapshot)
+            + [{"field": ["refresh"], "message": f"refresh failed: {type(exc).__name__}: {exc}"}]
+        ),
+        meta.get("model_id") if meta else None,
+        meta.get("dimensions") if meta else None,
+        meta.get("chunker_version", "unknown") if meta else "unknown",
+    )
 
 
 def _warnings(snapshot: Snapshot) -> list[dict[str, Any]]:
@@ -500,6 +557,7 @@ def refresh(vault: Vault, *, embedding: EmbeddingAdapter | None = None) -> Searc
         current = _manifest(root)
         if (
             current
+            and not _read_refresh_failure(root)
             and current.get("snapshot_fingerprint") == snapshot.fingerprint
             and (
                 current.get("model_id") == (embedding.model_id if embedding else None)
@@ -516,7 +574,14 @@ def refresh(vault: Vault, *, embedding: EmbeddingAdapter | None = None) -> Searc
             except Exception:
                 # An incomplete/corrupt generation is disposable and rebuilt below.
                 pass
-        _, target = _build(vault, snapshot, embedding, retain_last_good=True)
+        try:
+            _, target = _build(vault, snapshot, embedding, retain_last_good=True)
+        except Exception as exc:
+            # A failed build keeps the last good generation available under the
+            # visibility rules; readers suppress known deletions and report the age.
+            _record_refresh_failure(root, snapshot, exc)
+            return _failed_status(vault, current, snapshot, exc)
+        (root / FAILURE_FILE).unlink(missing_ok=True)
         # Remove obsolete generations after atomically publishing the new one.
         for child in root.iterdir():
             if child.is_dir() and child != target and not child.name.startswith(".build-"):
@@ -535,7 +600,13 @@ def rebuild(vault: Vault, *, embedding: EmbeddingAdapter | None = None) -> Searc
     snapshot = load_snapshot(vault)
     root, lock = _locked(vault)
     try:
-        generation, target = _build(vault, snapshot, embedding)
+        current = _manifest(root)
+        try:
+            generation, target = _build(vault, snapshot, embedding)
+        except Exception as exc:
+            _record_refresh_failure(root, snapshot, exc)
+            return _failed_status(vault, current, snapshot, exc)
+        (root / FAILURE_FILE).unlink(missing_ok=True)
         for child in root.iterdir():
             if child.is_dir() and child != target and child.name != generation:
                 shutil.rmtree(child, ignore_errors=True)
@@ -551,6 +622,23 @@ def index_status(vault: Vault) -> SearchStatus:
     if not meta:
         return SearchStatus(
             vault.vault_id, None, None, 0, 0, "missing", (), None, None, CHUNKER_VERSION
+        )
+    failure = _read_refresh_failure(root)
+    if failure:
+        return SearchStatus(
+            vault.vault_id,
+            meta["generation"],
+            meta.get("indexed_at"),
+            meta.get("record_count", 0),
+            meta.get("chunk_count", 0),
+            "refresh_failed",
+            tuple(
+                meta.get("warnings", [])
+                + [{"field": ["refresh"], "message": f"refresh failed: {failure.get('reason')}"}]
+            ),
+            meta.get("model_id"),
+            meta.get("dimensions"),
+            meta.get("chunker_version", "unknown"),
         )
     return SearchStatus(
         vault.vault_id,
@@ -614,7 +702,30 @@ def search(
     with _reader_lease(vault):
         meta = _manifest(root)
         if not meta:
+            failure = _read_refresh_failure(root)
+            if failure:
+                return SearchResponse(
+                    1,
+                    "keyword",
+                    None,
+                    "refresh_failed",
+                    ({"field": ["refresh"], "message": f"refresh failed: {failure.get('reason')}"},),
+                    (),
+                    f"refresh failed: {failure.get('reason')}; no generation available",
+                )
             return SearchResponse(1, "keyword", None, "missing", (), ())
+        failure = _read_refresh_failure(root)
+        if failure:
+            validation_warnings = tuple(status.validation_warnings) + (
+                {"field": ["refresh"], "message": f"refresh failed: {failure.get('reason')}"},
+            )
+            degraded_reason = (
+                f"refresh failed: {failure.get('reason')}; serving generation indexed "
+                f"{_generation_age(meta.get('indexed_at'))} ago"
+            )
+        else:
+            validation_warnings = tuple(status.validation_warnings)
+            degraded_reason = None
         path = root / meta["generation"]
         chunks = _load_rows(path, "chunks") if meta.get("chunk_count") else []
         records = (
@@ -623,10 +734,25 @@ def search(
             else {}
         )
         eligible = [c for c in chunks if c["record_id"] in records and _filters(c, filters)]
+        if status.refresh_state == "refresh_failed":
+            # A failed rebuild cannot confirm current exclusions, so withhold rows whose
+            # record is gone, renamed, invalid, or whose identity is now ambiguous.
+            snapshot = load_snapshot(vault)
+            if failure and failure.get("suppress_all"):
+                eligible = []
+            else:
+                eligible = [
+                    c
+                    for c in eligible
+                    if c["record_id"] in snapshot.documents
+                    and c.get("path") in snapshot.path_revisions
+                ]
         eligible_ids = {c["chunk_id"] for c in eligible}
         vector_order: list[dict[str, Any]] = []
         fts_order: list[dict[str, Any]] = []
         mode, reason = "keyword", meta.get("degraded_reason")
+        if failure:
+            reason = degraded_reason
         if query.strip() and eligible:
             try:
                 table = _connect(path).open_table("chunks")
@@ -742,7 +868,7 @@ def search(
         mode,
         status.generation,
         status.refresh_state,
-        status.validation_warnings,
+        validation_warnings,
         tuple(results),
         reason,
     )

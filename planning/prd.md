@@ -25,6 +25,24 @@ For example, an introduction email and its calendar invitation should lead to on
 
 Use the operator's existing `[BLOCKER]`, `[UPDATE]`, `[CLIENT VETTING]` and `[ACTION REQUIRED]` labels in their action feed. Configure screening criteria, meeting guardrails and briefing preferences per workspace or operator. Ship the Manila sleep window and 24-hour pre-read check as profile settings for the initial operator.
 
+### Personal intake setup and triage
+
+A macOS operator starts with a private vault location and an already authenticated
+`gwscli` account. One setup action provisions or reuses the vault, Keychain key,
+private queue, and Gmail and primary Calendar connections. It preserves
+checkpoints on repeat runs and stops if the active account changes. The operator
+authorizes the bounded capture and selected collections. Use the same setup
+pattern for WhatsApp once C04 qualifies its linked store and chat allowlist.
+
+Keep capture, evidence, and pending proposals device-local. Triage defaults to
+the connected model of the agent doing the work. Qualify the provider-to-model
+flow before passing evidence into the model or its tool logs. Offer local or
+alternate models as explicit options. If the selected model cannot receive the
+evidence, keep the item queued. Draft evidence-backed CRM creates, updates and
+reuse for review, including related effects from the same referral or follow-up.
+Offer plausible matches and missing fields for the operator to resolve before
+dependent writes. Apply only the selected revision-checked effects.
+
 ## Authority and evidence
 
 | Vex can automate | Human decision or explicit delegation |
@@ -36,6 +54,8 @@ Use the operator's existing `[BLOCKER]`, `[UPDATE]`, `[CLIENT VETTING]` and `[AC
 Every material recommendation carries its source, date and rationale. Keep observed events, model inferences and human decisions identifiable in the record history, CLI output and web views. Users can trace and correct an automated change. Vex uses the actor's workspace permissions when retrieving evidence or applying a change.
 
 ## Record model
+
+Give new Markdown records a readable title slug and stable collision suffix. Keep record identity in frontmatter and paths stable on title edits. Accept existing paths.
 
 Preserve crm-logic's business distinctions. Organization owns identity. Account represents the relationship to that organization. Contact represents a person. Lead is a pre-conversion relationship. Opportunity is a specific commercial pursuit. Product represents an item or offering available for sale. Engagement begins with a commercial commitment, and Workstream belongs to an Engagement. A Note holds interpretation, an Activity records an interaction, a Source Artifact points to evidence, an Inbox item holds intake, and a Task holds a commitment or next action.
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import os
 import shutil
+import socket
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -181,3 +182,135 @@ def test_corrupt_manifest_rebuilds_from_vault(vault):
     assert response.results
     assert response.generation != before.generation
     assert index_status(vault).refresh_state == "ready"
+
+
+def test_interrupted_publish_serves_last_good_and_suppresses_deletions(vault, monkeypatch):
+    import vex.search.engine as engine
+
+    before = search(vault, "quasar-uncommitted-phrase")
+    assert any(hit.record_id == "note_search_edit" for hit in before.results)
+
+    # Delete the note so a successful build would drop it, then fail the table write.
+    (vault.root / "Notes" / "note-search-edit.md").unlink()
+
+    def fail_write(temp: Path, projection):
+        raise OSError("simulated interrupted publish")
+
+    monkeypatch.setattr(engine, "_write_tables", fail_write)
+    degraded = search(vault, "quasar-uncommitted-phrase")
+    assert degraded.refresh_state == "refresh_failed"
+    # The known deletion is withheld from the prior generation.
+    assert not any(hit.record_id == "note_search_edit" for hit in degraded.results)
+    assert "simulated interrupted publish" in (degraded.degraded_reason or "")
+    assert "ago" in (degraded.degraded_reason or "")
+    assert index_status(vault).refresh_state == "refresh_failed"
+
+    # A successful refresh clears the failure and indexes the new tree.
+    monkeypatch.undo()
+    fresh = vault.root / "Notes" / "note-after-failure.md"
+    fresh.write_text(
+        "---\nschema_version: 1\nid: note_after_failure\ntype: note\ntitle: After failure\n"
+        "owner_id: user_test\n---\n# Recovery\n\nphoenix-recovered-phrase lives here.\n",
+        encoding="utf-8",
+    )
+    recovered = search(vault, "phoenix-recovered-phrase")
+    assert recovered.refresh_state == "ready"
+    assert any(hit.record_id == "note_after_failure" for hit in recovered.results)
+
+
+def test_source_citation_expansion_uses_same_visibility(vault):
+    note = vault.root / "Notes" / "note-cites-source.md"
+    note.write_text(
+        "---\nschema_version: 1\nid: note_cites_source\ntype: note\ntitle: Note citing a source\n"
+        "owner_id: user_test\nnote_kind: context\nevidence_ids:\n- src-gmail-proposal\n---\n"
+        "# Context\n\nBody discussing the proposal thread.\n",
+        encoding="utf-8",
+    )
+    response = search(vault, "Body discussing the proposal thread")
+    hit = next(row for row in response.results if row.record_id == "note_cites_source")
+    # The hit expands to its cited source under the same visibility rules.
+    assert "src-gmail-proposal" in hit.citation.evidence_ids
+
+    # Source artifacts are searchable by identity metadata only.
+    source = search(vault, "Request for a product proposal")
+    assert any(row.record_id == "src-gmail-proposal" for row in source.results)
+
+    # Raw source body content stays out of ordinary retrieval.
+    source_path = vault.root / "Source-Artifacts" / "src-gmail-proposal.md"
+    source_path.write_text(
+        source_path.read_text().replace(
+            "Synthetic source summary.",
+            "Raw provider payload zzz-raw-payload-4482 must not be indexed.",
+        ),
+        encoding="utf-8",
+    )
+    assert not search(vault, "zzz-raw-payload-4482").results
+    refreshed = search(vault, "Request for a product proposal")
+    assert any(row.record_id == "src-gmail-proposal" for row in refreshed.results)
+
+
+def test_stable_ordering_and_citations(vault):
+    first = search(vault, "diligence")
+    assert len(first.results) > 1
+    second = search(vault, "diligence")
+    assert [hit.record_id for hit in first.results] == [hit.record_id for hit in second.results]
+    assert [hit.citation for hit in first.results] == [hit.citation for hit in second.results]
+    rebuild(vault)
+    third = search(vault, "diligence")
+    assert [hit.record_id for hit in third.results] == [hit.record_id for hit in first.results]
+    assert [hit.citation for hit in third.results] == [hit.citation for hit in first.results]
+
+
+SMOKE_MODEL_CACHE = Path(
+    os.environ.get(
+        "VEX_MODEL_CACHE_DIR",
+        str(Path.home() / ".local" / "share" / "vex" / "models" / "BAAI-bge-small-en-v1.5"),
+    )
+)
+
+
+def _disable_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Block every non-loopback connection so smoke runs prove offline behavior."""
+    original_connect = socket.socket.connect
+
+    def guarded_connect(self, address):
+        host = address[0] if isinstance(address, tuple) and address else None
+        if (
+            host
+            and host not in {"127.0.0.1", "::1", "localhost"}
+            and not str(host).startswith("/")
+        ):
+            raise OSError(f"network disabled for smoke run: {host}")
+        return original_connect(self, address)
+
+    monkeypatch.setattr(socket.socket, "connect", guarded_connect)
+
+
+def test_provisioned_model_runs_offline(vault, monkeypatch):
+    pytest.importorskip("fastembed")
+    from vex.search import FastEmbedAdapter
+
+    adapter = FastEmbedAdapter(cache_dir=SMOKE_MODEL_CACHE)
+    if not adapter.provisioned:
+        pytest.skip("provisioned model assets are absent; run provision_model once with network")
+    _disable_network(monkeypatch)
+    refresh(vault, embedding=adapter)
+    response = search(vault, "quasar-uncommitted-phrase", embedding=adapter)
+    assert response.mode == "hybrid"
+    assert response.refresh_state == "ready"
+    hit = next(result for result in response.results if result.record_id == "note_search_edit")
+    assert hit.citation.relative_path == "Notes/note-search-edit.md"
+    assert hit.citation.revision == load_snapshot(vault).documents["note_search_edit"].revision
+
+
+def test_provisioned_model_assets_absent_degrade_to_keyword(vault, tmp_path, monkeypatch):
+    pytest.importorskip("fastembed")
+    from vex.search import FastEmbedAdapter
+
+    adapter = FastEmbedAdapter(cache_dir=tmp_path / "empty-model-cache")
+    _disable_network(monkeypatch)
+    refresh(vault, embedding=adapter)
+    response = search(vault, "quasar-uncommitted-phrase", embedding=adapter)
+    assert response.mode == "keyword"
+    assert response.degraded_reason
+    assert any(hit.record_id == "note_search_edit" for hit in response.results)

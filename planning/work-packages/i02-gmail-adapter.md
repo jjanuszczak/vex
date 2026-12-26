@@ -114,3 +114,38 @@ The pinned client verified the Gmail read grant on the existing authenticated se
 The selected Gmail candidate reopened and produced one encrypted, pending Contact creation proposal with a linked metadata-only Source Artifact. Review confirmed the Contact effect and an empty Source Artifact body. No canonical record was written.
 
 Verification on Python 3.12: Ruff passed, all 164 repository tests passed, and the Contact skill validator passed.
+
+## Implementation evidence (2026-12-26) — credential-free matrix and discovery probes
+
+- **viewUrl validation (mapper)**: only validated HTTPS `mail.google.com` links are kept; userinfo, unexpected hosts, and secret-bearing query/fragment parameters (`access_token`, `token`, `key`, `sig`, `signature`) fall back to the containing-thread view, which opens the containing thread.
+- **New acceptance suite** `tests/connectors/test_gmail_acceptance.py` (14 tests) covering:
+  - Transport: documented `{}` zero-match terminal with no body calls; repeated page-token stall; continuation fingerprint drift reported as a scoped error; CLI timeout mapped retryable; output-limit fail-closed; interactive confirmation reported safely without raw text.
+  - Eligibility: archived and alias messages stay eligible (no Inbox filter); boundary timestamps include `after` and exclude `before`; DRAFT/SPAM/TRASH excluded; wrong thread and message identity fail closed.
+  - Mapping: secret viewUrls fall back to the thread view; valid links are preserved.
+  - Durable flow: failure before durable acceptance keeps the watermark unchanged across a service restart; a committed page retry is idempotent with no provider call and a legacy raw-token cursor fails closed; raw canaries (body, snippet, Bcc) never reach queue, vault or status; exactly one artifact per native message; attachment metadata references are retained.
+- **Discovery probes (live, read-only, 2026-12-26)**: binary `/Users/johnjanuszczak/.local/bin/gwscli` reports version `1.0.6.1026726559`, equal to the pinned `DEFAULT_CLI_VERSION`. `gwscli skills list` shows only the general `gwscli` skill (no Gmail-specific skill ships in this build, matching the 2026-12-12 catalog note). The authenticated session carries `gmail.messages.readonly` and `gmail.readonly` plus additional grants (allowed). All three allowed actions (`search_threads`, `get_thread`, `get_message`) support `gmail.messages.readonly`, and the recommended minimal scope is `gmail.messages.readonly` — no drift against the checked-in contract. Schema surfaces (THREAD_VIEW_IDS_ONLY, `nextPageToken`, `messageFormat` PLAIN_TEXT/METADATA_ONLY/FULL_CONTENT behavior, attachment metadata population rules) match the adapter's expectations.
+- **Verification**: `uv run --locked pytest tests/connectors tests/intake` → 84 passed; full suite `uv run --locked pytest -q` → **264 passed**; `uv run --locked ruff check src tests` clean; `uv build` produced sdist and wheel.
+- **Remaining (live pilot gate)**: two pages plus a restart, sent/received reconciliation against known mailbox messages, date-boundary and alias behavior on real mail, overlap dedup, a body sample under explicit approval, and a no-body run. These require the operator's fixed session and mailbox reconciliation.
+
+## Implementation evidence (2026-12-26) — live pilot (mechanical portion)
+
+Run against the operator's fixed gwscli session (`john@outoftokens.xyz`, read grants verified), vault `vault_bf3914f39089417196f76bc762b3439f` at `/tmp/vex-live-pilot-2026-12-26/vault`, review capture enabled via `vex setup --use-default-google`.
+
+- **Two pages plus restart (content mode)**: run 1 accepted 4 items (2 pages), run 2 accepted 4 more (continuation, window not terminal), run 3 accepted 3 more and reached terminal `ready`. 11 distinct messages over the 7-day pilot window.
+- **Overlap dedup and watermark stability**: two consecutive runs after the terminal accepted 0 items each; queue stayed at 11; watermark unchanged.
+- **Offline reopen and body sample**: candidate loaded without provider access; encrypted body reopened offline via `vex evidence open` (state `present`, 1739 chars) under the explicit review-capture approval.
+- **No-body run**: a metadata-only connection (`conn_metadata_only`, `capture_review_evidence` absent) accepted 2 items with **zero new evidence files** (24 → 24) — no body calls, metadata-only enumeration.
+- **Date bounds**: all 13 captured jobs fall within the window (2026-12-19 to 2026-12-23, window end 2026-12-26); nothing before the boundary or after `now`.
+- **Sent coverage**: the search query is `after:… before:… -in:drafts` with no `in:inbox` filter, so sent mail is in scope; the 7-day window contained 13 received and 0 sent messages (no sent mail existed in the window per Gmail search).
+- **Direction labels**: all 13 jobs labeled `received`, matching the window contents.
+
+**Remaining (operator reconciliation)**: confirm sent/received coverage against known mailbox messages, alias behavior (senders/recipients across aliases), and the body-sample content judgment. Then G02 consumes this gate.
+
+## Reconciliation confirmation (2026-12-26) — operator
+
+The operator confirmed the live-pilot reconciliation against their mailbox:
+- **Sent coverage**: no email was sent Dec 19–26, so the window legitimately contained 13 received / 0 sent. Sent mail is in scope by the query (`after:… before:… -in:drafts`, no `in:inbox` filter) and by the fixture suite; N/A for this window.
+- **Alias handling**: confirmed correct across the captured senders/recipients.
+- **Body sample**: the reopened encrypted body is the correct message.
+
+With this, all five I02 acceptance gates are satisfied (credential-free matrix, discovery probes, two-page-plus-restart with overlap dedup, body sample under explicit approval, and the no-body run). I02 is accepted.

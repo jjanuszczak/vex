@@ -17,6 +17,24 @@ The first deliverable is a usable local vault and CLI. Prove collaboration with 
 
 The [reviewed referral workflow](../docs/skill-map.md#build-the-referral-workflow) uses the Organization, Contact, and Lead skills under I05. The credential-free Gmail and Calendar case verifies proposal apply and reuse with fixture effects. G02 owns live combined approval and retrieval. Broader K02 lead research and [configurable scoring methods](vex-create-lead-breakdown.md#product-requirement-for-scoring-methods) remain follow-on work.
 
+### Default Google intake milestone
+
+1. L04 and I01 own `vex setup`, private state provisioning and account-bound
+   default polls. I02 and I03 keep their bounded read transports. C04 can reuse
+   the setup workflow after its linked store and chat allowlist qualify.
+2. L01 owns title-based paths for creates. L05 uses the same rule for import
+   plans and resolves existing links against the vault snapshot. G01 exercises
+   validation, retrieval and sync with both old and new paths.
+3. F04 qualifies connected-model processing for each live provider. I05 owns
+   the agent workflow and typed review. Stage useful related effects in the
+   normal triage pass and retain revision-checked approval.
+4. G02 runs from an empty vault with the installed commands and the authenticated
+   default Google account. Record setup and resume, bounded capture from both
+   providers, a connected-model proposal, combined approval, readable files,
+   cited search and duplicate-free replay. Track missed warranted effects,
+   incorrect proposals and acceptance without manual re-entry. Run the same
+   flow with fixtures before live qualification.
+
 ## Parallel work packages
 
 `Start after` is the earliest handoff for implementation. Work that starts on fixtures can continue while other packages are in build. `Accept after` lists additional integrations or release gates. The file boundaries are proposed ownership scopes. Choose one owner per row before assigning names or dates.

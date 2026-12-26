@@ -11,6 +11,13 @@ dependencies = [
     "PyYAML>=6.0,<7",
 ]
 
+[project.optional-dependencies]
+# Local semantic embeddings for hybrid search. Provisioned separately from the
+# fixture test run so CI stays credential- and model-download free.
+semantic = [
+    "fastembed>=0.4,<1",
+]
+
 [project.scripts]
 vex = "vex.cli:main"
 

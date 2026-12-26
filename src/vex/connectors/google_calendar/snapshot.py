@@ -255,6 +255,9 @@ class GwsCliSnapshotAdapter:
     def _fingerprint(self, source: SourceInput) -> tuple[str, dict[str, str]]:
         content = source.model_dump(mode="json", exclude_none=True)
         content.pop("captured_at", None)
+        # evidence_ref is intake routing metadata: the restricted writer mints a
+        # fresh revision on every poll, so it must not masquerade as a content change.
+        content.pop("evidence_ref", None)
         fingerprint = hashlib.sha256(json.dumps(content, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         details = source.details.model_dump(mode="json", exclude_none=True) if source.details else {}
         return fingerprint, {"starts_at": str(details.get("starts_at", "")),

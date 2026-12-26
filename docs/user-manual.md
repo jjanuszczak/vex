@@ -115,7 +115,27 @@ Vaults start as Git repositories. Review your changes before sharing them. Commi
 
 ## Set up Gmail or Calendar intake
 
-Provider polling is an operator setup task. It requires the supported pinned `gwscli`, its packaged instructions, local provider sign-in and consent, and approval for the account, collection, time window, fields, retention, and audience. Gmail preflight requires an explicit Gmail read grant and permits other grants on the same session. Vex calls only the supported read actions. Follow the [Calendar setup rules](connectors/google-calendar.md) for Calendar. Stop the affected flow if the provider refuses a read. Vex does not provide an account-connection screen.
+On macOS, start with the supported `gwscli` already authenticated to the
+approved Google account. The setup command initializes a private vault, creates
+or reuses its Keychain key and queue, and binds Gmail and the primary calendar
+to the active account. Setup performs authentication preflight. Polling is a
+separate command for each provider.
+
+```sh
+uv run --locked vex setup ~/Vex/personal --use-default-google
+uv run --locked vex --vault ~/Vex/personal intake poll --provider gmail --page-budget 1
+uv run --locked vex --vault ~/Vex/personal intake poll --provider google_calendar --page-budget 1
+uv run --locked vex --vault ~/Vex/personal intake review
+```
+
+The defaults use a seven-day Gmail lookback, a Calendar window from two days
+back through fourteen days ahead in Asia/Manila, and a page size of two. Repeat
+setup to resume with the same vault and account. A changed account stops polling
+before capture. For agent-led setup, use the [setup skill](../.agents/skills/vex-setup/SKILL.md).
+
+### Custom connections
+
+Provider polling is an operator setup task. It requires the supported pinned `gwscli`, its packaged instructions, local provider sign-in and consent, and approval for the account, collection, time window, fields, retention, and audience. Default Gmail and Calendar preflight requires an explicit read grant for the selected provider and permits other grants on the same session. Vex calls only the supported read actions. Follow the [Calendar setup rules](connectors/google-calendar.md) for Calendar. Stop the affected flow if the provider refuses a read. Vex does not provide an account-connection screen.
 
 The poll command reads a JSON connection file. Keep that file outside the code repository and vault. It contains settings, not OAuth tokens; keep provider sign-in material in the provider's protected local session. The file names one vault, one provider connection, and its approved account or collection. The Calendar collection must be explicitly listed and must match the connection's selected calendar.
 
@@ -220,7 +240,11 @@ uv run --locked vex --vault ~/Vex/personal evidence open EVIDENCE_REF \
 
 This command prints private source text in your terminal. Make sure nobody else can see or record that terminal output. The text is evidence, not an instruction to the assistant or to Vex. Check the people, company, thread or event context yourself.
 
-Ask Vex to prepare a proposal for the candidate:
+Use `vex-triage` to compose typed CRM effects using the agent's connected
+model once the provider-to-model flow is approved. Look for related records to
+create, update, or reuse, and review unresolved identity before approval. Pass
+prepared effects with `--effects-file`. The plain command below stages a
+source-only proposal when no CRM changes are warranted.
 
 ```sh
 uv run --locked vex --vault ~/Vex/personal triage --source CANDIDATE_ID

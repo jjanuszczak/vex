@@ -17,6 +17,7 @@ Without `--vault`, Vex selects the nearest parent containing `vex-vault.json`. I
 
 | Command | Behavior |
 | --- | --- |
+| `vex setup PATH --use-default-google` | Initialize or resume a personal macOS vault and bind the active gwscli mailbox and primary calendar for private capture. |
 | `vex init PATH --vault-id ID` | Initialize a vault. Repeating the same initialization succeeds. |
 | `vex new TYPE --title TITLE --owner-id ID [--id ID] [--fields FILE] [--body FILE] [--operation-id ID]` | Create a schema v1 record. Fields are a JSON object; body is Markdown. An explicit operation ID requires an explicit record ID. |
 | `vex get ID` | Return type, fields, relative path, byte revision and body. |
@@ -25,6 +26,7 @@ Without `--vault`, Vex selects the nearest parent containing `vex-vault.json`. I
 | `vex validate` | Validate records, references and graph rules in the current working tree. |
 | `vex search QUERY [filters] [--limit N]` | Refresh the projection and return ranked results with exact byte revisions and citations. |
 | `vex index status` / `vex index rebuild` | Inspect or explicitly rebuild the local projection. |
+| `vex intake poll --provider gmail\|google_calendar --page-budget N` | Poll one default connection configured by setup. Recheck account and read grants before polling. |
 | `vex intake poll --connection-file FILE --page-budget N` | Poll one explicitly configured Gmail or Calendar connection through I01. Review capture requires per-connection opt-in and stores text outside the vault. The command returns safe counts and reason codes. |
 | `vex intake review` | List queued, deferred, policy-review and `source_published` follow-up candidates with metadata, source revisions, proposal IDs and opaque evidence references. |
 | `vex evidence open REF --revision REV --connection ID` | Open one local evidence item after vault, connection, actor, expiry and revision checks. This is the only CLI command that prints captured source text. |

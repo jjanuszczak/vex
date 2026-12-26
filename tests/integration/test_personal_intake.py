@@ -163,38 +163,43 @@ def test_personal_intake_polls_and_publishes_bounded_sources(tmp_path: Path, mon
 
 
 def test_reviewed_gmail_referral_reuses_records_on_calendar_followup(tmp_path, monkeypatch, capsys):
-    """Exercise the installed proposal flow with the effects supplied by the skills."""
-    monkeypatch.setenv("VEX_STATE_DIR", str(tmp_path / "search"))
-    vault = initialize_vault(tmp_path / "vault", "vault_referral")
-    state = tmp_path / "state"
-    actor = f"local:{getpass.getuser()}"
-    evidence = EvidenceStore(
-        state / "evidence", type("K", (), {"get_key": lambda self, vault_id: b"r" * 32})(),
-        clock=lambda: NOW, forbidden_roots=(vault.root,),
-    )
-    intake = IntakeService(vault, state_path=state / "intake.sqlite3")
-    triage = TriageService(vault, intake_state_path=state / "intake.sqlite3",
-                           triage_state_path=state / "triage.sqlite3")
-    intake.evidence_store = triage.evidence_store = evidence
-    gmail_config = ConnectionConfig(vault_id=vault.vault_id, provider="gmail",
-                                    connection_id="referral_mail", account_ref="pilot@example.test")
-    calendar_config = ConnectionConfig(vault_id=vault.vault_id, provider="google_calendar",
-                                       connection_id="referral_calendar", collection_ref="cal-A")
-    for config, kind in ((gmail_config, "email_message"), (calendar_config, "calendar_event")):
-        intake.configure(config, PolicyRule(vault_id=vault.vault_id, provider=config.provider,
-            connection_id=config.connection_id, source_kinds=frozenset({kind}), owner_id="owner_local",
-            version="referral-v1", confirm_audience=True, capture_review_evidence=True,
-            actor_id=actor, evidence_audience="fixture-vault"))
-
+    """Start from an empty vault using the default-account CLI workflow."""
     import importlib
-    from base64 import urlsafe_b64encode
+    from vex.connectors.gmail import GwsCliGmailClient
+    from vex.intake.evidence import MacOSKeychain
+    from vex.vault import open_vault
 
+    monkeypatch.setenv("VEX_STATE_DIR", str(tmp_path / "search"))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    monkeypatch.setenv("VEX_EVIDENCE_DIR", str(tmp_path / "evidence"))
+    monkeypatch.setattr(MacOSKeychain, "get_key", lambda self, vault_id: b"r" * 32)
+    monkeypatch.setattr("shutil.which", lambda binary: "/opt/google/bin/gwscli")
+
+    account = "pilot@example.test"
+
+    def invoke(self, args):
+        if args[1:] == ["version"]:
+            return b"gwscli version 1.0.6.1026726559"
+        assert args[1:] == ["auth", "status"]
+        return (b"Granted the following scopes:\n"
+                b"  - https://www.googleapis.com/auth/gmail.messages.readonly\n"
+                b"  - https://www.googleapis.com/auth/calendar.events.readonly\n"
+                b"  - https://www.googleapis.com/auth/calendar\n"
+                b"\nLogged in as the following user:\n" + json.dumps({"emailAddress": account}).encode())
+
+    monkeypatch.setattr(GwsCliGmailClient, "_invoke", invoke)
     cli = importlib.import_module("vex.cli.main")
-    monkeypatch.setattr(cli, "TriageService", lambda _vault: triage)
+    vault_path = tmp_path / "vault"
 
     def run(*args, exit_code=0):
-        assert cli.main(["--vault", str(vault.root), "--json", *args]) == exit_code
+        assert cli.main(["--vault", str(vault_path), "--json", *args]) == exit_code
         return json.loads(capsys.readouterr().out)
+
+    setup = ("setup", str(vault_path), "--use-default-google")
+    initialized = run(*setup)["result"]
+    assert run(*setup)["result"] == initialized
+    vault = open_vault(vault_path)
+    intake = IntakeService(vault)
 
     def stage(effects):
         candidate, = intake.review_queue()
@@ -220,12 +225,24 @@ def test_reviewed_gmail_referral_reuses_records_on_calendar_followup(tmp_path, m
     sent = _fixture("tests/fixtures/connectors/gmail/sent-message.json")
     referral = ("I can introduce Jordan Lee at Cedar Markets to discuss software for their OTC desk. "
                 "REFERRAL_PRIVATE_FIXTURE")
-    received["payload"].update(mimeType="text/plain", parts=[],
-                               body={"data": urlsafe_b64encode(referral.encode()).decode()})
+    received["plaintextBody"] = referral
     received["payload"]["headers"][0]["value"] = "Introducer <introducer@example.test>"
-    gmail = GmailAdapter(FakeGmail(received, sent), gmail_config, policy_version="referral-v1",
-                         clock=lambda: NOW, lookback_days=30, page_size=1)
-    assert intake.run_poll(gmail, page_budget=1)["accepted"] == 1
+    gmail = FakeGmail(received, sent)
+    gmail.session_status = GwsCliGmailClient().session_status
+    monkeypatch.setattr("vex.connectors.gmail.GwsCliGmailClient", lambda **kwargs: gmail)
+    monkeypatch.setattr("vex.connectors.gmail.GmailAdapter",
+                        lambda client, config, **kwargs: GmailAdapter(client, config, clock=lambda: NOW, **kwargs))
+    poll_gmail = ("intake", "poll", "--provider", "gmail", "--page-budget", "1")
+    account = "other@example.test"
+    assert run(*poll_gmail, exit_code=5)["error"]["code"] == "account_binding_changed"
+    account = "pilot@example.test"
+    assert run(*poll_gmail)["result"]["accepted"] == 1
+    assert run(*setup)["result"] == initialized
+    candidate, = run("intake", "review")["result"]["items"]
+    ref, revision = candidate["evidence_ref"].split("@")
+    captured = run("evidence", "open", ref, "--revision", revision,
+                   "--connection", candidate["connection_id"])["result"]
+    assert "REFERRAL_PRIVATE_FIXTURE" in json.dumps(captured)
     effects = [
         create_effect("organization", "org_cedar", "Cedar Markets", "Operates an OTC desk."),
         create_effect("contact", "contact_jordan", "Jordan Lee", organization_ids=["org_cedar"]),
@@ -247,6 +264,7 @@ def test_reviewed_gmail_referral_reuses_records_on_calendar_followup(tmp_path, m
     assert applied["status"] == "applied"
     assert run(*approval)["result"] == applied
     before = load_snapshot(vault).documents
+    assert Path(before["org_cedar"].path).name.startswith("cedar-markets--")
     assert before["lead_cedar_otc"].record.status == "prospect"
     assert before["lead_cedar_otc"].record.evidence_ids == [gmail_id]
     assert before[gmail_id].source_fields.source_kind == "email_message"
@@ -257,11 +275,15 @@ def test_reviewed_gmail_referral_reuses_records_on_calendar_followup(tmp_path, m
              "start": {"dateTime": "2026-12-12T10:00:00+08:00"},
              "end": {"dateTime": "2026-12-12T11:00:00+08:00"}, "status": "confirmed"}
     runner = FakeCalendar(event)
-    runner.pages = [{"events": [event]}]
-    calendar = GwsCliSnapshotAdapter(GwsCliCalendarClient("/usr/local/bin/gwscli", runner=runner),
-        calendar_config, calendar_ids={"cal-A"}, policy_version="referral-v1", time_zone="Asia/Manila",
-        clock=lambda: NOW, page_size=1)
-    assert intake.run_poll(calendar, page_budget=1)["accepted"] == 1
+    runner.pages = [{"events": [event]}, {"events": [event]}]
+    monkeypatch.setattr("vex.connectors.google_calendar.GwsCliCalendarClient",
+                        lambda: GwsCliCalendarClient("/usr/local/bin/gwscli", runner=runner))
+    monkeypatch.setattr("vex.connectors.google_calendar.GwsCliSnapshotAdapter",
+                        lambda client, config, **kwargs: GwsCliSnapshotAdapter(
+                            client, config, clock=lambda: NOW, **kwargs))
+    poll_calendar = ("intake", "poll", "--provider", "google_calendar", "--page-budget", "1")
+    assert run(*poll_calendar)["result"]["accepted"] == 1
+    assert "--calendarId" in runner.calls[0] and "primary" in runner.calls[0]
     leads = run("list", "--type", "lead", "--related-to", "org_cedar")["result"]["records"]
     lead, = leads
     followup = stage([{"effect_id": "cite_followup", "label": "Cite the Calendar follow-up",
@@ -292,6 +314,7 @@ def test_reviewed_gmail_referral_reuses_records_on_calendar_followup(tmp_path, m
     hit = next(result for result in search(vault, "Cedar Markets OTC desk software").results
                if result.record_id == "lead_cedar_otc")
     assert hit.citation.revision == after["lead_cedar_otc"].revision
+    assert run(*poll_calendar)["result"]["accepted"] == 0
     for canary in ("REFERRAL_PRIVATE_FIXTURE", "CALENDAR_PRIVATE_FIXTURE"):
         assert not search(vault, canary).results
     assert intake.review_queue() == []

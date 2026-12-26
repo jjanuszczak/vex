@@ -30,7 +30,7 @@ The [local evidence review specification](../g02-local-evidence-review.md) is re
 | I01/F04 | Confirm the actual account, effective grants, authorized collections and local processing, storage, publication, retention and revocation arrangements before any live processing. Verify scoped local access and the configured retention and purge controls. Persistent capture is currently absent. |
 | I04/I05 | Use private evidence and published relationship context through the supported triage and review entry points. Verify that the operator can inspect the proposed diff and citations, apply or dismiss explicitly, and recover a committed decision after interruption. Code in the worktree is implementation evidence only. |
 
-I02 and I03 must each verify bounded text capture and offline review for at least one eligible content-bearing item under the approved flow. A deterministic fixture extractor must consume stored evidence through the same scoped interface that the local model uses. In a live run, record insufficient evidence when a claim requires content the approved transport cannot provide. Include those outcomes in coverage and denominator accounting. Use a local model only when the approved flow and configured extractor permit it. Record the actual transport, model or deterministic extractor, and the fields each can use. [Gmail status](../../docs/connectors/gmail.md) · [Calendar status](../../docs/connectors/google-calendar.md) · [Local intake](../../docs/intake.md) · [Pilot data flows](../../docs/connectors/pilot-data-flows.md)
+I02 and I03 must each verify bounded text capture and offline review for at least one eligible content-bearing item under the approved flow. A deterministic fixture extractor must consume stored evidence through the same scoped evidence and proposal path used for agent triage. In a live run, record insufficient evidence when a claim requires content the approved transport cannot provide. Include those outcomes in coverage and denominator accounting. Use the connected agent model when the exact F04 flow qualifies. Use a local or alternate model only when explicitly selected and authorized. Record the actual transport, model or deterministic extractor, and the fields each can use. [Gmail status](../../docs/connectors/gmail.md) · [Calendar status](../../docs/connectors/google-calendar.md) · [Local intake](../../docs/intake.md) · [Pilot data flows](../../docs/connectors/pilot-data-flows.md)
 
 ### Live polling verification
 
@@ -119,3 +119,27 @@ The offline queue listing reports eight items (two with pending proposals, six a
 # G02 execution note, 2026-12-13
 
 Credential-free result: `uv lock --check`, `uv sync --locked --all-groups`, `uv run --locked ruff check src tests`, `uv run --locked pytest` (150 passed), and `uv build` pass. The new evidence CLI, existing proposal apply test, and personal intake integration pass together. The synthetic Calendar flow verifies encrypted capture precedes page checkpoint acceptance, reopens offline after IntakeService restart, writes no Calendar artifact before processing, and keeps the private description out of ordinary search. Live preflight verified gwscli 1.0.6.1026726559, packaged skill gwscli 1.0.0, the active operator account, Gmail and Calendar schemas/minimal read scopes, two bounded Gmail IDs-only pages, and a bounded `primary` Calendar read. No live source body/description was durably captured or reviewed. G02 remains open: G01 is not accepted, F04 is not qualified for this evidence flow, explicit approval/dismissal and receipt recovery are incomplete, and the bounded Vex-only pilot has not run.
+
+### Default-account setup milestone (2026-12-21)
+
+The installed CLI configured Gmail and primary Calendar in a disposable macOS
+vault using the existing gwscli session and Keychain. Running setup twice
+returned the same vault identity. The credential-free
+[personal intake integration test](../../tests/integration/test_personal_intake.py)
+starts from an empty directory, blocks an account mismatch, reopens encrypted
+Gmail evidence, approves linked Organization, Contact, Lead and Task effects,
+and applies a Calendar follow-up to the existing Lead. It checks title-based
+paths, approval replay, vault validation and cited retrieval.
+
+The actual session exposes Gmail and Calendar read grants plus write grants.
+Both connectors require an explicit read grant and restrict Vex to read actions.
+Additional session grants are permitted. The G02 live pilot still requires
+qualified connected-model evidence handling, combined approval and cited retrieval. Setup did not read provider
+items.
+
+With the operator's existing Google session, both bounded polls succeeded in
+the same local pilot vault. The Gmail and primary Calendar commands each used
+a three-page budget and accepted six items. Both connections saved a
+checkpoint. The 12 items remained in the private review queue and vault
+validation succeeded. Live proposal approval and cited CRM retrieval remain
+open.

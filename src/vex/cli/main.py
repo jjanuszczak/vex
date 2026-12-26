@@ -15,6 +15,9 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from vex.cli.personal import (
+    DEFAULT_GOOGLE_PROVIDERS, active_google_account, google_connection_id, setup_personal,
+)
 from vex.record_contract import validate_command, validate_record
 from vex.search import SearchFilters, index_status, rebuild, search
 from vex.sync import SyncFailure, inspect_conflict, resolve_conflict, sync
@@ -115,6 +118,10 @@ def _parser() -> argparse.ArgumentParser:
     init = sub.add_parser("init")
     init.add_argument("path")
     init.add_argument("--vault-id", required=True)
+    setup = sub.add_parser("setup", help="create or reuse a personal vault and bind default Google intake")
+    setup.add_argument("path")
+    setup.add_argument("--use-default-google", action="store_true", required=True,
+                       help="authorize private capture from the active mailbox and its primary calendar")
     new = sub.add_parser("new")
     new.add_argument("type")
     new.add_argument("--title", required=True)
@@ -165,8 +172,12 @@ def _parser() -> argparse.ArgumentParser:
     intake_sub = intake.add_subparsers(dest="intake_action", required=True)
     intake_sub.add_parser("status")
     intake_sub.add_parser("review")
+    takeover = intake_sub.add_parser("takeover", help="explicit runner takeover: review expired coverage and reset the cursor")
+    takeover.add_argument("--connection-id", required=True)
     poll = intake_sub.add_parser("poll")
-    poll.add_argument("--connection-file", required=True)
+    target = poll.add_mutually_exclusive_group(required=True)
+    target.add_argument("--connection-file")
+    target.add_argument("--provider", choices=DEFAULT_GOOGLE_PROVIDERS)
     poll.add_argument("--page-budget", type=int, default=2)
     evidence = sub.add_parser("evidence")
     evidence_sub = evidence.add_subparsers(dest="evidence_action", required=True)
@@ -218,32 +229,48 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
     if command == "init":
         vault = initialize_vault(args.path, args.vault_id)
         return {"vault_id": vault.vault_id, "root": str(vault.root)}, EXIT_OK, False
+    if command == "setup":
+        return setup_personal(args.path), EXIT_OK, False
     vault = _selected_vault(args.vault)
     if command == "intake":
         service = IntakeService(vault)
+        if args.intake_action == "takeover":
+            return service.takeover(args.connection_id), EXIT_OK, False
         if args.intake_action == "review":
             TriageService(vault).recover_private_candidates()
             return {"items": service.review_queue()}, EXIT_OK, False
         if args.intake_action == "poll":
-            try:
-                config_data = _read_json(args.connection_file)
-            except (OSError, json.JSONDecodeError) as exc:
-                raise CliError("invalid_input", "connection file is unreadable") from exc
-            if not isinstance(config_data, dict):
-                raise CliError("invalid_input", "connection file must be a JSON object")
-            from vex.source_contract import ConnectionConfig
-            from vex.intake import PolicyRule
-            try:
-                connection = ConnectionConfig.model_validate(config_data["connection"])
-                policy_data = dict(config_data["policy"])
-                policy = PolicyRule.model_validate(policy_data)
-            except (KeyError, TypeError, ValidationError) as exc:
-                raise CliError("invalid_input", "connection file is malformed") from exc
-            if connection.vault_id != vault.vault_id:
-                raise CliError("forbidden", "connection belongs to another vault", EXIT_FORBIDDEN)
-            service.configure(connection, policy)
+            from vex.connectors.gmail import GwsCliGmailClient
+            if args.provider:
+                connection, policy = service.configured_connection(google_connection_id(args.provider))
+                try:
+                    auth_client = GwsCliGmailClient()
+                except ValueError as exc:
+                    raise CliError("gwscli_unavailable", "install the pinned gwscli executable") from exc
+                if active_google_account(auth_client, (args.provider,)) != connection.account_ref:
+                    raise CliError("account_binding_changed", "active Google account differs from the vault binding",
+                                   EXIT_FORBIDDEN)
+                config_data = {"calendar_ids": [connection.collection_ref]}
+            else:
+                try:
+                    config_data = _read_json(args.connection_file)
+                except (OSError, json.JSONDecodeError) as exc:
+                    raise CliError("invalid_input", "connection file is unreadable") from exc
+                if not isinstance(config_data, dict):
+                    raise CliError("invalid_input", "connection file must be a JSON object")
+                from vex.source_contract import ConnectionConfig
+                from vex.intake import PolicyRule
+                try:
+                    connection = ConnectionConfig.model_validate(config_data["connection"])
+                    policy_data = dict(config_data["policy"])
+                    policy = PolicyRule.model_validate(policy_data)
+                except (KeyError, TypeError, ValidationError) as exc:
+                    raise CliError("invalid_input", "connection file is malformed") from exc
+                if connection.vault_id != vault.vault_id:
+                    raise CliError("forbidden", "connection belongs to another vault", EXIT_FORBIDDEN)
+                service.configure(connection, policy)
             if connection.provider == "gmail":
-                from vex.connectors.gmail import GmailAdapter, GwsCliGmailClient
+                from vex.connectors.gmail import GmailAdapter
                 client = GwsCliGmailClient(allow_thread_metadata_reads=True,
                     content_mode=policy.capture_review_evidence)
                 adapter = GmailAdapter(client, connection, policy_version=policy.version,
@@ -262,8 +289,15 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
                     page_size=int(config_data.get("page_size", 2)))
             else:
                 raise CliError("unsupported_provider", "intake poll supports configured Gmail and Calendar")
-            result = service.run_poll(adapter, page_budget=args.page_budget,
-                                      connection_id=connection.connection_id)
+            from vex.connectors.gmail.adapter import GmailProtocolError
+            from vex.connectors.google_calendar.snapshot import SnapshotProtocolError
+            from vex.source_contract import AuthorizationAdapterError, RetryableAdapterError
+            try:
+                result = service.run_poll(adapter, page_budget=args.page_budget,
+                                          connection_id=connection.connection_id)
+            except (GmailProtocolError, SnapshotProtocolError,
+                    AuthorizationAdapterError, RetryableAdapterError) as exc:
+                raise CliError("provider_poll_failed", str(exc), EXIT_FAILURE) from exc
             return {**result, "queue": service.status()["counts"],
                     "review_candidates": len(service.review_queue())}, EXIT_OK, False
         return service.status(), EXIT_OK, False
@@ -653,7 +687,7 @@ def main(argv: list[str] | None = None) -> int:
             error=exc,
         )
         return exc.exit_code
-    except (VaultFailure, SyncFailure, OSError, json.JSONDecodeError) as exc:
+    except (VaultFailure, SyncFailure, IntakeFailure, OSError, json.JSONDecodeError) as exc:
         err = CliError(getattr(exc, "code", "io_error"), str(exc), EXIT_FAILURE)
         _emit(
             args if "args" in locals() else argparse.Namespace(json="--json" in argv),

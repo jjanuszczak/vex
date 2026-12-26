@@ -16,6 +16,7 @@ The private queue and review commands accept typed CRM effects today. Run `vex i
 | Workflow | Status | Responsibility |
 | --- | --- | --- |
 | [`vex-create-contact`](../.agents/skills/vex-create-contact/SKILL.md) | Available | Find or prepare a Contact from a direct request or intake. Research the person, check identity, and show the proposed details before writing. Follow the [Contact task breakdown](../planning/vex-create-contact-breakdown.md). |
+| [`vex-setup`](../.agents/skills/vex-setup/SKILL.md) | Available | Create or resume a personal vault and run bounded Gmail and primary Calendar intake using the active gwscli session. |
 | [`vex-triage`](../.agents/skills/vex-triage/SKILL.md) | Available | Review captured evidence, stage source metadata and supplied CRM effects, and apply the operator's decision. Candidate triage without supplied effects stages a Source Artifact only. |
 | [`vex-create-organization`](../.agents/skills/vex-create-organization/SKILL.md) | Available | Match and enrich an Organization from a direct request, notes, or selected intake. Save routine Organization changes directly or return an effect for combined review. Follow the [Organization task breakdown](../planning/vex-create-organization-breakdown.md). |
 | [`vex-create-lead`](../.agents/skills/vex-create-lead/SKILL.md) | Available | Reuse or create a sales pursuit, cite qualification and attribution, score it, and assign the next Task. Save direct requests or return effects for triage. Follow the [Lead task breakdown](../planning/vex-create-lead-breakdown.md). |

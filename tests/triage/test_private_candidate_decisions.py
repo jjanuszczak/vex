@@ -3,6 +3,7 @@ from __future__ import annotations
 import getpass
 import importlib
 import json
+import sqlite3
 from pathlib import Path
 from datetime import UTC, datetime, timedelta
 
@@ -298,3 +299,26 @@ def test_cli_routes_private_decisions_and_reports_current_revision(
         "--operation-id", "op_cli_defer"]) == 0
     decision = json.loads(capsys.readouterr().out)["result"]
     assert decision["status"] == expected_status
+
+
+def test_ordinary_outputs_do_not_leak_raw_text(tmp_path, monkeypatch, capsys):
+    """Bullet 4 leak inspection: vault, review queue and CLI listing stay free of raw text."""
+    vault, state, evidence_root, actor, connection, intake, triage, store = _setup(tmp_path, monkeypatch)
+    _stage(vault, triage, actor)
+    # The vault Markdown carries no raw evidence text.
+    tracked = b"".join(p.read_bytes() for p in vault.root.rglob("*") if p.is_file())
+    assert b"PRIVATE_DECISION_CANARY" not in tracked
+    # The local review queue and status carry no raw text.
+    assert "PRIVATE_DECISION_CANARY" not in json.dumps(intake.review_queue())
+    assert "PRIVATE_DECISION_CANARY" not in json.dumps(intake.status())
+    # The ordinary CLI review listing carries no raw text.
+    assert main(["--json", "--vault", str(vault.root), "intake", "review"]) == 0
+    assert "PRIVATE_DECISION_CANARY" not in capsys.readouterr().out
+    # The restricted evidence store still retains the raw text for explicit review.
+    db = sqlite3.connect(state / "vex" / "intake" / vault.vault_id / "state.sqlite3")
+    payload_row = db.execute("SELECT payload FROM jobs LIMIT 1").fetchone()
+    db.close()
+    reference, revision = json.loads(payload_row[0])["evidence_ref"].split("@")
+    payload = store.read(reference=reference, revision=revision, vault_id=vault.vault_id,
+        connection_id=connection.connection_id, actor_id=actor, allowed_actor_id=actor)
+    assert "PRIVATE_DECISION_CANARY" in payload["content"]

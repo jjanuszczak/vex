@@ -121,18 +121,27 @@ class GwsCliGmailClient:
     def _ensure_preflight(self) -> None:
         if self._preflight_checked:
             return
-        stdout = self._invoke([self.binary_path, "version"])
-        text = stdout.decode("utf-8", errors="replace").strip()
-        if text != f"gwscli version {self.expected_version}":
-            raise GmailClientError("cli_version_mismatch")
-        status = self._invoke([self.binary_path, "auth", "status"]).decode("utf-8", errors="replace")
-        _, _, grants = status.partition("Granted the following scopes:\n")
-        # Only consider actual grant entries immediately after the heading.
-        scope_list = re.match(r"(?:[ \t]+- \S+\n?)+", grants)
-        scopes = {line.strip()[2:] for line in scope_list[0].splitlines()} if scope_list else set()
+        _, scopes = self.session_status()
         if not _READ_SCOPES.intersection(scopes):
             raise AuthorizationError("gmail_read_scope_missing")
         self._preflight_checked = True
+
+    def session_status(self) -> tuple[str | None, set[str]]:
+        """Return the pinned CLI's active user and explicit grants."""
+        stdout = self._invoke([self.binary_path, "version"])
+        if stdout.decode("utf-8", errors="replace").strip() != f"gwscli version {self.expected_version}":
+            raise GmailClientError("cli_version_mismatch")
+        status = self._invoke([self.binary_path, "auth", "status"]).decode("utf-8", errors="replace")
+        _, _, grants = status.partition("Granted the following scopes:\n")
+        scope_list = re.match(r"(?:[ \t]+- \S+\n?)+", grants)
+        scopes = {line.strip()[2:] for line in scope_list[0].splitlines()} if scope_list else set()
+        _, _, user_text = status.partition("Logged in as the following user:\n")
+        try:
+            user, _ = json.JSONDecoder().raw_decode(user_text.lstrip())
+        except ValueError:
+            user = None
+        email = user.get("emailAddress") if isinstance(user, dict) else None
+        return (email.casefold() if isinstance(email, str) and "@" in email else None), scopes
 
     def _search_threads(
         self, query: str, page_token: str | None, page_size: int

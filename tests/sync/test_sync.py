@@ -447,3 +447,99 @@ def test_local_only_sync_and_unknown_remote(tmp_path: Path):
     assert sync(vault, None, "main").status == "local_only"
     with pytest.raises(SyncFailure, match="not configured"):
         sync(vault, "missing", "main")
+
+
+def test_identical_additions_on_both_sides_merge(tmp_path: Path):
+    _, one, two, _ = setup_remote(tmp_path)
+    (one / "Notes").mkdir()
+    (one / "Notes/same.md").write_bytes(note("note_same", "Same", "Identical bytes.\n"))
+    commit_all(one, "Add identical note locally")
+    (two / "Notes").mkdir()
+    (two / "Notes/same.md").write_bytes(note("note_same", "Same", "Identical bytes.\n"))
+    commit_all(two, "Add identical note remotely")
+    git(two, "push", "origin", "main")
+
+    result = sync(open_vault(one), "origin", "main")
+    assert result.status == "synced", result
+    assert (one / "Notes/same.md").read_bytes() == note("note_same", "Same", "Identical bytes.\n")
+
+
+def test_divergent_additions_of_one_id_are_a_conflict(tmp_path: Path):
+    _, one, two, _ = setup_remote(tmp_path)
+    (one / "Notes").mkdir()
+    (one / "Notes/same.md").write_bytes(note("note_same", "Same", "Local version.\n"))
+    commit_all(one, "Add note locally")
+    (two / "Notes").mkdir()
+    (two / "Notes/same.md").write_bytes(note("note_same", "Same", "Remote version.\n"))
+    commit_all(two, "Add note remotely")
+    git(two, "push", "origin", "main")
+
+    result = sync(open_vault(one), "origin", "main")
+    assert result.status == "conflict"
+    conflict = inspect_conflict(open_vault(one), result.conflict_id)
+    assert any("both sides added the same ID differently" in item.reason for item in conflict.entries)
+    assert any(item.local.data and b"Local version" in item.local.data for item in conflict.entries)
+    assert any(item.incoming.data and b"Remote version" in item.incoming.data for item in conflict.entries)
+
+
+def test_stale_resolution_reports_and_retains_bundle(tmp_path: Path):
+    _, one, two, _ = setup_remote(tmp_path)
+    org_one = organization_path(one)
+    org_one.write_bytes(org_one.read_bytes().replace(b"Seed Organization", b"Local Title"))
+    commit_all(one, "Local title edit")
+    org_two = organization_path(two)
+    org_two.write_bytes(org_two.read_bytes().replace(b"Seed Organization", b"Remote Title"))
+    commit_all(two, "Remote title edit")
+    git(two, "push", "origin", "main")
+
+    blocked = sync(open_vault(one), "origin", "main")
+    assert blocked.status == "conflict"
+    resolution = tmp_path / "resolution"
+    relative = organization_path(one).relative_to(one)
+    target = resolution / relative
+    target.parent.mkdir(parents=True)
+    target.write_bytes(
+        organization_path(one).read_bytes().replace(b"Local Title", b"Resolved Title")
+    )
+
+    # The remote advances before the operator resolves.
+    (two / "Notes/advance.md").parent.mkdir(parents=True, exist_ok=True)
+    (two / "Notes/advance.md").write_bytes(note("note_advance", "Advance", "Advance.\n"))
+    commit_all(two, "Advance remote")
+    git(two, "push", "origin", "main")
+    stale_remote = resolve_conflict(open_vault(one), blocked.conflict_id, resolution)
+    assert stale_remote.status == "remote_advanced"
+    assert any("remote head changed" in item.message for item in stale_remote.diagnostics)
+    assert inspect_conflict(open_vault(one), blocked.conflict_id).entries
+
+    # The local head also moves before a retry.
+    (one / "Notes/local-advance.md").parent.mkdir(parents=True, exist_ok=True)
+    (one / "Notes/local-advance.md").write_bytes(note("note_local_advance", "Local", "Local.\n"))
+    commit_all(one, "Advance local")
+    stale_local = resolve_conflict(open_vault(one), blocked.conflict_id, resolution)
+    assert stale_local.status == "remote_advanced"
+    assert any("local head changed" in item.message for item in stale_local.diagnostics)
+    # The bundle survives both stale attempts.
+    assert inspect_conflict(open_vault(one), blocked.conflict_id).entries
+
+
+def test_resolution_supports_explicit_deletion(tmp_path: Path):
+    _, one, two, _ = setup_remote(tmp_path)
+    relative = organization_path(one).relative_to(one)
+    (one / relative).unlink()
+    commit_all(one, "Delete organization")
+    remote_path = organization_path(two)
+    remote_path.write_bytes(remote_path.read_bytes().replace(b"Seed Organization", b"Remote Edit"))
+    commit_all(two, "Edit organization")
+    git(two, "push", "origin", "main")
+
+    blocked = sync(open_vault(one), "origin", "main")
+    assert blocked.status == "conflict"
+    resolution = tmp_path / "resolution"
+    marker = resolution / f"{relative}.delete"
+    marker.parent.mkdir(parents=True)
+    marker.write_bytes(b"")
+
+    resolved = resolve_conflict(open_vault(one), blocked.conflict_id, resolution)
+    assert resolved.status == "synced", resolved
+    assert not (one / relative).exists()

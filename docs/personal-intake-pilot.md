@@ -1,5 +1,8 @@
 # Personal intake pilot
 
+To continue the December 21 live test from its existing vault and queue, use
+the [live intake handoff](live-intake-handoff.md).
+
 This runbook covers G02's credential-free integration and the later authorized, one-operator Vex pilot. crm-logic is a historical reference for ingestion behavior and reusable logic, not a parallel runtime or scoring comparator. A passing fixture test does not establish provider access or close the live gate.
 
 Use the supported `gwscli` and its packaged skills for live qualification. Follow the [Gmail implementation spec](../planning/work-packages/i02-gmail-adapter.md) and [Calendar acceptance](../planning/work-packages/i03-google-calendar-adapter.md). The smoke log records earlier results.

@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import tempfile
+import unicodedata
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -246,13 +247,18 @@ def render_updated_document(
     return prefix + body.encode("utf-8")
 
 
-def canonical_record_path(record_type: str, record_id: str) -> str:
+def canonical_record_path(record_type: str, record_id: str, title: str) -> str:
     try:
         directory = FORMAT_DIRS[record_type]
     except KeyError as exc:
         raise VaultFailure("invalid_record", f"unsupported record type: {record_type}") from exc
-    name = hashlib.sha256(record_id.encode("utf-8")).hexdigest()
-    return f"{directory}/{name}.md"
+    if not isinstance(record_id, str) or not isinstance(title, str):
+        raise VaultFailure("invalid_record", "new record requires a string ID and title")
+    normalized = unicodedata.normalize("NFKC", title).casefold()
+    slug = re.sub(r"[^\w]+", "-", normalized).replace("_", "-").strip("-")
+    slug = slug.encode("utf-8")[:96].decode("utf-8", errors="ignore").rstrip("-") or record_type
+    suffix = hashlib.sha256(record_id.encode("utf-8")).hexdigest()[:16]
+    return f"{directory}/{slug}--{suffix}.md"
 
 
 def _marker(root: Path) -> dict[str, Any]:
@@ -616,7 +622,7 @@ def apply_batch(
                     fm.setdefault("created_at", now)
                     fm.setdefault("updated_at", now)
                 rid, typ = fm.get("id"), fm.get("type")
-                target = canonical_record_path(typ, rid)
+                target = canonical_record_path(typ, rid, fm.get("title"))
                 if target in files or target in staged:
                     raise VaultFailure("invalid_record", f"create path already exists: {target}")
                 data = render_new_document(fm, change.get("body", ""))

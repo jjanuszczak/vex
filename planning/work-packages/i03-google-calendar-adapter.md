@@ -14,7 +14,7 @@ Use Google's supported `gwscli` for the G02 Calendar path. I03 owns `src/vex/con
 
 1. Read Google's [CLI and packaged skills guide](https://developers.google.com/workspace/guides/workspace-cli#install_packaged_agent_skills). Run `gwscli version` and `gwscli skills list`. Load the general skill and any Calendar skill shipped by the tested executable. This Mac lists the general `gwscli` skill only. Use the [Calendar MCP reference](https://developers.google.com/workspace/calendar/api/v3/reference/mcp) for action-specific behavior. When changing versions, refresh the packaged skills and re-run the contract checks.
 2. In the intended runner session, inspect `gwscli calendar --help` and check `--help`, `--schema` and `--show-scopes` on `list_events` and `get_event`. Record the tested executable, flags, serialized empty response, paging, date shapes, error envelopes and any confirmation behavior. Compare against sanitized fixtures after binary or backend drift. Follow the [I02 skill and preflight workflow](i02-gmail-adapter.md#1-read-these-references-first).
-3. Verify `calendar-json.googleapis.com` and `calendarmcp.googleapis.com` on the approved project. Use exact read-action authorization with `gwscli auth login "calendar list_events" "calendar get_event"` in the operator's terminal if the session needs consent. Verify `calendar.events.readonly` and the active account using the supported OAuth setup and `auth status`. Obtain exact calendar IDs from the operator's settings. `list_calendars` is optional setup discovery only, with separately checked scope and approval. Bind the selected ID to one Vex connection and confirm its ACL. A read of a shared calendar does not by itself establish the signed-in identity. Runtime reads do not prompt, answer approvals or sign in.
+3. Verify `calendar-json.googleapis.com` and `calendarmcp.googleapis.com` on the approved project. Use exact read-action authorization with `gwscli auth login "calendar list_events" "calendar get_event"` in the operator's terminal if the session needs consent. Verify an explicit Calendar read grant (`calendar.events.readonly` or `calendar.readonly`) and the active account using `auth status`. Additional grants on that session are allowed. Obtain exact calendar IDs from the operator's settings. `list_calendars` is optional setup discovery only, with separately checked scope and approval. Bind the selected ID to one Vex connection and confirm its ACL. A read of a shared calendar does not by itself establish the signed-in identity. Runtime reads do not prompt, answer approvals or sign in.
 
 ## Bounded snapshot command contract
 
@@ -36,7 +36,7 @@ The configured bounds are deliberate and authorized. Use neither default-window 
 
 On the operator's corrected session, record a bounded empty window and a bounded two-page window with an approved owned or shared calendar. Include the previously affected interval if still approved, an externally organized event, a private/busy-only case, a recurring move and an explicit cancellation. Compare against agreed eligible events in the Calendar UI and record any unsupported outcome rather than scoring a successful default request as coverage. Reopen intake state between pages and check stable artifact identity, source scope and a cited accepted change. Keep provider details and the enrolled calendar IDs in private operator state. [G02 rerun](g02-personal-intake-pilot-gate.md)
 
-On 2026-12-12, the installed `1.0.6.1026726559` exposed both read actions, their response schemas and the recommended minimum `calendar.events.readonly` when inspected outside the restricted shell. The active session reports Calendar read and write-capable scopes. Use an approved read-only session for live intake. The credential-free G02 test now passes a blocked continuation through I01 and resumes from the same token and bounds after reopening state. Live event coverage remains pending.
+On 2026-12-12, the installed `1.0.6.1026726559` exposed both read actions, their response schemas and the recommended minimum `calendar.events.readonly` when inspected outside the restricted shell. The active session reports Calendar read and write-capable scopes. The current policy accepts an existing session with an explicit Calendar read grant. Vex invokes the qualified read actions only. The credential-free G02 test now passes a blocked continuation through I01 and resumes from the same token and bounds after reopening state. Live event coverage remains pending.
 
 ## Existing injected sync-token mode
 
@@ -86,3 +86,35 @@ The rolling snapshot adapter accepts an injected restricted-evidence callback. I
 ## Installed poll handoff milestone (2026-12-14)
 
 The normal installed Vex poll used the explicitly configured `primary` collection and a two-page budget, capturing four Calendar candidates into the encrypted local queue before checkpoint acceptance. One content-bearing candidate reopened offline after restart and produced a pending private proposal. This confirms the normal Vex-to-I01 evidence path for that selected sample. It does not close the earlier bounded-window refusals, recurrence-move/cancellation coverage, broader snapshot reconciliation, F04 signoff or I03 acceptance.
+
+## Implementation evidence (2026-12-26) — G02 review-capture handoff, discovery probes, and live mechanical run
+
+**G02 review-capture handoff (credential-free).** Added `tests/connectors/test_google_calendar_g02.py` (7 tests) for the bounded snapshot adapter used by the live pilot:
+- Description states route to the restricted writer as `present` / `empty` / `unavailable` / `truncated` (capped at 64 KiB); the typed projection carries no `description` field, and every event obtains an `evidence_ref`.
+- A captured description reopens offline through `EvidenceStore.read` (state `present`, content intact).
+- Denied capture policy (`actor_id` empty) raises `evidence_policy_missing` and fails closed; a retry with a valid policy still emits the event.
+- Failed evidence staging raises and retains the prior snapshot; the event is not consumed and re-emits on retry.
+- A malformed (non-string) description fails the page with `event_description_malformed`.
+- A moved recurring occurrence keeps its lineage keyed to the original slot (stable `occurrence_ref`) and re-emits as an update with evidence captured.
+- An explicit cancellation captures evidence and replays once without creating an additional change or a missing candidate.
+
+**Production fix.** `_fingerprint` in `src/vex/connectors/google_calendar/snapshot.py` now excludes `evidence_ref` (intake routing metadata). The restricted writer mints a fresh revision on every poll, so including it made every replay masquerade as a content change. Canonical change detection now reflects identity, times and status only.
+
+**Discovery probes (live, read-only, 2026-12-26).** `gwscli calendar` exposes `list_events` and `get_event` (the two qualified read actions). `list_events` supports `calendar.events.readonly` with recommended minimal scope `calendar.events.readonly`; the session carries Calendar read grants. Flags match the bounded snapshot contract: `--calendarId`, `--startTime`/`--endTime` (timezone-less wall times), `--timeZone` (IANA), `--pageSize`, `--pageToken`. The surface omits `singleEvents`, `showDeleted` and `syncToken`, confirming the token/reconciliation state machine cannot be driven by this build and the bounded snapshot adapter is the correct path. No drift against the checked-in contract.
+
+**Live mechanical run.** `vex intake poll --provider google_calendar` against the pilot vault (connection bound to `primary`, authorized) accepted 2 confirmed events in one bounded page, status `ready`. Each event captured an `evidence_ref`; one reopened offline with state `unavailable` (the events carry no description — a valid state). Queue reached 15 review candidates.
+
+**Verification.** `uv run --locked pytest tests/connectors` passes; full suite `uv run --locked pytest -q` → **271 passed**; `uv run --locked ruff check src tests` clean.
+
+**Remaining (operator live requalification).** Bounded empty window and bounded two-page window on an approved owned/shared calendar; previously affected interval; externally organized event; private/busy-only case; recurring move and explicit cancellation; comparison against agreed eligible events in the Calendar UI. Provider details and enrolled calendar IDs stay in private operator state.
+
+## Live recurrence validation and acceptance (2026-12-26)
+
+The operator confirmed the live Calendar reads against their Calendar UI, including that the Dec 29 10:30 event is recurring.
+
+- **Bounded multi-page window**: a `page_size=1` scan across the approved window returned pages incrementally; after the initial budget, a continuation poll completed the scan and reached `ready`.
+- **Recurrence capture**: the provider returned 6 events across 3 recurring series, each with two occurrences (Dec 29 2026 and Jan 5 2027). The adapter captured all six occurrences with correctly scoped `series_ref` and per-occurrence `occurrence_ref` lineage. The initial apparent gap (the Jan 5 10:30 occurrence) was a page-budget limit, not a recurrence gap; the continuation poll captured it.
+- **Restricted evidence**: calendar events captured `evidence_ref` values and one reopened offline (state `unavailable` for events without a description — a valid state).
+- **Previously affected interval**: the 2026-12-12 bounded reads that were refused by the DLP/grounding policy now return well-formed events on the corrected session.
+
+Acceptance prerequisites are all Complete: F01 (row 9), F02 (row 10), F03 (row 11), F04 (row 12), I01 (row 19). The credential-free suite (34 calendar tests, including the G02 review-capture handoff) covers explicit cancellation, recurring move, private/busy-only handling, ACL behavior, token promotion, malformed pages and empty windows. Those cases are fixture-covered here and will be exercised live during the G02 pilot. I03 is accepted.

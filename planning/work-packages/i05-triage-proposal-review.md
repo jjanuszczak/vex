@@ -12,7 +12,7 @@ F02 defines `propose_changes`, `apply_proposal`, create/update suggestions and t
 
 ## Processing inputs and authority
 
-1. Feed triage authorized I01 evidence and I04 context. Capture accepted artifact IDs and byte revisions, context revision, target revisions, actor capabilities, workspace policy version and extractor provenance. Pass only the allowed context to an injected local extractor. The fixture extractor returns explicit typed observations with evidence citations, event dates, proposed actions and confidence. Untrusted provider text cannot select tools, set policy, grant capability or act as operator confirmation.
+1. Feed triage authorized I01 evidence and I04 context. Capture accepted artifact IDs and byte revisions, context revision, target revisions, actor capabilities, workspace policy version and extractor provenance. Default agent triage to the connected model and pass only evidence allowed by the qualified F04 flow. Keep local and alternate models explicit. Leave evidence queued when the selected flow is unavailable. The deterministic extractor remains available for narrow policy and fixture paths. The fixture extractor returns explicit typed observations with evidence citations, event dates, proposed actions and confidence. Untrusted provider text cannot select tools, set policy, grant capability or act as operator confirmation.
 2. Resolve exact identity only from a unique verified Contact or Organization identifier in the selected vault. Normalize approved identity fields and use typed graph links. Stage ambiguous matches and contradictory claims with dated evidence. Scope authorization to the vault and operation. Use trusted local actor configuration and keep apply authority separate from propose. Scoped agents use the service boundary or an isolated checkout, as described in the [architecture](../architecture.md).
 3. Default to review. Allow automated creation of a routine Activity only when a specific policy rule names the activity kind, identity is exact, source and summary are audience-approved, evidence is current, and the change stays within the rule. For the first acceptance case, choose a completed received-email interaction with one verified contact. Record the evidence ID, event timestamp, relationship and policy-authorized actor. Calendar capture alone proves a scheduled event, and cancellation can change the scheduled occurrence only through the matching reviewed or policy-approved path. Stage any commercial stage/value, lead decision, identity merge, commitment, Task action or contradictory claim for review.
 4. Have triage distinguish observations, inferences and requested decisions. For a reply, compare the newly contributed material with open and waiting tasks. A reply that supplies the requested document can propose completing the waiting task. An acknowledgment leaves it waiting. Preserve an existing task and its review date when it remains waiting. A new separately actionable request gets its own candidate.
@@ -43,7 +43,7 @@ F02 defines `propose_changes`, `apply_proposal`, create/update suggestions and t
 
 ## Skill and acceptance evidence
 
-Create the repo-local skill with its invocation, input and output shapes, evidence citations and allowed proposal actions. Use deterministic CLI commands for capture-state reads, validation and review. Require explicit approval for the material changes listed above. Exercise the documented invocation with a credential-free fixture and a local extractor double.
+Create the repo-local skill with its invocation, input and output shapes, evidence citations and allowed proposal actions. Use deterministic CLI commands for capture-state reads, validation and review. Require explicit approval for the material changes listed above. Exercise the documented invocation with a credential-free fixture and a fixture effect generator. Check related creates, updates and reuse, uncertain matches and partial approval.
 
 The [referral workflow](../../docs/skill-map.md#build-the-referral-workflow) composes Organization, Contact, Lead, and dependent Task effects in `vex-triage`. The Lead uses the F02 contract, including the optional score and method version. K02 can extend the workflow with deeper lead research and evaluation. G02 owns live acceptance of the combined approval and cited retrieval. The [one-message Contact pilot](../../docs/personal-intake-pilot.md#one-message-contact-pilot-2026-12-19) verifies staging and direct Contact creation as separate steps.
 
@@ -77,3 +77,35 @@ Verification: the focused decision/evidence/intake CLI suites passed (15 tests),
 Source-only private approval now publishes the Source Artifact while leaving the existing private proposal's unselected CRM effects pending. The queue reports `source_published`; the candidate metadata payload, encrypted source, and encrypted proposal remain available until the evidence's original expiry. Review dynamically presents the Source Artifact as existing and binds a new review revision to its current byte revision. A later CRM approval writes only selected effects in a second L01 batch. The follow-up checks current connection access, evidence expiry, policy and source revisions; after effect approval or dismissal it purges private source/proposal data. Evidence expiry removes the follow-up from the active queue and blocks further reads.
 
 Verification: the focused decision/evidence/intake CLI and personal-intake integration tests passed (15 tests); the full suite passed (163 tests). The private-decision tests cover source-only publication, pending effect retention, restart review, follow-up batch, expiry purge, and receipt recovery. A live source-only approval and offline follow-up review are recorded in the G02 milestone below. I05/G02 remain open pending the user's later CRM decision and the remaining package acceptance evidence.
+
+## Implementation evidence (2026-12-26) — proposal atomicity, races and recovery
+
+Added `tests/triage/test_i05_acceptance.py` (6 credential-free tests) covering the proposal-service guarantees from the acceptance criteria:
+- Two suggested effects plus the terminal proposal status land together in one L01 batch; evidence is untouched.
+- A stale target after staging fails closed with `stale_revision` and produces zero partial effects (all-or-nothing).
+- A second reviewer holding the pre-apply revision cannot double-apply; the target is updated exactly once.
+- Dismissing after apply is a terminal conflict; the effect stays applied.
+- Reusing an operation id already consumed by different changes raises `operation_conflict` ("different intent") and writes nothing.
+- A retry over the same durable state after the vault receipt replays idempotently and returns the original result.
+
+Verification: `uv run --locked pytest tests/triage` → 25 passed; full suite `uv run --locked pytest -q` → **277 passed**; `uv run --locked ruff check src tests` clean.
+
+**Remaining I05 acceptance work.** Legacy canonical Proposal read-only review and subprocess text review/dismiss (bullet 1); duplicate-name-to-review and commercial-changes-staged for the routine-activity path (bullet 2); the full Gmail thread lifecycle — initial request, acknowledgment, promised material, dismissal and older backfill with one active brief and no duplicate task or reopened dismissal (bullet 4); and the operator's live reviewer decisions/publication verification. I05 remains in progress.
+
+## Implementation evidence (2026-12-26) — credential-free acceptance complete
+
+All four acceptance bullets are now covered credential-free.
+
+**Bullet 1 — CLI transport and legacy Proposal review.** `tests/triage/test_i05_acceptance_workflow.py`: a legacy/synced canonical Proposal whose review metadata row is gone is shown read-only by `vex review ID` and blocked on apply with `stale_revision` ("lacks current review metadata; stage it again"); text-mode (non-JSON) `vex review --dismiss` works end to end. Valid JSON propose/apply is covered by the existing `test_f02_propose_command_and_cli_review_apply`.
+
+**Bullet 2 — routine identity and commercial staging.** `test_duplicate_identity_and_commercial_signals_stay_staged`: a sender matching two Contacts routes to `review_required` with `identity_ambiguous`, commercial signals appear as staged `lead_opportunity_signals`, `automatic_lead_or_opportunity_changes` and `automatic_task_creation` stay false, and nothing is auto-logged. The auto-logged routine Activity with replay dedup is covered by the existing `test_routine_received_email_requires_unique_exact_contact_and_is_idempotent`.
+
+**Bullet 3 — proposal atomicity, races and recovery.** `tests/triage/test_i05_acceptance.py` (9 tests): two effects plus terminal status land together; a stale target produces zero partial effects; a second reviewer cannot double-apply; dismiss-after-apply is a terminal conflict; reusing an operation id with different changes raises `operation_conflict`; a policy-version change blocks apply; loss of reviewer capability blocks apply; a distinct commitment creates its own proposal while a replayed commitment returns the existing pending one; and a retry over the same durable state after the vault receipt replays idempotently. Stale evidence is covered by the existing `test_stale_evidence_blocks_all_proposal_effects`.
+
+**Bullet 4 — thread lifecycle and leak inspection.** The correlation integration test covers one active brief across replay and late backfill, no duplicate Task, and a terminal dismissal that replay and re-triage cannot revive. `test_distinct_commitment_creates_its_own_proposal` covers a fresh distinct commitment. `test_ordinary_outputs_do_not_leak_raw_text` (in `test_private_candidate_decisions.py`) inspects the vault Markdown, review queue, intake status and CLI review listing for raw-text leaks while the restricted evidence store retains the raw text for explicit review.
+
+**Skill.** `.agents/skills/vex-triage/SKILL.md` documents invocation, inputs/outputs, evidence citations and allowed proposal actions, and is exercised by the referral integration tests (`tests/integration/test_personal_intake.py`) and the CLI review tests.
+
+**Verification.** `uv run --locked pytest tests/triage tests/vault tests/search` → 68 passed; full suite `uv run --locked pytest -q` → **284 passed**; `uv run --locked ruff check src tests` clean; `uv lock --check` resolved 52 packages; `uv build` produced sdist and wheel. At revision `63d8da3`.
+
+**Live acceptance (G02).** The operator's live reviewer decisions, combined apply and Obsidian read-back are exercised under G02, which owns live pilot measurement and live acceptance of the combined approval and cited retrieval. I05 is accepted.

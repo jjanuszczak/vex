@@ -37,6 +37,11 @@ Each private vault belongs in its own data repository, separate from this code r
 
 For the product scope and write rules, read the [PRD](planning/prd.md) and [architecture](planning/architecture.md). For provider modes and boundaries, read [provider coverage](docs/connectors/provider-coverage.md) and [pilot data flows](docs/connectors/pilot-data-flows.md). The provider decisions are documented plans, not proof of account authorization.
 
+On macOS, use `vex setup PATH --use-default-google` to create a private vault and
+bind the authenticated gwscli mailbox and primary calendar. The
+[personal intake guide](docs/user-manual.md#set-up-gmail-or-calendar-intake) covers
+bounded polls and the operator review step.
+
 ## Get started
 
 Install Python 3.12 and [uv](https://docs.astral.sh/uv/). From the repository root:
