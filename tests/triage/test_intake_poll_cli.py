@@ -28,6 +28,8 @@ class FakePollAdapter:
 def test_installed_poll_queue_triage_review_for_gmail_and_calendar(tmp_path, monkeypatch, capsys):
     import vex.connectors.gmail as gmail
     import vex.connectors.google_calendar as calendar
+    # Credential-free CI runs have no gwscli on PATH; the adapters are faked below.
+    monkeypatch.setattr("shutil.which", lambda name: "/usr/local/bin/gwscli")
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setenv("VEX_EVIDENCE_DIR", str(tmp_path / "evidence"))
     monkeypatch.setattr(MacOSKeychain, "get_key", lambda self, vault_id: b"k" * 32)
