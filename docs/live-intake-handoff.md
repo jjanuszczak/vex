@@ -24,8 +24,10 @@ As of December 26, 2026 the pilot has progressed past that point:
   without publication. Calendar intake now captures event titles (`summary`);
   the remaining queue holds the other Gmail candidates and the titled Calendar
   standup occurrences, which are routine internal meetings.
-- The vault has no Git commits yet. The operator's decision on sharing it as a
-  separate private GitHub repository is still open.
+- The vault was shared on 2026-12-26 as the separate **private** GitHub
+  repository `jjanuszczak/vex-live-pilot-vault`; a fresh clone validated and
+  cited search verified. The operator's final G02 gate decision (accept or
+  extend with a scheduled cadence) is the last open item.
 
 Use the same Mac, OS user, Keychain, and Vex state locations. Check
 `git status --short` in the code checkout and preserve that work. Check the

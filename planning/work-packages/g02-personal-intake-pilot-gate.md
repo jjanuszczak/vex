@@ -202,3 +202,39 @@ run used manual bounded polls, not a scheduled cadence.
 
 G02 remains open pending the operator's vault Git-sharing decision and the
 final gate decision; the tracker row records the same state.
+
+Vault sharing and clone verification (2026-12-26, operator-approved):
+
+- The pilot vault was committed and pushed to the separate **private** GitHub
+  repository `jjanuszczak/vex-live-pilot-vault`. The first commit contains the
+  vault marker, `.gitignore` (excluding `.vex-local/` and `.obsidian/`), the
+  13 approved Markdown records (including three Source Artifact metadata-only
+  records whose sender/subject/recipient fields were reviewed for audience),
+  and three apply receipts. No evidence, queue, checkpoints, pending proposals,
+  or search index is in the vault tree.
+- A fresh clone at `/tmp/vex-clone-test` validated cleanly (`valid: true`, zero
+  issues), built its own local index, and cited search returned all four Pillai
+  records with matching Markdown paths, byte revisions, and evidence citations.
+  The teammate boundary holds: the clone holds approved Markdown only.
+
+Aggregated pilot evidence (sanitized, for K03):
+
+- Sample: 12 captured source items (6 Gmail, 6 Calendar) plus 6 titled
+  Calendar backfill occurrences; 18 queue candidates dispositioned.
+- Warranted effects independently labeled by the operator: 3 (two referral
+  pursuits, one counsel relationship); all 3 accepted without manual entry
+  (share 3/3; unchanged approvals, fields entirely from evidence).
+- No-action labels: 8 rows (procurement invoice, internal recap, duplicate,
+  5 standup occurrence groups). Pending: 1 (term-sheet item deferred for Drive
+  integration, evidence retained to 2027-01-20). Missed: 0.
+- Quality: zero duplicate canonical effects, zero lost accepted writes, zero
+  unauthorized disclosure (canary scan clean). Dismissal purged evidence
+  immediately; deferred evidence retained to expiry.
+- Limits: manual bounded polls only, so 15-minute timely coverage is
+  unavailable; review effort is approximate (~40 active minutes in one
+  session); no scheduled cadence, no crm-logic comparison, and live
+  interruption/restart scenarios rest on the credential-free suites.
+
+Gate decision: awaiting the operator's accept/extend call. Accepting G02
+supplies the final pilot evidence for I01, I02, and I03 and the sanitized
+handoff K03 consumes.
