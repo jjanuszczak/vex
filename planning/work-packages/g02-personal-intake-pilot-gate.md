@@ -175,3 +175,30 @@ ID; all three left the active queue (17 -> 14), vault validation stayed clean
 with no Markdown added, and ordinary search returns no standup records while
 the approved Lead remains retrievable. This satisfies the dismissal-without-
 publication boundary for the pilot.
+
+Final queue disposition (same day), operator-directed:
+
+- Applied: the Padilla counsel proposal (email-verified Contact and Farcove
+  Law Organization; the invoice itself was labeled a procurement item, not a
+  CRM item) and the Erispe referral proposal (Organization, Contact, prospect
+  Lead, and Task), each in one batch with a durable receipt.
+- Deferred: the iTransfer/DA5 term-sheet comment notification
+  (`waiting_for_context`) until Drive integration supplies the document.
+- Dismissed without publication: the Dec 21 team-call recap and its Calendar
+  occurrence (`out_of_scope`), the earlier Pillai pitch (`duplicate`), and the
+  remaining eight standup occurrences (`not_actionable`).
+- Final state: one deferred item, fourteen dismissed, three processed; vault
+  validation clean; dismissed evidence purged immediately (`evidence_unavailable`
+  on reopen); deferred evidence retained to its 2027-01-20 expiry.
+
+Privacy scan: raw-evidence canaries (transaction hash, recap platform text,
+note URLs, raw phrases) appear in no vault Markdown; the only deliberate
+overlap is the approved Pillai summary. Provider-native IDs appear only in the
+Source Artifact metadata. A private pilot ledger (`g02-ledger-v1`) records
+three warranted effects accepted without manual entry (share 3/3), eight
+no-action labels, one pending deferral, and zero duplicates, lost writes, or
+unauthorized disclosure. Timely 15-minute coverage is unavailable because the
+run used manual bounded polls, not a scheduled cadence.
+
+G02 remains open pending the operator's vault Git-sharing decision and the
+final gate decision; the tracker row records the same state.
