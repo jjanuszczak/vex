@@ -10,11 +10,24 @@ On December 21, 2026, the default Google setup created the local pilot vault at
 `~/Vex/live-pilot-2026-12-21`. Both connectors used the owner's existing
 `gwscli` session. Gmail queued six messages and primary Calendar queued six
 events. Both saved checkpoints. All six Gmail bodies reopened from encrypted
-local storage. Vault validation passed. The run ended before proposal approval,
-CRM record creation, or Git publication.
+local storage. Vault validation passed.
 
-Use the same Mac, OS user, Keychain, and Vex state locations. The setup and
-triage changes were in the local Vex working copy at handoff. Check
+As of December 26, 2026 the pilot has progressed past that point:
+
+- The connected model route was qualified for live evidence (see
+  [pilot data flows](connectors/pilot-data-flows.md#model-decision)).
+- One Gmail referral proposal (Boardy/Suren Pillai) was approved: Organization,
+  Contact, Lead, and Task landed in one L01 batch with a durable receipt, and
+  cited search verified the records. The Source Artifact published metadata
+  only.
+- Three untitled Calendar standup occurrences were dismissed `not_actionable`
+  without publication. Calendar intake now captures event titles (`summary`);
+  the remaining queue holds the other Gmail candidates and the titled Calendar
+  standup occurrences, which are routine internal meetings.
+- The vault has no Git commits yet. The operator's decision on sharing it as a
+  separate private GitHub repository is still open.
+
+Use the same Mac, OS user, Keychain, and Vex state locations. Check
 `git status --short` in the code checkout and preserve that work. Check the
 live queue before relying on the counts above.
 

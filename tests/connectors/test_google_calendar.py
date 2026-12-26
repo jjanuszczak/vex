@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import pytest
 
 from vex.connectors.google_calendar import CalendarAdapter, CalendarProtocolError, SyncTokenExpiredError, RetryableError
-from vex.connectors.google_calendar.mapper import map_event
+from vex.connectors.google_calendar.mapper import MalformedEvent, map_event
 from vex.source_contract import ConnectionConfig, PollRequest
 
 
@@ -71,6 +71,23 @@ def test_maps_timed_all_day_and_scoped_overlap():
                         "end": {"date": "2026-12-12"}}, calendar_id="cal-A", connection_id="c", captured_at=NOW)
     assert allday.details.ends_at.isoformat() == "2026-12-12"
     assert allday.details.all_day is True
+
+
+def test_summary_is_captured_as_title_metadata():
+    mapped = map_event(timed("evt", summary="  Weekly sync  "), calendar_id="cal-A", connection_id="c", captured_at=NOW)
+    assert mapped.details.summary == "Weekly sync"
+    missing = map_event(timed("evt2"), calendar_id="cal-A", connection_id="c", captured_at=NOW)
+    assert missing.details.summary is None
+    blank = map_event(timed("evt3", summary="   "), calendar_id="cal-A", connection_id="c", captured_at=NOW)
+    assert blank.details.summary is None
+    long = map_event(timed("evt4", summary="x" * 600), calendar_id="cal-A", connection_id="c", captured_at=NOW)
+    assert long.details.summary == "x" * 500
+    cancelled = map_event({"id": "evt5", "status": "cancelled", "summary": "Cancelled sync",
+                           "originalStartTime": {"dateTime": "2026-12-12T10:00:00+08:00"},
+                           "recurringEventId": "series-1"}, calendar_id="cal-A", connection_id="c", captured_at=NOW)
+    assert cancelled.details.summary == "Cancelled sync"
+    with pytest.raises(MalformedEvent):
+        map_event(timed("evt6", summary=42), calendar_id="cal-A", connection_id="c", captured_at=NOW)
 
 
 def test_recurring_expansion_delays_sync_token_and_paginates():

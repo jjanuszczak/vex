@@ -143,3 +143,35 @@ a three-page budget and accepted six items. Both connections saved a
 checkpoint. The 12 items remained in the private review queue and vault
 validation succeeded. Live proposal approval and cited CRM retrieval remain
 open.
+
+## Implementation evidence (2026-12-26) — first live approval and cited retrieval
+
+The operator qualified the connected pi agent session (Qwen4 via a controlled
+tailnet inference endpoint) for live Google evidence handling; the decision and
+allowed fields are recorded in [the pilot data flows](../../docs/connectors/pilot-data-flows.md#model-decision).
+
+Offline review of the 12 queued candidates opened all six Gmail bodies and the
+available Calendar descriptions within retention; three Calendar items had no
+description and expire 2026-12-28. The operator selected the Boardy referral
+for Suren Pillai (Gmail candidate_4). One proposal staged four interdependent effects (Organization Partnerpad, Contact Suren Pillai without a verified email,
+Lead at prospect, and a todo Task) and was applied in one L01 batch under a
+single operation ID with the reviewed revision. Verification: the candidate left
+the active queue (12 -> 11), `vex validate` returned valid with no issues, a
+durable receipt was written to `.vex-audit/`, and cited keyword search returned
+the Lead with its record revision, Markdown path, and evidence citation. The
+Source Artifact published metadata only (sender, subject, timestamps); the raw
+body remains encrypted locally. One earlier apply attempt failed closed with
+`invalid_input` because a selected effect ID did not match the staged proposal;
+the retry with the stored ID succeeded and no partial effects landed.
+
+G02 remains open: remaining bounded live coverage, dismissal/deferral outcomes,
+the pilot ledger, and the operator's Git-sharing decision are outstanding.
+
+Update (same day): the operator dismissed candidates 8, 10, and 11 (three
+untitled Calendar standup occurrences) as `not_actionable` after identifying
+them through a bounded provider read and the new event-title capture. Each
+dismissal was a source-only private proposal dismissed with its own operation
+ID; all three left the active queue (17 -> 14), vault validation stayed clean
+with no Markdown added, and ordinary search returns no standup records while
+the approved Lead remains retrievable. This satisfies the dismissal-without-
+publication boundary for the pilot.

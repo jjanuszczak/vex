@@ -34,12 +34,14 @@ Every input has `intake_version: 1`, `operation` (`upsert` or `delete`), `source
 | --- | --- | --- |
 | `email_message` | `sent_at`, `direction` (`sent` or `received`), `subject`, `sender`, one or more `recipients` | `thread_ref`, `reply_to_ref`, `cc`, `attachment_refs` |
 | `chat_message` | `sent_at`, `conversation_ref`, `sender` | `thread_ref`, `reply_to_ref`, `attachment_refs` |
-| `calendar_event` | `starts_at`, `ends_at`, `all_day`, `status` (`confirmed`, `tentative`, `cancelled`) | `organizer`, `attendees`, `meeting_ref`, `series_ref`, `occurrence_ref` |
+| `calendar_event` | `starts_at`, `ends_at`, `all_day`, `status` (`confirmed`, `tentative`, `cancelled`) | `summary`, `organizer`, `attendees`, `meeting_ref`, `series_ref`, `occurrence_ref` |
 | `meeting_note` | `note_kind` (`notes`, `summary`, `transcript`) | `meeting_ref`, `participants`, `observed_at`, `backing_file_ref` |
 | `file` | `name`, `media_type` | `container_ref`, `checksum` |
 | `app_entry` | Allowlisted `entry_kind` and fields validated for that kind | `collection_ref`, `submitter` |
 
 Email messages may carry up to 20 concise single-line `action_strings` (maximum 500 characters each) and a `message_url` linking to the Gmail record. Content-mode adapters must obtain the body only for an explicitly configured local extractor, then remove it before creating `SourceInput`. The raw body is never part of this contract's durable payload.
+
+Calendar events may carry an optional `summary` (the event title, at most 500 characters) so review can identify an event without opening evidence. Event descriptions remain restricted evidence captured through the approved content path, never part of the normalized payload.
 
 The first app-entry allowlist includes `product_interest` (`product_code`, positive integer `quantity`) and `contact_intake` (`full_name`, optional `email` and `organization_name`). A new form kind requires a model and schema update. Unknown form fields are rejected; adapters must not forward arbitrary provider form payloads.
 

@@ -54,6 +54,15 @@ def map_event(event: dict[str, Any], *, calendar_id: str, connection_id: str,
     status = event.get("status", "confirmed")
     if status not in {"confirmed", "tentative", "cancelled"}:
         raise MalformedEvent("event_status_invalid")
+    summary = event.get("summary")
+    if summary is not None:
+        if not isinstance(summary, str):
+            raise MalformedEvent("event_summary_malformed")
+        summary = summary.strip()
+        if len(summary) > 500:
+            summary = summary[:500]
+    else:
+        summary = None
     original = event.get("originalStartTime")
     recurring_id = event.get("recurringEventId")
     start = event.get("start")
@@ -100,7 +109,10 @@ def map_event(event: dict[str, Any], *, calendar_id: str, connection_id: str,
             details["occurrence_ref"] = _scope(calendar_id, event_id)
     # Organizer identities, attendee lists, descriptions and links can reveal
     # private event details. The approved intake contract keeps only scoped
-    # identity, time/status, revision and approved provenance.
+    # identity, event title metadata, time/status, revision and approved
+    # provenance. Descriptions remain restricted evidence.
+    if summary:
+        details["summary"] = summary
     revision = event.get("etag")
     updated = event.get("updated")
     origin: dict[str, Any] = {"provider": "google_calendar", "connection_id": connection_id,

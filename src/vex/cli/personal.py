@@ -23,7 +23,7 @@ _READ_GRANTS = {
 }
 _FIELDS = {
     "gmail": {"sent_at", "direction", "subject", "sender", "recipients"},
-    "google_calendar": {"status", "starts_at", "ends_at", "all_day", "series_ref", "occurrence_ref"},
+    "google_calendar": {"summary", "status", "starts_at", "ends_at", "all_day", "series_ref", "occurrence_ref"},
 }
 
 

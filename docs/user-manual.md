@@ -189,7 +189,7 @@ For Calendar, use the same structure with the provider and collection set explic
     "owner_id": "owner_local",
     "version": "calendar-review-v1",
     "confirm_audience": true,
-    "allowed_fields": ["status", "starts_at", "ends_at", "all_day", "series_ref", "occurrence_ref"],
+    "allowed_fields": ["summary", "status", "starts_at", "ends_at", "all_day", "series_ref", "occurrence_ref"],
     "actor_id": "local:YOUR_OS_USERNAME",
     "capture_review_evidence": true,
     "evidence_audience": "private-vault"

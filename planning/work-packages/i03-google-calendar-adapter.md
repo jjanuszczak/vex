@@ -118,3 +118,7 @@ The operator confirmed the live Calendar reads against their Calendar UI, includ
 - **Previously affected interval**: the 2026-12-12 bounded reads that were refused by the DLP/grounding policy now return well-formed events on the corrected session.
 
 Acceptance prerequisites are all Complete: F01 (row 9), F02 (row 10), F03 (row 11), F04 (row 12), I01 (row 19). The credential-free suite (34 calendar tests, including the G02 review-capture handoff) covers explicit cancellation, recurring move, private/busy-only handling, ACL behavior, token promotion, malformed pages and empty windows. Those cases are fixture-covered here and will be exercised live during the G02 pilot. I03 is accepted.
+
+## Implementation evidence (2026-12-26) — event title capture
+
+During the G02 pilot the operator could not identify three queued Calendar items because the adapter captured neither titles nor descriptions for events lacking a `description`. The source contract and adapter now capture the event `summary` (title) as optional metadata: stripped, capped at 500 characters, omitted when absent or blank; a non-string summary raises `event_summary_malformed`, which the snapshot scan reports as `event_metadata_invalid`. Descriptions remain restricted evidence via the approved content path. The published source schemas were regenerated, and new credential-free tests cover capture, blank/missing, truncation, cancelled occurrences, and malformed types; the full suite passed (285). Items already in the private queue need a fresh bounded poll to receive titles.

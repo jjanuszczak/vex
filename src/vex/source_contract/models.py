@@ -119,6 +119,7 @@ class CalendarEventDetails(SourceModel):
     ends_at: CalendarPoint | None = None
     all_day: bool | None = None
     status: Literal["confirmed", "tentative", "cancelled"]
+    summary: OpaqueText | None = None
     organizer: OpaqueText | None = None
     attendees: list[OpaqueText] = Field(default_factory=list)
     meeting_ref: OpaqueText | None = None
