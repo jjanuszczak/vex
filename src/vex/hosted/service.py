@@ -16,7 +16,7 @@ import sqlite3
 import subprocess
 import time
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from vex.hosted.auth import (
     AuthorizationError,
@@ -76,13 +76,13 @@ class HostedVaultService:
         verifier: TokenVerifier,
         state_path: str | Path,
         remote: str | None = None,
-        signer: Callable[[Path, str], str] | None = None,
+        sign_commits: bool = False,
     ) -> None:
         self.vault_root = Path(vault_root)
         self.membership = membership
         self.verifier = verifier
         self.remote = remote
-        self.signer = signer
+        self.sign_commits = sign_commits
         self._db_path = Path(state_path)
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_db()
@@ -445,11 +445,12 @@ class HostedVaultService:
         """Build a candidate commit object without moving the branch ref."""
         self._git("add", "-A")
         tree = self._git("write-tree")
-        trailer = f"{SIGN_TRAILER}={operation_id}"
+        trailer = f"{SIGN_TRAILER}: {operation_id}"
         msg = f"hosted {operation_id}\n\n{trailer}\n"
+        sign = ["-S"] if self.sign_commits else []
         if observed_tip:
-            return self._git("commit-tree", tree, "-p", observed_tip, "-m", msg)
-        return self._git("commit-tree", tree, "-m", msg)
+            return self._git("commit-tree", tree, *sign, "-p", observed_tip, "-m", msg)
+        return self._git("commit-tree", tree, *sign, "-m", msg)
 
     def _reset_working_tree(self, tip: str | None) -> None:
         if tip:

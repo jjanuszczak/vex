@@ -288,3 +288,38 @@ def test_github_oauth_verifier_resolves_principal():
         return 401, {"message": "Bad credentials"}
 
     assert GitHubOAuthVerifier(transport=bad_transport).verify("bad") is None
+
+def test_signed_commits_when_signing_enabled(tmp_path: Path):
+    root = git_vault(tmp_path)
+    key = tmp_path / "signing_key"
+    subprocess.run(["ssh-keygen", "-t", "ed25519", "-N", "", "-f", str(key), "-q"],
+                   check=True, capture_output=True)
+    pub_parts = key.with_suffix(".pub").read_text().split()
+    keytype, base64 = pub_parts[0], pub_parts[1]
+    vex_dir = root / ".vex"
+    vex_dir.mkdir(exist_ok=True)
+    (vex_dir / "allowed_signers").write_text(f"signer@vex.local {keytype} {base64}\n")
+    for args in (["-C", str(root), "config", "gpg.format", "ssh"],
+                 ["-C", str(root), "config", "user.signingkey", str(key)],
+                 ["-C", str(root), "config", "gpg.ssh.allowedSignersFile", ".vex/allowed_signers"]):
+        subprocess.run(["git", *args], check=True, capture_output=True)
+    membership = MembershipStore(tmp_path / "membership.sqlite3")
+    membership.grant("github:1", VAULT_ID, "contributor")
+    verifier = FakeVerifier({"token-admin": "github:1"})
+    service = HostedVaultService(vault_root=root, membership=membership, verifier=verifier,
+                                 state_path=tmp_path / "operations.sqlite3", sign_commits=True)
+    record = {"schema_version": 1, "id": "note-signed", "type": "note", "title": "Signed",
+              "owner_id": "github:1", "evidence_ids": ["src-gmail-proposal"]}
+    result = service.submit_command("token-admin", {
+        "command_version": 1, "vault_id": VAULT_ID, "operation_id": "op-signed",
+        "operation": "create_record", "payload": {"record": record, "body": "body"},
+    })
+    assert result.outcome == "accepted"
+    commit = result.accepted_commit
+    verify = subprocess.run(["git", "-C", str(root), "verify-commit", commit],
+                            capture_output=True, text=True)
+    assert verify.returncode == 0, verify.stderr
+    trailer = subprocess.run(["git", "-C", str(root), "log", "-1",
+                              "--format=%(trailers:key=Vex-Operation,valueonly=true)", commit],
+                             capture_output=True, text=True)
+    assert trailer.stdout.strip() == "op-signed"

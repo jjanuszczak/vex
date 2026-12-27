@@ -80,3 +80,27 @@ acceptance with authenticated actors, browser exercises on the deployed build, a
 recovery/isolation walkthrough against the deployed boundaries. Those steps are recorded
 above and in `docs/k03-g03-handoff.md`; they require a human operator and the deployed
 build, so they are not inferable from the credential-free suite.
+
+## Deployed-build evidence (2026-12-27)
+
+The deployed build was stood up on two private GitHub vault repositories
+(`jjanuszczak/vex-g03-vault-a`, `jjanuszczak/vex-g03-vault-b`), each a valid Vex vault on
+the `accepted` branch with the Actions verify-and-revert enforcement workflow and
+`.vex/allowed_signers`. The hosted service signs accepted commits (`commit-tree -S`) with
+the `Vex-Operation: <operation_id>` trailer and pushes to the remote.
+
+- **Signing proof**: `tests/hosted/test_hosted_api.py::test_signed_commits_when_signing_enabled`
+  verifies an accepted commit is signed by the configured key and carries the trailer.
+- **Live hosted acceptance**: `create_record` submitted as `github:2819290` (jjanuszczak)
+  through the multi-vault dashboard was accepted; accepted commit `57c51e7` advanced the
+  `accepted` ref and pushed to the remote.
+- **Enforcement verification**: the `enforce-accepted-ref` workflow logged **`push verified`**
+  for the service-signed commit.
+- **Cross-vault isolation**: `note-g03-live` appears in vault A and is absent from vault B.
+- **Recovery**: a fresh clone of vault A's `accepted` branch validates and contains the record.
+- Full suite 373 passed; ruff clean; build OK. Runbook: `docs/g03-deployed-build.md`.
+
+G03 remains open pending the operator session: two-actor concurrent-edit walkthrough on the
+deployed build, browser exercises, active review-time measurement, deployed-boundary privacy
+scan, and membership revocation. Those require a human operator and are recorded as open
+actions in the runbook.
