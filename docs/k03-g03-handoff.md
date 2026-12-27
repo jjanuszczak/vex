@@ -35,6 +35,23 @@ G02's 3/3 warranted effects and ~40-minute session remain a labeled historical
 bounded stratum with different units; they are not merged into computed
 denominators and do not imply a full coverage denominator or a crm-logic comparison.
 
+## G03 outcomes against this handoff (2026-12-27)
+
+Recorded in `docs/g03-deployed-build.md` and the G03 spec/tracker; details there.
+
+| Scorecard open action | Status after G03 deployed-build work |
+| --- | --- |
+| Live operator share pending G03 walkthrough | Pending — browser walkthrough is the operator session item. |
+| Live verification pending G03 | Partially closed — deployed-build proofs for isolation, recovery, stale→renewed review, revocation, replay dedup, and a 72-surface privacy scan (zero findings) are recorded; browser live verification pending. |
+| Active review time | Open — human measurement in the operator browser session. |
+| Timely coverage | Open — O02 owner unchanged. |
+| Citation quality | Maintained — credential-free suite and deployed reads stay supported. |
+| Retrieval comparison (hybrid) | Open — hybrid embeddings still unavailable; unchanged. |
+
+Concurrent-edit, cross-vault-isolation, and recovery-from-accepted-history invariants are
+proven credential-free (`tests/integration/test_team_pilot.py`) and reinforced on the deployed
+build; the two-live-identity walkthrough remains optional pending a second GitHub account.
+
 ## Safe reproduction
 
 ```sh
