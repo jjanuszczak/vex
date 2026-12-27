@@ -36,8 +36,8 @@ Run 2026-12-27 against the live GitHub account; recorded in `docs/t01-deployment
 
 - **Protected-ref capability proven**: a ruleset on the `accepted` ref (pull_request with 0 approvals, required linear history, no fast-forward, no bypass actors) declined both user direct pushes and deploy-key direct pushes, and accepted the PR-merge API path with an atomic ref advance.
 - **Authenticated-actor capability proven**: the OAuth token resolves through GitHub's API to a verified principal; request-supplied actor IDs and Git author strings carry no authority; non-membership principals get non-enumerating responses.
-- **Decisions**: hosting stays GitHub; identity is GitHub OAuth; the API write path is PR creation + merge, with a GitHub App bypass actor available for direct leased pushes if preferred.
-- **Open decision for the operator**: GitHub Free supports rulesets only on public repositories. The private production accepted ref requires GitHub Pro/Team (recommended), Actions-based revert enforcement, or a different host with free private-repo protected branches.
+- **Decisions**: hosting stays GitHub; identity is GitHub OAuth. The operator chose to stay on GitHub Free with Actions-based verify-and-revert enforcement (option 2), proven in the private Free configuration: an unsigned user push was reverted and a signed service push carrying a `Vex-Operation` trailer was accepted. A GitHub App bypass actor and the PR-merge API path remain available fallbacks.
+- **Enforcement properties**: commit signature verified against in-repo allowed signers, operation trailer, linear lineage from the previous tip; eventual (post-push) revert; bootstrap grace until the enforcement config lands; the acceptance layer rechecks the tip so consistency is preserved (L02 reconciliation).
 
 ## Implementation evidence
 
