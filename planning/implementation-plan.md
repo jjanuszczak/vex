@@ -17,6 +17,8 @@ The first deliverable is a usable local vault and CLI. Prove collaboration with 
 
 G02 accepted the bounded Gmail and Calendar pilot. The next local milestone pairs relationship intelligence with daily CRM work. Start K01, K02, K03, T01 and the fixture-based T02 work against their start dependencies. Start O01 with the Task queue and manual Activity workflow. O02 adds scheduled polling and intake health so K03 can measure timely coverage when a qualified schedule is running. A new agent session can pick this up from the [K01–T02 handoff](../docs/k01-t02-handoff.md).
 
+K01, K02, K03, T01, and T02 are now Complete, and G03 is in progress pending its operator session. The next local milestone is **O01 (daily CRM operations)**, which is unblocked (start after G02, accept after L04 and I05). A new agent session can pick it up from the [O01 handoff](../docs/o01-handoff.md); O02 follows to enable K03's timely-coverage measurement.
+
 | Timing | Delivery |
 | --- | --- |
 | First local iteration | K01 context and citation fixtures, K02 research and lead review fixtures, K03 baseline scorecard, O01 Task and Activity workflows, and O02 read-only intake health. |
