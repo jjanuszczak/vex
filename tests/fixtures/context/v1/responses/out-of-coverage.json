@@ -1,0 +1,26 @@
+{
+  "contract_version": 1,
+  "status": "insufficient_evidence",
+  "snapshot": {
+    "fingerprint": "9d7a5c8e3b0d26e1a7b9d1f3c5e7a9b2d4f6a8c0e2b4d6f8a1c3e5f7a9b2d4f6",
+    "git_commit": null
+  },
+  "projection": {
+    "mode": "keyword",
+    "generation": null,
+    "refresh_state": null
+  },
+  "coverage": {
+    "retrieval_mode": "keyword",
+    "partial": false,
+    "notes": ["missing data is not a negative factual finding"]
+  },
+  "sections": [],
+  "claims": [],
+  "citations": [],
+  "missing": [
+    "no indexed or snapshot evidence matched the question"
+  ],
+  "ambiguous_subjects": [],
+  "degraded_reason": null
+}

@@ -1,0 +1,14 @@
+{
+  "contract_version": 1,
+  "view": "relationship",
+  "vault_id": "vault_fixture",
+  "subject_id": "contact-jane-doe",
+  "as_of": "2026-12-10T09:00:00+08:00",
+  "time_zone": "Asia/Manila",
+  "limits": {
+    "date_window_days": 90,
+    "max_results": 20,
+    "max_link_depth": 2,
+    "passage_budget_chars": 4000
+  }
+}

@@ -8,7 +8,7 @@ import os
 import sys
 import uuid
 from dataclasses import asdict, is_dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -18,6 +18,8 @@ from pydantic import ValidationError
 from vex.cli.personal import (
     DEFAULT_GOOGLE_PROVIDERS, active_google_account, google_connection_id, setup_personal,
 )
+from vex.context import ContextRequest, Limits, build_context
+from vex.context.synthesis import RemoteSynthesizer
 from vex.record_contract import validate_command, validate_record
 from vex.search import SearchFilters, index_status, rebuild, search
 from vex.sync import SyncFailure, inspect_conflict, resolve_conflict, sync
@@ -194,6 +196,22 @@ def _parser() -> argparse.ArgumentParser:
     manual.add_argument("--summary-file", required=True)
     manual.add_argument("--confirm-vault-audience", action="store_true")
     manual.add_argument("--provenance-url")
+    brief = sub.add_parser("brief", help="relationship, meeting, daily, or cited-answer context views")
+    brief_sub = brief.add_subparsers(dest="brief_view", required=True)
+    brief_relationship = brief_sub.add_parser("relationship")
+    brief_relationship.add_argument("subject_id")
+    brief_meeting = brief_sub.add_parser("meeting")
+    brief_meeting.add_argument("--occurrence", required=True)
+    brief_meeting.add_argument("--subject")
+    brief_sub.add_parser("daily")
+    brief_answer = brief_sub.add_parser("answer")
+    brief_answer.add_argument("question")
+    for brief_parser in (brief_relationship, brief_meeting, brief_sub.choices["daily"], brief_answer):
+        brief_parser.add_argument("--as-of", help="RFC 3339 as-of instant with offset; defaults to now")
+        brief_parser.add_argument("--time-zone", default="Asia/Manila")
+        brief_parser.add_argument("--limit", type=int, default=20)
+        brief_parser.add_argument("--no-model", action="store_true", help="force the extractive fallback route")
+    brief_answer.add_argument("--semantic", action="store_true", help="use the provisioned local embedding adapter for hybrid retrieval")
     return p
 
 
@@ -224,6 +242,58 @@ def _filters(args: argparse.Namespace) -> tuple[str | None, str | None, str | No
     return args.type, args.related_to, args.category, args.availability
 
 
+def _render_brief(response: Any) -> list[str]:
+    lines = [f"status: {response.status}"]
+    if response.degraded_reason:
+        lines.append(f"degraded: {response.degraded_reason}")
+    claims_by_id = {claim.id: claim for claim in response.claims}
+    for section in response.sections:
+        lines.append(f"== {section.title}")
+        for claim_id in section.claim_ids:
+            claim = claims_by_id[claim_id]
+            lines.append(f"- [{claim.classification}] {claim.text}")
+        if section.advisory:
+            lines.append(f"advisory: {section.advisory}")
+    if response.ambiguous_subjects:
+        lines.append("ambiguous subjects: " + ", ".join(subject.record_id for subject in response.ambiguous_subjects))
+    if response.missing:
+        lines.append("missing: " + "; ".join(response.missing))
+    return lines
+
+
+def _run_brief(vault: Any, args: argparse.Namespace) -> dict[str, Any]:
+    if args.as_of:
+        as_of = datetime.fromisoformat(args.as_of)
+        if as_of.tzinfo is None or as_of.utcoffset() is None:
+            raise CliError("invalid_as_of", "--as-of must include an RFC 3339 UTC offset")
+    else:
+        as_of = datetime.now(timezone.utc)
+    request = ContextRequest(
+        contract_version=1,
+        view=args.brief_view,
+        vault_id=vault.vault_id,
+        subject_id=getattr(args, "subject_id", None) or getattr(args, "subject", None),
+        occurrence_id=getattr(args, "occurrence", None),
+        question=getattr(args, "question", None),
+        as_of=as_of,
+        time_zone=args.time_zone,
+        limits=Limits(max_results=args.limit),
+    )
+    synthesizer = None if args.no_model else RemoteSynthesizer.from_env()
+    embedding = None
+    if getattr(args, "semantic", False):
+        from vex.search import FastEmbedAdapter
+
+        adapter = FastEmbedAdapter()
+        embedding = adapter if adapter.provisioned else None
+    response = build_context(vault, request, synthesizer=synthesizer, embedding=embedding)
+    return {
+        "view": args.brief_view,
+        "response": response.model_dump(mode="json", exclude_none=True),
+        "rendered": _render_brief(response),
+    }
+
+
 def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
     command = args.subcommand
     if command == "init":
@@ -232,6 +302,8 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
     if command == "setup":
         return setup_personal(args.path), EXIT_OK, False
     vault = _selected_vault(args.vault)
+    if command == "brief":
+        return _run_brief(vault, args), EXIT_OK, False
     if command == "intake":
         service = IntakeService(vault)
         if args.intake_action == "takeover":

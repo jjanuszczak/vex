@@ -1,0 +1,12 @@
+{
+  "contract_version": 1,
+  "view": "answer",
+  "vault_id": "vault_fixture",
+  "question": "What did the Series A deck say about diligence?",
+  "as_of": "2026-12-10T09:00:00+08:00",
+  "time_zone": "Asia/Manila",
+  "limits": {
+    "max_results": 10,
+    "passage_budget_chars": 2000
+  }
+}

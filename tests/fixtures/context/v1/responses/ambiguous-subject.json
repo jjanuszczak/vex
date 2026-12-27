@@ -1,0 +1,58 @@
+{
+  "contract_version": 1,
+  "status": "partial",
+  "snapshot": {
+    "fingerprint": "4e2b0d3f8c5e7196b2d4f6a8c0e3f5a7b9d1c3e5f7a9b1d3f5a7c9e1b3d5f7a9",
+    "git_commit": null
+  },
+  "projection": null,
+  "coverage": {
+    "retrieval_mode": "keyword",
+    "partial": true,
+    "notes": ["brief is extractive; synthesis route not provisioned"]
+  },
+  "sections": [
+    {
+      "id": "latest_change",
+      "kind": "latest_change",
+      "title": "Latest verified change",
+      "claim_ids": ["c1"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "text": "'Shared Name Contact' was last updated at 2026-12-01T08:00:00+08:00.",
+      "classification": "observation",
+      "citation_ids": ["k1"]
+    }
+  ],
+  "citations": [
+    {
+      "id": "k1",
+      "record_id": "contact-shared-name",
+      "revision": "d4e5f6a7b8c9",
+      "snapshot_identity": "4e2b0d3f8c5e7196b2d4f6a8c0e3f5a7b9d1c3e5f7a9b1d3f5a7c9e1b3d5f7a9",
+      "relative_path": "Contacts/contact-shared-name.md",
+      "heading_path": [],
+      "line_span": [1, 4],
+      "source_date": null,
+      "stale": false
+    }
+  ],
+  "missing": [
+    "stakeholder roles are not supported by the current record contract",
+    "no active Lead or Opportunity linked to this subject",
+    "no completed interactions with evidence on or before the as-of time",
+    "no open Task commitments linked to this subject"
+  ],
+  "ambiguous_subjects": [
+    {
+      "record_id": "contact-shared-name-twin",
+      "record_type": "contact",
+      "title": "Shared Name Contact",
+      "revision": "e5f6a7b8c9d0"
+    }
+  ],
+  "degraded_reason": "model unavailable; extractive fallback applied"
+}

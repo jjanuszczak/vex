@@ -25,6 +25,12 @@ Without `--vault`, Vex selects the nearest parent containing `vex-vault.json`. I
 | `vex execute FILE` | Execute one F02 v1 JSON command. Use `-` to read stdin. Create and update use L01; `propose_changes` and `apply_proposal` use the I05 proposal service. |
 | `vex validate` | Validate records, references and graph rules in the current working tree. |
 | `vex search QUERY [filters] [--limit N]` | Refresh the projection and return ranked results with exact byte revisions and citations. |
+| `vex brief relationship SUBJECT_ID [--as-of TS] [--time-zone TZ]` | Relationship brief: latest verified change, active Lead/Opportunity and Product context, previous interactions, open commitments, and contradictions. Claims cite exact byte revisions pinned to one snapshot. Degrades to extractive fallback when no model is provisioned. |
+| `vex brief meeting --occurrence OCC [--subject ID] [--as-of TS]` | Meeting prep for one captured occurrence: participants, open commitments, quiet-hours flag, and missing pre-reads. Cancelled occurrences stay distinct from scheduled ones. |
+| `vex brief daily [--as-of TS]` | Daily brief: overdue and due commitments, waiting reviews, upcoming meetings, and items requiring a decision. |
+| `vex brief answer QUESTION [--as-of TS] [--limit N] [--semantic]` | Cited answer over keyword retrieval (hybrid when an embedding adapter is provisioned and `--semantic` is set). Returns ranked cited evidence, or an `insufficient_evidence` outcome when nothing matches. |
+
+`vex brief` synthesis uses an operator-provisioned model when `VEX_MODEL_BASE_URL` and `VEX_MODEL_ID` are set (OpenAI-compatible chat completions; `VEX_MODEL_API_KEY` optional). Without a provisioned model, or with `--no-model`, briefs use the deterministic extractive fallback and report a `degraded_reason`. Synthesized claims must cite assembled passages; uncitable claims are dropped. Brief output never prints captured source text, credentials, or local evidence paths.
 | `vex index status` / `vex index rebuild` | Inspect or explicitly rebuild the local projection. |
 | `vex intake poll --provider gmail\|google_calendar --page-budget N` | Poll one default connection configured by setup. Recheck account and read grants before polling. |
 | `vex intake poll --connection-file FILE --page-budget N` | Poll one explicitly configured Gmail or Calendar connection through I01. Review capture requires per-connection opt-in and stores text outside the vault. The command returns safe counts and reason codes. |

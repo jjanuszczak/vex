@@ -1,0 +1,174 @@
+{
+  "contract_version": 1,
+  "status": "partial",
+  "snapshot": {
+    "fingerprint": "3f1a9c2e7b4d6085a1c3e5f7091b2d4f6a8c0e2f4b6d8a0c1e3f5a7b9d0c1e3f",
+    "git_commit": null
+  },
+  "projection": null,
+  "coverage": {
+    "retrieval_mode": "keyword",
+    "partial": true,
+    "notes": ["brief is extractive; synthesis route not provisioned"]
+  },
+  "sections": [
+    {
+      "id": "latest_change",
+      "kind": "latest_change",
+      "title": "Latest verified change",
+      "claim_ids": ["c1"]
+    },
+    {
+      "id": "active_pursuits",
+      "kind": "active_pursuits",
+      "title": "Active Lead and Opportunity context",
+      "claim_ids": ["c2", "c3", "c4"]
+    },
+    {
+      "id": "product_context",
+      "kind": "product_context",
+      "title": "Product context",
+      "claim_ids": ["c5"]
+    },
+    {
+      "id": "previous_interactions",
+      "kind": "previous_interactions",
+      "title": "Previous interactions",
+      "claim_ids": ["c6"]
+    },
+    {
+      "id": "open_commitments",
+      "kind": "open_commitments",
+      "title": "Open commitments",
+      "claim_ids": ["c7"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "text": "'Jane Doe' was last updated at 2026-12-02T10:30:00+08:00.",
+      "classification": "observation",
+      "citation_ids": ["k1"]
+    },
+    {
+      "id": "c2",
+      "text": "Lead 'Jane Doe at Example Capital' is in status qualified.",
+      "classification": "observation",
+      "citation_ids": ["k2"]
+    },
+    {
+      "id": "c3",
+      "text": "Opportunity 'Example Capital advisory mandate' is at stage proposal.",
+      "classification": "observation",
+      "citation_ids": ["k3"]
+    },
+    {
+      "id": "c4",
+      "text": "Opportunity 'Example Capital investment introduction' is at stage discovery.",
+      "classification": "observation",
+      "citation_ids": ["k4"]
+    },
+    {
+      "id": "c5",
+      "text": "Product 'Example Fintech Series A' is linked to this pursuit with availability available.",
+      "classification": "observation",
+      "citation_ids": ["k5"]
+    },
+    {
+      "id": "c6",
+      "text": "Interaction 'Introductory call with Jane' completed at 2026-11-28T14:00:00+08:00.",
+      "classification": "observation",
+      "citation_ids": ["k6"]
+    },
+    {
+      "id": "c7",
+      "text": "Task 'Review diligence materials' is waiting, owned by user_fixture, due 2026-12-14. Review on 2026-12-14.",
+      "classification": "observation",
+      "citation_ids": ["k7"]
+    }
+  ],
+  "citations": [
+    {
+      "id": "k1",
+      "record_id": "contact-jane-doe",
+      "revision": "a1b2c3d4e5f6",
+      "snapshot_identity": "3f1a9c2e7b4d6085a1c3e5f7091b2d4f6a8c0e2f4b6d8a0c1e3f5a7b9d0c1e3f",
+      "relative_path": "Contacts/contact-jane-doe.md",
+      "heading_path": [],
+      "line_span": [1, 4],
+      "source_date": null,
+      "stale": false
+    },
+    {
+      "id": "k2",
+      "record_id": "lead-jane-example-capital",
+      "revision": "b2c3d4e5f6a7",
+      "snapshot_identity": "3f1a9c2e7b4d6085a1c3e5f7091b2d4f6a8c0e2f4b6d8a0c1e3f5a7b9d0c1e3f",
+      "relative_path": "Leads/lead-jane-example-capital.md",
+      "heading_path": [],
+      "line_span": [1, 4],
+      "source_date": null,
+      "stale": false
+    },
+    {
+      "id": "k3",
+      "record_id": "opp-advisory-mandate",
+      "revision": "c3d4e5f6a7b8",
+      "snapshot_identity": "3f1a9c2e7b4d6085a1c3e5f7091b2d4f6a8c0e2f4b6d8a0c1e3f5a7b9d0c1e3f",
+      "relative_path": "Opportunities/opp-advisory-mandate.md",
+      "heading_path": [],
+      "line_span": [1, 4],
+      "source_date": null,
+      "stale": false
+    },
+    {
+      "id": "k4",
+      "record_id": "opp-investment-introduction",
+      "revision": "d4e5f6a7b8c9",
+      "snapshot_identity": "3f1a9c2e7b4d6085a1c3e5f7091b2d4f6a8c0e2f4b6d8a0c1e3f5a7b9d0c1e3f",
+      "relative_path": "Opportunities/opp-investment-introduction.md",
+      "heading_path": [],
+      "line_span": [1, 4],
+      "source_date": null,
+      "stale": false
+    },
+    {
+      "id": "k5",
+      "record_id": "product-series-a-offering",
+      "revision": "e5f6a7b8c9d0",
+      "snapshot_identity": "3f1a9c2e7b4d6085a1c3e5f7091b2d4f6a8c0e2f4b6d8a0c1e3f5a7b9d0c1e3f",
+      "relative_path": "Products/product-series-a-offering.md",
+      "heading_path": [],
+      "line_span": [1, 4],
+      "source_date": null,
+      "stale": false
+    },
+    {
+      "id": "k6",
+      "record_id": "act-intro-call",
+      "revision": "f6a7b8c9d0e1",
+      "snapshot_identity": "3f1a9c2e7b4d6085a1c3e5f7091b2d4f6a8c0e2f4b6d8a0c1e3f5a7b9d0c1e3f",
+      "relative_path": "Activities/act-intro-call.md",
+      "heading_path": [],
+      "line_span": [1, 4],
+      "source_date": "2026-11-28T14:00:00+08:00",
+      "stale": false
+    },
+    {
+      "id": "k7",
+      "record_id": "task-review-diligence",
+      "revision": "a7b8c9d0e1f2",
+      "snapshot_identity": "3f1a9c2e7b4d6085a1c3e5f7091b2d4f6a8c0e2f4b6d8a0c1e3f5a7b9d0c1e3f",
+      "relative_path": "Tasks/task-review-diligence.md",
+      "heading_path": [],
+      "line_span": [1, 4],
+      "source_date": null,
+      "stale": false
+    }
+  ],
+  "missing": [
+    "stakeholder roles are not supported by the current record contract"
+  ],
+  "ambiguous_subjects": [],
+  "degraded_reason": "model unavailable; extractive fallback applied"
+}

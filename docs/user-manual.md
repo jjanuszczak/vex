@@ -113,6 +113,24 @@ The search index is a local convenience that Vex can rebuild. It is not the sour
 
 Vaults start as Git repositories. Review your changes before sharing them. Commit and configure a remote using your normal Git process, then use `vex sync` to synchronize. Sync refuses to share uncommitted changes and checks the incoming records. Do not put evidence files, connection settings, credentials, or local state in the vault. See [Git sync](git-sync.md).
 
+## Relationship briefs and cited answers
+
+Vex can assemble relationship context from your vault with evidence citations:
+
+```sh
+uv run --locked vex --vault ~/Vex/personal brief relationship contact-jane-doe
+uv run --locked vex --vault ~/Vex/personal brief daily
+uv run --locked vex --vault ~/Vex/personal brief meeting --occurrence occurrence_027
+uv run --locked vex --vault ~/Vex/personal brief answer "what does Jane owe and by when"
+```
+
+Every claim cites the record, its exact byte revision, and the snapshot it came from. Missing
+context, stale references, and questions outside coverage are reported as distinct states,
+never as negative facts. Briefs exclude private queue data, expired evidence, and unpublished
+proposals. With an operator-provisioned model (`VEX_MODEL_BASE_URL` and `VEX_MODEL_ID`),
+briefs add bounded synthesis; without one, they fall back to extractive evidence and say so.
+See [CLI](cli.md) and the [K01 spec](../planning/work-packages/k01-relationship-briefs-cited-answers.md).
+
 ## Set up Gmail or Calendar intake
 
 On macOS, start with the supported `gwscli` already authenticated to the

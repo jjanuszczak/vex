@@ -1,0 +1,50 @@
+{
+  "contract_version": 1,
+  "status": "partial",
+  "snapshot": {
+    "fingerprint": "8c6f4b7d2a9c15d0f6a8c0e2b4d6f8a1c3e5f7a9b2d4f6a8c0e2b4d6f8a1c3e5",
+    "git_commit": null
+  },
+  "projection": {
+    "mode": "keyword",
+    "generation": null,
+    "refresh_state": null
+  },
+  "coverage": {
+    "retrieval_mode": "keyword",
+    "partial": true,
+    "notes": []
+  },
+  "sections": [
+    {
+      "id": "answer",
+      "kind": "answer",
+      "title": "Cited answer",
+      "claim_ids": ["c1"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Synthetic source summary. Raw provider content remains outside the repository.",
+      "classification": "observation",
+      "citation_ids": ["k1"]
+    }
+  ],
+  "citations": [
+    {
+      "id": "k1",
+      "record_id": "src-series-a-deck",
+      "revision": "d4e5f6a7b8c9",
+      "snapshot_identity": "8c6f4b7d2a9c15d0f6a8c0e2b4d6f8a1c3e5f7a9b2d4f6a8c0e2b4d6f8a1c3e5",
+      "relative_path": "Source-Artifacts/src-series-a-deck.md",
+      "heading_path": [],
+      "line_span": [1, 4],
+      "source_date": null,
+      "stale": false
+    }
+  ],
+  "missing": [],
+  "ambiguous_subjects": [],
+  "degraded_reason": "model unavailable; ranked cited evidence returned instead of synthesis"
+}

@@ -1,0 +1,83 @@
+{
+  "contract_version": 1,
+  "status": "partial",
+  "snapshot": {
+    "fingerprint": "6a4d2f5b0e7a93b8d4f6a8c0e2b4d6f8a1c3e5f7a9b1d3f5a7c9e1b3d5f7a9b2",
+    "git_commit": null
+  },
+  "projection": null,
+  "coverage": {
+    "retrieval_mode": "keyword",
+    "partial": true,
+    "notes": ["a draft request for specific missing material is available; meeting flags are advisory"]
+  },
+  "sections": [
+    {
+      "id": "occurrence",
+      "kind": "occurrence",
+      "title": "Selected occurrence",
+      "claim_ids": ["c1"]
+    },
+    {
+      "id": "participants",
+      "kind": "participants",
+      "title": "Participants",
+      "claim_ids": ["c2"]
+    },
+    {
+      "id": "open_commitments",
+      "kind": "open_commitments",
+      "title": "Open commitments",
+      "claim_ids": ["c3"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Meeting 'Diligence review' is confirmed from 2026-12-08T10:00:00+08:00 to 2026-12-08T10:30:00+08:00.",
+      "classification": "observation",
+      "citation_ids": ["k1"]
+    },
+    {
+      "id": "c2",
+      "text": "Organizer sales@example.test; attendees: buyer@example.test.",
+      "classification": "observation",
+      "citation_ids": ["k1"]
+    },
+    {
+      "id": "c3",
+      "text": "Open commitment for this meeting: 'Review diligence materials' is waiting, owned by user_fixture, due 2026-12-14.",
+      "classification": "observation",
+      "citation_ids": ["k2"]
+    }
+  ],
+  "citations": [
+    {
+      "id": "k1",
+      "record_id": "src-calendar-diligence",
+      "revision": "b8c9d0e1f2a3",
+      "snapshot_identity": "6a4d2f5b0e7a93b8d4f6a8c0e2b4d6f8a1c3e5f7a9b1d3f5a7c9e1b3d5f7a9b2",
+      "relative_path": "Source-Artifacts/src-calendar-diligence.md",
+      "heading_path": [],
+      "line_span": [1, 4],
+      "source_date": "2026-12-08T10:00:00+08:00",
+      "stale": false
+    },
+    {
+      "id": "k2",
+      "record_id": "task-review-diligence",
+      "revision": "c3d4e5f6a7b8",
+      "snapshot_identity": "6a4d2f5b0e7a93b8d4f6a8c0e2b4d6f8a1c3e5f7a9b1d3f5a7c9e1b3d5f7a9b2",
+      "relative_path": "Tasks/task-review-diligence.md",
+      "heading_path": [],
+      "line_span": [1, 4],
+      "source_date": null,
+      "stale": false
+    }
+  ],
+  "missing": [
+    "no accessible pre-read within the 24-hour window before the meeting"
+  ],
+  "ambiguous_subjects": [],
+  "degraded_reason": "model unavailable; extractive fallback applied"
+}

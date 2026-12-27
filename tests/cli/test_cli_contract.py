@@ -412,3 +412,59 @@ def test_evidence_invalid_and_expired_do_not_disclose(
     assert code == 2
     assert "cli-expired-canary" not in json.dumps(payload)
     assert str(evidence_root) not in json.dumps(payload) + err
+
+def test_brief_daily_emits_contract_and_readable_output(vault_root: Path, capsys, tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("VEX_STATE_DIR", str(tmp_path / "state"))
+    (vault_root / "Tasks").mkdir(exist_ok=True)
+    (vault_root / "Tasks" / "task-brief-due.md").write_text(
+        "---\nschema_version: 1\nid: task-brief-due\ntype: task\ntitle: Brief due task\n"
+        "status: todo\ndue_on: '2026-12-10'\nowner_id: user_fixture\n---\nFixture.\n",
+        encoding="utf-8",
+    )
+    code, payload, _ = cli(
+        vault_root, capsys, "brief", "daily", "--as-of", "2026-12-10T09:00:00+08:00"
+    )
+    assert code == 0
+    result = payload["result"]
+    assert result["view"] == "daily"
+    response = result["response"]
+    assert response["contract_version"] == 1
+    assert response["status"] in {"ok", "partial"}
+    assert any(section["kind"] == "due_today" for section in response["sections"])
+    assert result["rendered"]
+    assert any("Brief due task" in line for line in result["rendered"])
+
+    code = main(["--vault", str(vault_root), "brief", "daily", "--as-of", "2026-12-10T09:00:00+08:00"])
+    assert code == 0
+    readable = capsys.readouterr().out
+    assert "Brief due task" in readable
+
+
+def test_brief_relationship_missing_subject_is_no_results(vault_root: Path, capsys):
+    code, payload, _ = cli(vault_root, capsys, "brief", "relationship", "contact_missing",
+                           "--as-of", "2026-12-10T09:00:00+08:00")
+    assert code == 0
+    response = payload["result"]["response"]
+    assert response["status"] == "no_results"
+    assert any("not in the snapshot" in item for item in response["missing"])
+
+
+def test_brief_rejects_naive_as_of(vault_root: Path, capsys):
+    code, payload, err = cli(vault_root, capsys, "brief", "daily", "--as-of", "2026-12-10T09:00:00")
+    assert code == 2
+    assert payload["error"]["code"] == "invalid_as_of"
+
+
+def test_brief_output_excludes_private_evidence(vault_root: Path, capsys, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("VEX_STATE_DIR", str(tmp_path / "state"))
+    evidence_root = tmp_path / "evidence"
+    monkeypatch.setenv("VEX_EVIDENCE_DIR", str(evidence_root))
+    monkeypatch.setattr(MacOSKeychain, "get_key", lambda self, vault_id: b"x" * 32)
+    store = EvidenceStore(evidence_root, MacOSKeychain(), forbidden_roots=(vault_root,))
+    store.put(EvidenceCapture("vault_cli_contract", "conn_local", "src_local", "r1",
+                              "brief-canary-private-text"))
+    code, payload, err = cli(vault_root, capsys, "brief", "daily", "--as-of", "2026-12-14T09:00:00+08:00")
+    assert code == 0
+    output = json.dumps(payload) + err
+    assert "brief-canary-private-text" not in output
+    assert str(evidence_root) not in output

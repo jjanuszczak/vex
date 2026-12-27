@@ -1,0 +1,86 @@
+{
+  "contract_version": 1,
+  "status": "partial",
+  "snapshot": {
+    "fingerprint": "5f3c1e4a9d6f82a7c3e5f7a9b1d4f6a8c0e2b4d6f8a0c2e4f6a8c0e2b4d6f8a1",
+    "git_commit": null
+  },
+  "projection": null,
+  "coverage": {
+    "retrieval_mode": "keyword",
+    "partial": true,
+    "notes": ["brief is extractive; synthesis route not provisioned"]
+  },
+  "sections": [
+    {
+      "id": "previous_interactions",
+      "kind": "previous_interactions",
+      "title": "Previous interactions",
+      "claim_ids": ["c1", "c2", "c3", "c4"]
+    },
+    {
+      "id": "contradictions",
+      "kind": "contradictions",
+      "title": "Contradictions and missing evidence",
+      "claim_ids": [],
+      "advisory": "1 event title(s) carry conflicting dates; keep both sources visible rather than merging namesake records."
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Interaction 'Kickoff meeting' completed at 2026-11-20T10:00:00+08:00.",
+      "classification": "observation",
+      "citation_ids": ["k1"]
+    },
+    {
+      "id": "c2",
+      "text": "Interaction 'Kickoff meeting' completed at 2026-11-27T10:00:00+08:00.",
+      "classification": "observation",
+      "citation_ids": ["k2"]
+    },
+    {
+      "id": "c3",
+      "text": "Sources disagree about when 'Kickoff meeting' occurred; this source reports 2026-11-20T10:00:00+08:00.",
+      "classification": "observation",
+      "citation_ids": ["k1"]
+    },
+    {
+      "id": "c4",
+      "text": "Sources disagree about when 'Kickoff meeting' occurred; this source reports 2026-11-27T10:00:00+08:00.",
+      "classification": "observation",
+      "citation_ids": ["k2"]
+    }
+  ],
+  "citations": [
+    {
+      "id": "k1",
+      "record_id": "act-kickoff-early",
+      "revision": "f6a7b8c9d0e1",
+      "snapshot_identity": "5f3c1e4a9d6f82a7c3e5f7a9b1d4f6a8c0e2b4d6f8a0c2e4f6a8c0e2b4d6f8a1",
+      "relative_path": "Activities/act-kickoff-early.md",
+      "heading_path": [],
+      "line_span": [1, 4],
+      "source_date": "2026-11-20T10:00:00+08:00",
+      "stale": false
+    },
+    {
+      "id": "k2",
+      "record_id": "act-kickoff-late",
+      "revision": "a7b8c9d0e1f2",
+      "snapshot_identity": "5f3c1e4a9d6f82a7c3e5f7a9b1d4f6a8c0e2b4d6f8a0c2e4f6a8c0e2b4d6f8a1",
+      "relative_path": "Activities/act-kickoff-late.md",
+      "heading_path": [],
+      "line_span": [1, 4],
+      "source_date": "2026-11-27T10:00:00+08:00",
+      "stale": false
+    }
+  ],
+  "missing": [
+    "stakeholder roles are not supported by the current record contract",
+    "no active Lead or Opportunity linked to this subject",
+    "no open Task commitments linked to this subject"
+  ],
+  "ambiguous_subjects": [],
+  "degraded_reason": "model unavailable; extractive fallback applied"
+}
