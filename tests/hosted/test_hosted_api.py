@@ -323,3 +323,29 @@ def test_signed_commits_when_signing_enabled(tmp_path: Path):
                               "--format=%(trailers:key=Vex-Operation,valueonly=true)", commit],
                              capture_output=True, text=True)
     assert trailer.stdout.strip() == "op-signed"
+
+
+def test_poll_rejected_membership_revoked_returns_code(service):
+    """G03 regression: a revocation-cancelled pending operation must poll cleanly.
+
+    cancel_pending writes membership_revoked into operation state; the poll path
+    rebuilds a CommandError from it, which previously crashed on the code Literal
+    and dropped the connection.
+    """
+    service._record_operation("op-revoked-poll", VAULT_ID, "fp", "rejected", actor="github:1",
+                             error_code="membership_revoked",
+                             error_message="membership revoked before acceptance")
+    response = service.poll_operation("token-admin", VAULT_ID, "op-revoked-poll")
+    assert response.status == "rejected"
+    assert response.error is not None and response.error.code == "membership_revoked"
+
+
+def test_hosted_error_codes_cover_command_errors():
+    from typing import get_args
+
+    from vex.hosted.contract import ErrorCode
+    from vex.record_contract.commands import CommandError
+
+    command_codes = set(get_args(CommandError.model_fields["code"].annotation))
+    hosted_codes = set(get_args(ErrorCode))
+    assert command_codes <= hosted_codes

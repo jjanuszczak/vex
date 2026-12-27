@@ -104,3 +104,41 @@ G03 remains open pending the operator session: two-actor concurrent-edit walkthr
 deployed build, browser exercises, active review-time measurement, deployed-boundary privacy
 scan, and membership revocation. Those require a human operator and are recorded as open
 actions in the runbook.
+
+## Operator-session deployed proofs (2026-12-27, continued)
+
+Executed against the live deployed build with the operator's authenticated GitHub session and
+the installed CLI; recorded in `docs/g03-deployed-build.md`:
+
+- **Session expiry / non-enumerating denial**: no token, expired token, and a valid token on
+  an unknown vault all return the identical `403 access_denied`.
+- **Stale decision requires renewed review**: applying the stale `proposal-update-opportunity`
+  is rejected `stale_revision` with a reload hint; reloading the record and resubmitting the
+  same change against the current revision is accepted (signed commit `ae763e5`, pushed;
+  enforcement run logged accepted).
+- **Replay recovery**: identical resubmission under an accepted `operation_id` returns the
+  prior outcome without a second mutation; a changed payload under the same ID returns
+  `operation_conflict`.
+- **Pending crash recovery**: a pending operation staged as an interruption artifact survives
+  a full server restart and is reconstructed on poll; on revocation it is cancelled
+  `membership_revoked`.
+- **Membership lifecycle**: offboarding vault A cancels the pending operation, denies reads and
+  writes identically, keeps vault B isolated, and re-onboarding restores access.
+- **Privacy scan**: 72 deployed surfaces (API, vault trees, state DBs, request log) scanned —
+  zero unauthorized metadata or excerpts; search hits carry no text; canary isolated across
+  vaults.
+- **Local-clone sync**: the recovery clone fast-forwards to the new accepted commit and
+  validates (`valid: true`).
+
+The exercises found and fixed three defects at their owning layers: the `CommandError.code`
+Literal omitted codes the executors emit (F02/T01 — extended and pinned by a contract test);
+the web transport dropped the connection on unexpected internal failures (T02 — now a safe
+`500` with operator logging); and shared-membership discovery listed each vault once per
+service (T02 — deduped). Regression tests added for each; full suite 379 passed, ruff clean,
+build OK.
+
+G03 remains open pending the operator browser session (open each vault, keyboard-only review,
+small viewport, empty-vault state, pending/delayed projection display, stale-proposal review in
+the UI), active review-time measurement, and the optional second-identity walkthrough. The
+privacy scan, membership lifecycle, pending recovery, and stale→renewed-review items now have
+deployed-build evidence.

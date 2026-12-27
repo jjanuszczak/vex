@@ -10,6 +10,8 @@ service capabilities.
 from __future__ import annotations
 
 import json
+import os
+import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -46,6 +48,12 @@ class WebApp:
                          "message": "Record not found."}
         except WebError as exc:
             return exc.status, {"contract_version": 1, "code": exc.code, "message": exc.message}
+        except Exception:
+            # Unexpected internal failures stay safe: the traceback goes to the
+            # operator log, the client gets a minimal 500 without internals.
+            traceback.print_exc()
+            return 500, {"contract_version": 1, "code": "internal_error",
+                         "message": "Internal server error."}
 
     def _route(self, method: str, path: str, query: dict[str, list[str]],
                body: dict[str, Any] | None, token: str | None) -> tuple[int, Any]:
@@ -93,13 +101,16 @@ class WebApp:
 
     def _multi_members(self, token: str) -> Any:
         # Discovery across every configured vault for the resolved principal.
+        # Services may share one membership store, so the same grant can be
+        # collected once per service; dedupe by vault_id, preserving order.
         from vex.hosted.contract import MemberDiscoveryResponse
         first = self.services[next(iter(self.services))]
         principal = first.member_discovery(token).principal
-        vaults = []
+        vaults: dict[str, Any] = {}
         for service in self.services.values():
-            vaults.extend(service.membership.grants_for(principal.subject))
-        return MemberDiscoveryResponse(principal=principal, vaults=vaults)
+            for grant in service.membership.grants_for(principal.subject):
+                vaults.setdefault(grant.vault_id, grant)
+        return MemberDiscoveryResponse(principal=principal, vaults=list(vaults.values()))
 
     def _submit(self, token: str | None, body: dict[str, Any] | None) -> Any:
         if body is None:
@@ -155,7 +166,24 @@ def make_handler(app: WebApp) -> type[BaseHTTPRequestHandler]:
             header = self.headers.get("Authorization", "")
             return header[7:] if header.startswith("Bearer ") else None
 
+        def _diag(self) -> None:
+            """Optional request observation for deployed sessions; off unless
+            VEX_WEB_DIAG_LOG names a file. Logs method, path, and token presence
+            only — never bodies, tokens, or record text."""
+            log_path = os.environ.get("VEX_WEB_DIAG_LOG")
+            if not log_path:
+                return
+            token = self._token()
+            try:
+                with open(log_path, "a") as fh:
+                    fh.write("%s %s token=%s\n" % (
+                        self.command, self.path,
+                        "yes:%d" % len(token) if token else "no"))
+            except OSError:
+                pass
+
         def do_GET(self) -> None:  # noqa: N802
+            self._diag()
             parsed = urlparse(self.path)
             if parsed.path == "/":
                 self._send_static(STATIC_DIR / "index.html", "text/html")
@@ -184,6 +212,7 @@ def make_handler(app: WebApp) -> type[BaseHTTPRequestHandler]:
                                         "message": exc.message})
 
         def do_POST(self) -> None:  # noqa: N802
+            self._diag()
             parsed = urlparse(self.path)
             length = int(self.headers.get("Content-Length", 0))
             raw = self.rfile.read(length) if length else b""

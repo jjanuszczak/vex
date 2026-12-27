@@ -133,6 +133,11 @@ class CommandError(ContractModel):
         "stale_revision",
         "operation_conflict",
         "forbidden",
+        "unsupported_operation",
+        "invalid_vault",
+        "recovery_required",
+        "stale_snapshot",
+        "membership_revoked",
     ]
     message: str = Field(min_length=1)
     issues: list[ValidationIssue] | None = None

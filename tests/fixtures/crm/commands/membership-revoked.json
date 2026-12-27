@@ -1,0 +1,6 @@
+{
+  "command_version": 1,
+  "operation_id": "op-revoked-01",
+  "code": "membership_revoked",
+  "message": "Membership was revoked before acceptance."
+}

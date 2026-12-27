@@ -234,3 +234,51 @@ def test_client_html_accessibility_structure():
     assert 'aria-label="Views"' in html
     # Every view section is addressable and hidden by default except the workspace.
     assert html.count("<section") == 5
+
+def test_unexpected_internal_failure_returns_safe_500(app):
+    """G03 regression: an unexpected internal error must not drop the connection.
+
+    The poll path crashed on a code Literal mismatch and closed the socket without
+    a response; the transport now returns a minimal 500 and logs the traceback.
+    """
+    web, service = app
+    original = service.list_records
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("synthetic internal failure")
+
+    service.list_records = boom
+    try:
+        status, payload = web.handle("GET", "/api/records", {"vault_id": [VAULT_ID]},
+                                    None, "token-admin")
+    finally:
+        service.list_records = original
+    assert status == 500
+    assert payload["code"] == "internal_error"
+    dumped = json.dumps(payload)
+    assert "RuntimeError" not in dumped and "boom" not in dumped
+
+
+def test_member_discovery_deduplicates_shared_membership(app, tmp_path):
+    """G03 regression: services sharing one membership store must not list a
+    vault once per service in member discovery."""
+    web, service = app
+    root_b = tmp_path / "vault-b"
+    shutil.copytree(FIXTURES / "local_vault", root_b)
+    (root_b / "vex-vault.json").write_text(json.dumps({"format_version": 1, "vault_id": "second-vault"}))
+    for args in (["init", "-q", "-b", "accepted", str(root_b)],
+                 ["-C", str(root_b), "config", "user.email", "hosted@example.test"],
+                 ["-C", str(root_b), "config", "user.name", "Hosted Service"],
+                 ["-C", str(root_b), "add", "-A"],
+                 ["-C", str(root_b), "commit", "-qm", "bootstrap second vault"]):
+        subprocess.run(["git", *args], check=True, capture_output=True)
+    service.membership.grant("github:1", "second-vault", "viewer")
+    service_b = HostedVaultService(vault_root=root_b, membership=service.membership,
+                                   verifier=service.verifier,
+                                   state_path=tmp_path / "operations-b.sqlite3")
+    web.services["second-vault"] = service_b
+    status, response = web.handle("GET", "/api/members", {}, None, "token-admin")
+    assert status == 200
+    vault_ids = [grant.vault_id for grant in response.vaults]
+    assert len(vault_ids) == len(set(vault_ids))
+    assert VAULT_ID in vault_ids and "second-vault" in vault_ids
