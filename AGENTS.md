@@ -35,7 +35,7 @@ uv run --locked pytest tests/migration
 uv run --locked pytest tests/search
 ```
 
-Use the owning test directory for other packages, such as `tests/intake`, `tests/connectors`, `tests/triage`, `tests/cli`, or `tests/integration`. Find the actual path with `rg --files tests` before running a command copied from an older spec. Do not treat a stale command as a reason to skip the test; correct the spec and run the existing suite.
+Use the owning test directory for other packages, such as `tests/intake`, `tests/connectors`, `tests/triage`, `tests/cli`, `tests/context`, `tests/evaluation`, `tests/hosted`, `tests/web`, or `tests/integration`. Find the actual path with `rg --files tests` before running a command copied from an older spec. Do not treat a stale command as a reason to skip the test; correct the spec and run the existing suite.
 
 ## How to make a change
 
@@ -68,6 +68,10 @@ Use the owning test directory for other packages, such as `tests/intake`, `tests
 | CLI | Installed `vex` command and JSON transport | `src/vex/cli/`, `docs/cli.md`, L04 spec |
 | Intake and providers | Queue, evidence capture, checkpoints, Gmail and Calendar adapters | `src/vex/intake/`, `src/vex/connectors/`, `docs/intake.md`, I01-I03 specs |
 | Correlation and triage | Thread/meeting context, proposals, decision and review flow | `src/vex/correlation/`, `src/vex/triage/`, `.agents/skills/vex-triage/`, I04-I05 specs |
+| Context and briefs | Relationship, meeting, and daily context with cited evidence and bounded synthesis | `src/vex/context/`, K01 spec, `docs/k01-k03-handoff.md` |
+| Evaluation | Credential-free pilot evaluation suite, strata separation, and scorecard | `src/vex/evaluation/`, K03 spec, `docs/k03-g03-handoff.md` |
+| Hosted API | OAuth identity, role/action grants, accepted reads, versioned commands, proposal decisions | `src/vex/hosted/`, T01 spec, `docs/t01-hosted-api.md` |
+| Web dashboard | Browser client and HTTP transport over the hosted API | `src/vex/web/`, T02 spec, `docs/t02-web-dashboard.md` |
 | Migration | Reviewed crm-logic import plan and apply | `src/vex/migration/`, L05 spec |
 
 Use `rg --files src/vex tests` to locate current modules and tests. Use `rg -n "symbol_or_command" src tests planning docs` to trace behavior and its contract. The plan and tracker list packages that have no implementation yet.
@@ -99,4 +103,4 @@ Keep user instructions aligned with the installed command parser. Mark planned b
 
 ## New skills and workflows
 
-Use scripts and CLI commands for deterministic operations such as validation, indexing, syncing, and applying an approved change. Use a skill for workflows that need context and judgment. Add repo-local skills under `.agents/skills/<name>/SKILL.md`; document invocation, inputs, safe commands, citations, decisions that require the user's explicit choice, and supported apply behavior. Read [the skill map](docs/skill-map.md) before adding a workflow when present. Triage is owned by I05; research and lead review are planned under K02.
+Use scripts and CLI commands for deterministic operations such as validation, indexing, syncing, and applying an approved change. Use a skill for workflows that need context and judgment. Add repo-local skills under `.agents/skills/<name>/SKILL.md`; document invocation, inputs, safe commands, citations, decisions that require the user's explicit choice, and supported apply behavior. Read [the skill map](docs/skill-map.md) before adding a workflow when present. Triage is owned by I05; research and lead review are implemented under K02 with the `vex-research` skill.

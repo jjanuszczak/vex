@@ -4,7 +4,7 @@ Vex is an offline-first CRM for developers, agents and sales teams. It turns evi
 
 ## Project state
 
-The repository has working CRM and source contracts, a local Markdown vault engine, Git sync with conflict handling, cited local search, and the installed `vex` CLI. Local intake, Gmail and Google Calendar adapters, meeting correlation, and triage/review code are also present. The bounded Gmail and Calendar personal pilot passed G02 on 2026-12-26. Check the [implementation tracker](outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx) for package status and acceptance evidence. Code being present does not mean its acceptance gates passed.
+The repository has working CRM and source contracts, a local Markdown vault engine, Git sync with conflict handling, cited local search, and the installed `vex` CLI. Local intake, Gmail and Google Calendar adapters, meeting correlation, and triage/review code are also present. The bounded Gmail and Calendar personal pilot passed G02 on 2026-12-26. Relationship briefs and cited answers (K01), research and lead-review skills (K02), and the pilot evaluation suite (K03) are complete; the hosted API and vault access (T01) and the web dashboard review surface (T02) are complete. G03, the team pilot gate, is the next gate. Check the [implementation tracker](outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx) for package status and acceptance evidence. Code being present does not mean its acceptance gates passed.
 
 The [foundation review](planning/work-packages/foundation-review.md) records contract and repository findings. The [implementation plan](planning/implementation-plan.md) links package specs and release gates. Do not infer package completion from code being present; the tracker is the status source.
 
@@ -23,6 +23,11 @@ The [foundation review](planning/work-packages/foundation-review.md) records con
 - `vex.connectors.google_calendar` maps Calendar events and polls allowlisted calendars through a sync-token client or gwscli rolling snapshot. The bounded live snapshot pilot passed; see [Google Calendar adapter status](docs/connectors/google-calendar.md).
 - `vex.triage` stages typed evidence-backed proposals, applies or dismisses them with revision checks, and can auto-log a routine received-email Activity under an explicit local policy. See [CLI review and triage](docs/cli.md).
 - `vex.correlation` assembles accepted source artifacts into relationship and thread context for triage. It uses explicit lineage and reviewed links; it does not merge messages on subject similarity alone.
+- `vex.context` assembles relationship, meeting, and daily context with evidence citations and bounded operator-provisioned synthesis; cited answers answer questions from vault evidence. K01 complete.
+- `vex.evaluation` provides the credential-free pilot evaluation suite with fixed labeled cases, tuning/held-out strata separation, and a scorecard. K03 complete.
+- `vex.hosted` provides the hosted vault API: GitHub OAuth identity, role/action grants, accepted-branch reads, typed searches, versioned commands, proposal decisions, pending-operation and projection status. T01 complete.
+- `vex.web` serves a dependency-free browser client over the hosted API for browsing, reviewing, and editing the published vault. T02 complete.
+- Research and lead review: the `vex-research` skill gathers and verifies public sources with bounded claims and a lead review. K02 complete.
 - Synthetic examples live under `tests/fixtures/`. Contract, vault, sync, migration and search tests live under `tests/`.
 
 Install the project with `uv sync` to use the `vex` command. `docs/cli.md` documents local record work, cited search, review and explicit Git sync. `docs/git-sync.md` shows the sync, candidate validation, conflict inspection and resolution flow. The test remote hook described there is not a production authentication mechanism; T01 owns the hosted acceptance path.
@@ -85,6 +90,10 @@ uv run --locked pytest tests/vault
 uv run --locked pytest tests/sync
 uv run --locked pytest tests/migration
 uv run --locked pytest tests/search
+uv run --locked pytest tests/context
+uv run --locked pytest tests/evaluation
+uv run --locked pytest tests/hosted
+uv run --locked pytest tests/web
 ```
 
 Install the repository and initialize a separate private vault:
@@ -164,6 +173,10 @@ Google connector development uses the supported `gwscli`. See the [Gmail impleme
 | `src/vex/connectors/` | Provider adapters, including Gmail and Google Calendar |
 | `src/vex/correlation/` | Thread, event and relationship context assembly |
 | `src/vex/triage/` | Private and published proposal staging, review and decisions |
+| `src/vex/context/` | Relationship, meeting, and daily context with cited evidence |
+| `src/vex/evaluation/` | Credential-free pilot evaluation suite and scorecard |
+| `src/vex/hosted/` | Hosted vault API: identity, grants, accepted reads, commands |
+| `src/vex/web/` | Browser client and HTTP transport over the hosted API |
 | `tests/fixtures/crm/` | Synthetic CRM records and command examples |
 | `tests/fixtures/sources/` | Valid, invalid and replay source examples |
 | `tests/fixtures/local_vault/` | Synthetic Markdown vault records |

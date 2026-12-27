@@ -100,6 +100,15 @@ Unknown facts earn zero points. For example, a buyer with verified product fit a
 
 Custom scoring methods, previews, and bulk rescoring are planned. The product requirement covers how a user or authorized agent will create or revise a versioned method, preview changes, and explicitly activate and apply it. [Lead task breakdown](../planning/vex-create-lead-breakdown.md#product-requirement-for-scoring-methods)
 
+## Research and lead review
+
+The `vex-research` skill gathers public web sources for a lead or account and returns a
+bounded research result plus a lead review: verified identity, claims tied to source
+citations, confidence and open questions, and a recommended next action. It never applies
+changes by itself; it returns the review for a human decision. Public-source content is
+treated as untrusted evidence. See the [K02 spec](../planning/work-packages/k02-research-lead-review.md)
+and the [skill map](skill-map.md).
+
 ## Search and share your CRM
 
 Search finds approved records in the current vault:
@@ -130,6 +139,20 @@ never as negative facts. Briefs exclude private queue data, expired evidence, an
 proposals. With an operator-provisioned model (`VEX_MODEL_BASE_URL` and `VEX_MODEL_ID`),
 briefs add bounded synthesis; without one, they fall back to extractive evidence and say so.
 See [CLI](cli.md) and the [K01 spec](../planning/work-packages/k01-relationship-briefs-cited-answers.md).
+
+## Hosted collaboration and the web dashboard
+
+A vault can be shared with a team through the hosted API (T01) and reviewed in the browser
+(T02). Identity is GitHub OAuth; members are authorized per vault with explicit role and
+action grants, and a revoked member is denied consistently. Reads come from the accepted
+branch; writes are versioned commands with operation IDs, pending-operation status, and
+projection status. Proposals are staged and decided through the current service operation
+with expected-revision checks. The web dashboard serves the same operations over HTTP and
+provides workspace, home, relationship, record-edit, and proposal-review views with a client
+write-state machine that holds pending writes, reloads on stale revisions, discards state on
+access loss, and recovers unresolved operations. Run it with `python -m vex.web` after
+configuring the vault root, membership state, and operations state. See the
+[hosted API](t01-hosted-api.md) and [web dashboard](t02-web-dashboard.md) docs.
 
 ## Set up Gmail or Calendar intake
 
@@ -322,6 +345,8 @@ Vex has no settings screen, scheduled polling service, or one-command disconnect
 - Full email or event text in an approved Source Artifact, including editing or redaction before publication.
 - A guided account setup screen, central settings screen, or automatic polling schedule.
 - A complete user-facing disconnect and evidence-erasure workflow across all local copies.
-- Completion of the G02 live acceptance gate. Check the [pilot runbook](personal-intake-pilot.md) and [implementation tracker](../outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx) before relying on live coverage.
+- Completion of the G03 team pilot gate. G02 (the personal pilot) passed on 2026-12-26; G03
+  proves concurrent edits, cross-vault isolation, and recovery from accepted Git history on
+  the deployed boundaries. Check the [implementation tracker](../outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx) before relying on team coverage.
 
 For precise command behavior, see [the CLI reference](cli.md). For provider configuration and privacy details, see [local intake](intake.md), [provider coverage](connectors/provider-coverage.md), and [pilot data flows](connectors/pilot-data-flows.md).
