@@ -1,0 +1,82 @@
+# G03 Team pilot gate
+
+G03 is the team pilot gate. It consumes the K03 evaluation handoff and the accepted G02
+gate decision, and proves the team and web surfaces work together on the deployed
+boundaries. Its deliverable is remote integration and recovery tests: concurrent edits,
+cross-vault isolation, and recovery from accepted Git history, plus the live team pilot
+walkthrough. G03 depends on T02 and requires G02 and K03.
+
+## Scope
+
+- Prove concurrent edits: two actors editing the same record resolve to one accepted
+  revision and one stale decision that requires renewed review against the current record.
+- Prove cross-vault isolation: two authorized vaults stay separate; a revoked actor is
+  denied consistently; a canary in one vault never appears in another.
+- Prove recovery from accepted Git history: a fresh clone of the accepted branch validates
+  and opens, and a pending operation recovers after an interruption.
+- Exercise the hosted pilot acceptance with authenticated actors and the web dashboard on
+  the deployed build.
+- Require zero unauthorized metadata or excerpts across the deployed boundaries.
+
+## Ownership and boundaries
+
+- Hosted data access and accepted writes belong to T01; the browser client and transport
+  belong to T02. G03 exercises them together and adds the remote integration and recovery
+  proofs; it does not re-implement authorization or acceptance.
+- Keep provider, model, clock, filesystem, and network behavior behind injected boundaries
+  so credential-free tests need no live accounts. Use synthetic or sanitized fixtures.
+
+## Credential-free integration
+
+Run `tests/integration/test_team_pilot.py` with a Git-backed vault and a bare remote,
+scoped membership and operation state, fake token verification, and synthetic records.
+Prove the concurrent-edit, cross-vault-isolation, and recovery invariants without network
+or live accounts. Keep the proofs runnable in CI.
+
+## Live gate steps (operator session)
+
+1. Record the tested commit, dependency acceptance evidence, operator, audience, separate
+   state and vault paths, and the deployed-build configuration.
+2. Run the hosted pilot acceptance with authenticated actors: an authorized member applies
+   a change; a revoked member is denied; two vaults stay isolated.
+3. Exercise concurrent edits and a network interruption on the deployed build; confirm the
+   stale decision requires renewed review and the pending operation recovers.
+4. Clone the accepted branch into a separate checkout; validate and open it.
+5. Run the browser exercises on the deployed build: keyboard-only review, small viewport,
+   empty vault, pending and delayed projection, session expiry, and rejected or stale
+   proposals.
+6. Reconcile outcomes against the K03 scenarios; record the score, denominator breakdown,
+   review effort, quality counts, privacy and recovery results, and limits of the evidence.
+7. Require zero unauthorized metadata or excerpts across the deployed boundaries.
+
+## Acceptance and handoff
+
+G03 is accepted only when the credential-free integration proofs pass, the live team pilot
+walkthrough is completed with authenticated actors, and the recovery and isolation invariants
+hold on the deployed boundaries. Update the G03 tracker row with the evidence links, exact
+results, open dependencies, and gate decision. Keep incomplete runs pending and identify the
+failed or missing condition.
+
+See [K03 → G03 handoff](../../docs/k03-g03-handoff.md), [hosted API](../../docs/t01-hosted-api.md),
+and [web dashboard](../../docs/t02-web-dashboard.md).
+## Implementation evidence
+
+Credential-free integration slice complete 2026-12-27. Commands and results:
+
+- **Concurrent edits**: `tests/integration/test_team_pilot.py::test_concurrent_edit_stale_requires_review` —
+  actor A applies an edit; actor B still holding the pre-edit revision is rejected with
+  `stale_revision`, reloads the current record, and re-submits against the new revision.
+  One accepted revision, one stale decision requiring renewed review. Passes.
+- **Cross-vault isolation and revocation**: `test_cross_vault_isolation_and_revocation` —
+  a canary created in vault A never appears in vault B's listing; revoking a member from
+  vault A denies them consistently with `AuthorizationError`. Passes.
+- **Recovery from accepted Git history**: `test_recovery_from_accepted_history` — the
+  accepted branch is published to a bare remote; a fresh clone validates via
+  `validate_candidate` and opens via `open_vault` with the recovered record present. Passes.
+- Full suite 372 passed; ruff clean; build OK.
+
+The live gate remains open pending the operator session: deployed-build hosted pilot
+acceptance with authenticated actors, browser exercises on the deployed build, and the
+recovery/isolation walkthrough against the deployed boundaries. Those steps are recorded
+above and in `docs/k03-g03-handoff.md`; they require a human operator and the deployed
+build, so they are not inferable from the credential-free suite.
