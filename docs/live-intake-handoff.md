@@ -26,8 +26,10 @@ As of December 26, 2026 the pilot has progressed past that point:
   standup occurrences, which are routine internal meetings.
 - The vault was shared on 2026-12-26 as the separate **private** GitHub
   repository `jjanuszczak/vex-live-pilot-vault`; a fresh clone validated and
-  cited search verified. The operator's final G02 gate decision (accept or
-  extend with a scheduled cadence) is the last open item.
+  cited search verified. **G02 was accepted by the operator on 2026-12-26.**
+  The pilot's open follow-up: re-review the deferred term-sheet item
+  (candidate_1) after Drive integration (C03) supplies the document; both
+  connections remain authorized with checkpoints for that purpose.
 
 Use the same Mac, OS user, Keychain, and Vex state locations. Check
 `git status --short` in the code checkout and preserve that work. Check the

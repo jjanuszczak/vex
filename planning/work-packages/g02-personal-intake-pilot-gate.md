@@ -238,3 +238,17 @@ Aggregated pilot evidence (sanitized, for K03):
 Gate decision: awaiting the operator's accept/extend call. Accepting G02
 supplies the final pilot evidence for I01, I02, and I03 and the sanitized
 handoff K03 consumes.
+
+## Gate decision: G02 accepted (2026-12-26)
+
+The operator accepted G02. The bounded Vex-only pilot, its dispositions,
+ledger, privacy scan, retention results, private-repo sharing, and clone
+verification above are the acceptance evidence. I01, I02, and I03 carry this
+as their final live pilot evidence; their tracker rows are updated accordingly.
+
+Connection continuation at cutoff: both Google connections remain authorized
+with saved checkpoints so the deferred term-sheet item (evidence retained to
+2027-01-20) can be re-reviewed after Drive integration (C03) supplies the
+term-sheet document. Retention sweeps run on startup and during polling; the
+three description-less Calendar captures expired and were dismissed before
+expiry. The sanitized aggregate section above is the K03 handoff.
