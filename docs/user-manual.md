@@ -2,6 +2,90 @@
 
 This guide explains how to use Vex as it works today. It assumes you are new to CRMs and do not need to know how Vex is built. Provider access and the live personal-intake pilot are still subject to the limits described below; a command being available does not mean an account has been approved for use.
 
+## How Vex fits together
+
+Vex keeps your CRM in two places, and keeping them apart is the key to using it well.
+
+**The shared vault** is a folder of Markdown files — one CRM workspace holding records for
+contacts, organizations, leads, tasks, and activities. You edit these files with Vex commands or
+any Markdown editor such as Obsidian. Git shares *approved* vault changes between computers and
+people. The Markdown files are the source of truth.
+
+**Private local state** stays on your computer and is never shared through Git. It holds the
+review queue (email and calendar items awaiting your decision), captured evidence (encrypted
+original text), and the local search index. Private content becomes shared CRM only after you
+inspect and approve it. The diagram below and the [words you will see](#words-you-will-see)
+table give the short version of this flow.
+
+### Setting up a vault
+
+**Your own private vault.** Choose a folder outside the Vex source code and outside any shared
+or public repository, then initialize it:
+
+```sh
+uv run --locked vex init ~/Vex/personal --vault-id vault_personal
+```
+
+This creates the folder, a stable vault identity, a Git repository, and a local-files ignore
+rule. Keep the vault private until you choose to share it. See
+[Install and create a CRM vault](#install-and-create-a-crm-vault) for the details.
+
+**Joining a shared vault.** A shared vault is a Git repository. Clone it to your computer and
+point Vex at the clone:
+
+```sh
+git clone https://github.com/your-org/your-vault.git ~/Vex/team
+uv run --locked vex --vault ~/Vex/team validate
+```
+
+For team access through the hosted service, an administrator grants your GitHub identity a role
+for that vault. Until a grant exists, the hosted service denies you. Team hosted coverage is
+gated by the G03 team pilot (in progress); check the implementation tracker before relying on it.
+
+### Making and sharing changes
+
+Edit records with Vex commands or your Markdown editor, then validate before sharing:
+
+```sh
+uv run --locked vex --vault ~/Vex/team validate
+```
+
+Commit your changes, then synchronize with teammates using `vex sync`. Sync requires a clean
+checkout, checks incoming records, and never discards uncommitted work. If two people change the
+same record differently, Vex keeps the base, your version, and the incoming version for an
+explicit review instead of guessing. See [Git sync](git-sync.md).
+
+In a team using the hosted service, changes go through versioned commands with operation IDs.
+The service validates the whole record tree, signs the accepted commit, and pushes it; an
+enforcement check verifies each accepted push. If your change is based on a stale revision, the
+service rejects it, you reload the current record, and you review again — no silent overwrite.
+
+### How the private queue is created and maintained
+
+Email and calendar content does not enter the vault automatically. A poll captures eligible items
+into a durable, encrypted local queue and advances its checkpoint only after the capture is
+stored. Each item is a private candidate — not a Markdown record and not shared through Git.
+
+You review candidates with `intake review`, open captured text with `evidence open`, and decide:
+approve (a metadata Source Artifact and any CRM effects become vault records), defer (keep for
+later), or dismiss (remove and purge the private evidence). Captured evidence is retained only
+until its original expiry. Triage never approves for you. See
+[Triage the private queue](#triage-the-private-queue) and [local intake](intake.md).
+
+### How everyone syncs
+
+- **Markdown is shared; everything else is local.** Git carries approved vault records between
+  machines. Each computer builds its own search index and keeps its own queue and evidence.
+- **Approval is the gate.** Private candidates and proposals have no effect on the shared vault
+  until you approve them.
+- **The hosted service is the acceptance boundary for teams.** Identity (GitHub OAuth) and
+  per-vault role and action grants decide who can read and write; a revoked member is denied
+  consistently. Reads come from the accepted branch; writes are versioned commands with pending
+  and accepted states. See the [hosted API](t01-hosted-api.md) and
+  [web dashboard](t02-web-dashboard.md).
+- **Sync protects your work.** It never stashes, cleans, or hard-resets; conflicts preserve every
+  version for review.
+
 ## Vex in a few words
 
 Vex keeps CRM information as Markdown files in a **vault**. You can use Vex commands, Obsidian, or another Markdown editor to read and edit those files. Git can share approved vault changes between computers. Email and calendar content first goes into a private local review queue. It becomes part of the shared CRM only after you inspect and approve a proposal.
