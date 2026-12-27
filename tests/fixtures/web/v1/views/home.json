@@ -1,0 +1,13 @@
+{
+  "contract_version": 1,
+  "vault_id": "fixture-vault",
+  "records": [
+    {
+      "record_id": "contact-jane-doe",
+      "record_type": "contact",
+      "title": "Jane Doe",
+      "revision": "sha256:abc"
+    }
+  ],
+  "pending_proposals": []
+}

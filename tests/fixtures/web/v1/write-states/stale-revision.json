@@ -1,0 +1,11 @@
+{
+  "outcome": "rejected",
+  "operation_id": "op-1",
+  "vault_id": "fixture-vault",
+  "error": {
+    "code": "stale_revision",
+    "message": "suggested target is stale",
+    "current_revision": "sha256:current"
+  },
+  "reload_hint": "reload the record and resubmit"
+}

@@ -1,0 +1,21 @@
+{
+  "contract_version": 1,
+  "vault_id": "fixture-vault",
+  "proposal_id": "proposal-update-opportunity",
+  "status": "pending",
+  "revision": "sha256:def",
+  "diff": [
+    {
+      "operation": "update_record",
+      "record_id": "opp-advisory-mandate"
+    }
+  ],
+  "rationale": "Update opportunity status.",
+  "evidence_ids": [
+    "src-gmail-proposal"
+  ],
+  "allowed_effects": [
+    "apply",
+    "dismiss"
+  ]
+}

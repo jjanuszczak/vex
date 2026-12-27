@@ -1,0 +1,12 @@
+{
+  "outcome": "accepted",
+  "operation_id": "op-1",
+  "vault_id": "fixture-vault",
+  "accepted_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "affected_records": [
+    {
+      "record_id": "note-x",
+      "revision": "sha256:eee"
+    }
+  ]
+}

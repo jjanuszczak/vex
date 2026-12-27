@@ -1,0 +1,9 @@
+{
+  "contract_version": 1,
+  "vault_id": "fixture-vault",
+  "record_id": "contact-jane-doe",
+  "revision": "sha256:abc",
+  "editable_fields": [
+    "title"
+  ]
+}

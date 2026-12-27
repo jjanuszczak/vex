@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vex workspace</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header role="banner">
+    <h1>Vex</h1>
+    <nav aria-label="Workspace">
+      <label for="vault-select">Vault</label>
+      <select id="vault-select" aria-describedby="vault-status"></select>
+      <span id="vault-status" role="status" aria-live="polite"></span>
+      <label for="token-input">Session token</label>
+      <input id="token-input" type="password" autocomplete="off" aria-label="Session token">
+      <button id="connect" type="button">Connect</button>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section id="view-workspace" aria-labelledby="workspace-heading">
+      <h2 id="workspace-heading">Workspace and freshness</h2>
+      <p id="freshness" role="status" aria-live="polite"></p>
+      <p id="pending-operations" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="view-home" aria-labelledby="home-heading" hidden>
+      <h2 id="home-heading">Home</h2>
+      <div id="home-content"></div>
+    </section>
+
+    <section id="view-relationship" aria-labelledby="relationship-heading" hidden>
+      <h2 id="relationship-heading">Relationship detail</h2>
+      <div id="relationship-content"></div>
+    </section>
+
+    <section id="view-edit" aria-labelledby="edit-heading" hidden>
+      <h2 id="edit-heading">Record edit</h2>
+      <form id="edit-form" novalidate>
+        <label for="edit-field">Field</label>
+        <input id="edit-field" name="field" aria-describedby="edit-error">
+        <p id="edit-error" class="field-error" role="alert"></p>
+        <p id="edit-status" role="status" aria-live="polite"></p>
+        <button id="edit-submit" type="submit">Submit edit</button>
+      </form>
+    </section>
+
+    <section id="view-proposal" aria-labelledby="proposal-heading" hidden>
+      <h2 id="proposal-heading">Proposal review</h2>
+      <div id="proposal-content"></div>
+      <p id="proposal-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <nav id="view-nav" aria-label="Views">
+      <button type="button" data-view="view-workspace">Workspace</button>
+      <button type="button" data-view="view-home">Home</button>
+      <button type="button" data-view="view-edit">Edit</button>
+      <button type="button" data-view="view-proposal">Proposals</button>
+    </nav>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

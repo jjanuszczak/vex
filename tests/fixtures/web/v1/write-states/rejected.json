@@ -1,0 +1,10 @@
+{
+  "outcome": "rejected",
+  "operation_id": "op-1",
+  "vault_id": "fixture-vault",
+  "error": {
+    "code": "invalid_record",
+    "message": "candidate failed whole-tree validation"
+  },
+  "reload_hint": "reload the vault; the accepted ref is unchanged"
+}

@@ -1,0 +1,8 @@
+{
+  "role": "reviewer",
+  "actions": [
+    "read_search",
+    "propose",
+    "apply_edit"
+  ]
+}

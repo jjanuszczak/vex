@@ -32,6 +32,7 @@ from vex.hosted.contract import (
     OperationPollResponse,
     Principal,
     ProjectionStatusResponse,
+    ProposalDecisionRequest,
     ProposalDetailResponse,
     ProposalPreviewResponse,
     ProposalSummary,
@@ -44,13 +45,17 @@ from vex.hosted.contract import (
 )
 from vex.record_contract.commands import (
     AffectedRecord,
+    ApplyProposalCommand,
     CommandError,
     CommandSuccess,
+    CreateRecordCommand,
     ProposeChangesCommand,
     ReadRecordCommand,
+    UpdateRecordCommand,
 )
 from vex.sync.engine import validate_candidate
-from vex.vault import load_snapshot, open_vault
+from vex.triage import ProposalService
+from vex.vault import VaultFailure, load_snapshot, open_vault
 from vex.vault.engine import execute
 
 ACCEPTED_BRANCH = "accepted"
@@ -302,7 +307,11 @@ class HostedVaultService:
             result = execute(self.vault, request, actor_id=principal.subject)
             return self._finish_read(operation_id, vault_id, result)
 
-        result = execute(self.vault, request, actor_id=principal.subject)
+        try:
+            result = self._write(request, operation_id, principal.subject)
+        except VaultFailure as exc:
+            return self._rejected(operation_id, vault_id, exc.code, str(exc),
+                                  reload_hint="reload the vault and resubmit")
         if isinstance(result, CommandError):
             return self._rejected(operation_id, vault_id, result.code, result.message,
                                   reload_hint="reload the record and resubmit")
@@ -342,6 +351,42 @@ class HostedVaultService:
         return CommandSubmissionResponse(operation_id=operation_id, vault_id=vault_id,
                                          outcome="accepted", accepted_commit=candidate,
                                          affected_records=affected)
+
+    def _proposal_state_path(self) -> Path:
+        return self._db_path.parent / "proposals.sqlite3"
+
+    def _write(self, request: Any, operation_id: str, actor: str) -> CommandSuccess | CommandError:
+        """Route the mutation: record commands via the vault executor, proposal
+        operations via the I05 proposal service. Returns a success or safe error."""
+        if isinstance(request, (CreateRecordCommand, UpdateRecordCommand)):
+            return execute(self.vault, request, actor_id=actor)
+        proposals = ProposalService(self.vault, state_path=self._proposal_state_path())
+        if isinstance(request, ProposeChangesCommand):
+            receipt = proposals.propose(request.payload.model_dump(mode="json"),
+                                        operation_id=operation_id, actor_id=actor)
+            return CommandSuccess(operation_id=operation_id, outcome="succeeded",
+                                  affected_records=[{"record_id": receipt["proposal_id"],
+                                                    "revision": receipt["revision"]}])
+        if isinstance(request, ApplyProposalCommand):
+            applied = proposals.apply(request.payload.proposal_id,
+                                      request.payload.expected_revision,
+                                      operation_id=operation_id, actor_id=actor)
+            return CommandSuccess(operation_id=operation_id, outcome="succeeded",
+                                  affected_records=applied.get("affected_records", []))
+        if isinstance(request, ProposalDecisionRequest):
+            if request.decision == "apply":
+                applied = proposals.apply(request.proposal_id, request.expected_revision,
+                                          operation_id=operation_id, actor_id=actor)
+                affected = applied.get("affected_records", [])
+            else:
+                proposals.dismiss(request.proposal_id, request.expected_revision,
+                                  operation_id=operation_id, actor_id=actor,
+                                  reason=request.reason or "no_action")
+                affected = [{"record_id": request.proposal_id, "revision": request.expected_revision}]
+            return CommandSuccess(operation_id=operation_id, outcome="succeeded",
+                                  affected_records=affected)
+        return CommandError(operation_id=operation_id, code="forbidden",
+                            message="unsupported operation")
 
     def _finish_read(self, operation_id: str, vault_id: str,
                      result: CommandSuccess | CommandError) -> CommandSubmissionResponse:

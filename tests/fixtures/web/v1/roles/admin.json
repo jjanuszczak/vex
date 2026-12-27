@@ -1,0 +1,10 @@
+{
+  "role": "admin",
+  "actions": [
+    "read_search",
+    "propose",
+    "apply_edit",
+    "membership_admin",
+    "capture"
+  ]
+}

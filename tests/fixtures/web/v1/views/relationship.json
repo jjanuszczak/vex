@@ -1,0 +1,13 @@
+{
+  "contract_version": 1,
+  "vault_id": "fixture-vault",
+  "subject_id": "contact-jane-doe",
+  "linked_records": [
+    {
+      "record_id": "lead-jane-example-capital",
+      "record_type": "lead"
+    }
+  ],
+  "timeline": [],
+  "tasks": []
+}

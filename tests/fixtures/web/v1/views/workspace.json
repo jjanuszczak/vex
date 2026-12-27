@@ -1,0 +1,11 @@
+{
+  "contract_version": 1,
+  "vault_id": "fixture-vault",
+  "accepted_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "indexed_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "age_seconds": 0.5,
+  "degraded": false,
+  "serving_last_good": false,
+  "reason": null,
+  "pending_operations": 0
+}

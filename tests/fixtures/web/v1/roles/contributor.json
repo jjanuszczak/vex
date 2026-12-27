@@ -1,0 +1,9 @@
+{
+  "role": "contributor",
+  "actions": [
+    "read_search",
+    "propose",
+    "apply_edit",
+    "capture"
+  ]
+}
