@@ -1,0 +1,11 @@
+{
+  "contract_version": 1,
+  "vault_id": "fixture-vault",
+  "proposal_id": "proposal-update-opportunity",
+  "status": "pending",
+  "revision": "sha256:def",
+  "suggested_commands": [],
+  "evidence_ids": [
+    "src-gmail-proposal"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "contract_version": 1,
+  "operation_id": "op-t01-create-001",
+  "vault_id": "fixture-vault",
+  "status": "pending",
+  "accepted_commit": null,
+  "affected_records": [],
+  "error": null,
+  "reload_hint": null
+}

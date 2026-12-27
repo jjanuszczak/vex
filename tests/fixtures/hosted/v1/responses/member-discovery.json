@@ -1,0 +1,18 @@
+{
+  "contract_version": 1,
+  "principal": {
+    "subject": "github:12345",
+    "display_name": "octo-user",
+    "roles": {}
+  },
+  "vaults": [
+    {
+      "vault_id": "fixture-vault",
+      "actions": [
+        "read_search",
+        "propose"
+      ],
+      "role": "contributor"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "request": "projection-status",
+  "response": {
+    "contract_version": 1,
+    "vault_id": "fixture-vault",
+    "accepted_commit": "dddddddddddddddddddddddddddddddddddddddd",
+    "indexed_commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "age_seconds": 12.0,
+    "degraded": true,
+    "serving_last_good": true,
+    "reason": "index lagging accepted ref"
+  }
+}

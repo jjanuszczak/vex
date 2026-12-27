@@ -1,0 +1,19 @@
+{
+  "command_version": 1,
+  "vault_id": "fixture-vault",
+  "operation_id": "op-t01-create-001",
+  "operation": "create_record",
+  "payload": {
+    "record": {
+      "schema_version": 1,
+      "id": "note-hosted-probe",
+      "type": "note",
+      "title": "Hosted probe",
+      "owner_id": "user_fixture",
+      "evidence_ids": [
+        "src-gmail-proposal"
+      ]
+    },
+    "body": "Hosted probe body."
+  }
+}

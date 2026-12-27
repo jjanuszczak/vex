@@ -41,7 +41,37 @@ Run 2026-12-27 against the live GitHub account; recorded in `docs/t01-deployment
 
 ## Implementation evidence
 
-In progress. The spike selected the providers; hosted implementation (versioned HTTP
-fixtures, principal resolution, protected-ref acceptance, projection, membership
-lifecycle, runbook) follows in dependency order. Credential-free CI tests and the
-separate hosted pilot acceptance are recorded as evidence lands.
+Complete 2026-12-27. Commands and results:
+
+- **Contract and fixtures**: `src/vex/hosted/contract.py` publishes versioned,
+  transport-neutral HTTP shapes preserving the F02 command envelope, expected revisions,
+  stable operation IDs, and safe errors. `tests/fixtures/hosted/v1/` publishes requests,
+  responses, and scenarios (stale revision, validation, access denial, retry, pending,
+  recovery, projection lag) early so T02 builds against fakes.
+- **Access contract**: `src/vex/hosted/auth.py` resolves the principal from verified
+  runtime identity (GitHub OAuth with injected transport), scopes membership and grants
+  before opening any store, publishes the role→action matrix, and returns a consistent
+  non-enumerating denial for inaccessible vaults and resources.
+- **Write acceptance**: `src/vex/hosted/service.py` admits an operation ID with its
+  canonical payload fingerprint scoped to the vault, checks actor permissions before
+  returning any prior outcome, conflicts a changed payload under the same ID, prepares
+  the candidate, rechecks identity and authorization at acceptance, validates the whole
+  candidate from Git objects, and advances the accepted ref atomically against the
+  observed tip with L02 reconciliation or an actionable conflict. Pending outcomes are
+  reconstructed after crashes around the ref update.
+- **Projection and membership**: projection status reports accepted/indexed commit, age,
+  and degraded mode with last-good serving; `src/vex/hosted/membership.py` implements the
+  onboarding/offboarding runbook (least access, credential removal, pending cancellation,
+  session/cache invalidation, verified denial, prior-clone explanation).
+- **Credential-free CI**: `uv run --locked pytest tests/hosted` — 17 passed; full suite
+  358 passed; ruff clean; build OK.
+- **Live hosted acceptance**: against `vex-t01-spike` (private, Free, enforcement active)
+  a signed service push with a `Vex-Operation` trailer was accepted and the ref advanced;
+  an unsigned push was reverted ("not signed by the service key", "lacks the
+  Vex-Operation trailer"). Direct bypass refused.
+- **Handoff**: `docs/t01-hosted-api.md` records deployment configuration, the access
+  matrix, approved recovery commands, and the G03 open actions.
+
+Unresolved and owned: projection generation reporting and hybrid embeddings are owned by
+L03/provisioning; the deployed-boundary concurrent-edit and recovery exercises and the
+hosted pilot acceptance with authenticated actors are owned by G03.

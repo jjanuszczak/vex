@@ -1,0 +1,14 @@
+{
+  "contract_version": 1,
+  "vault_id": "fixture-vault",
+  "record_id": "contact-jane-doe",
+  "revision": "sha256:abc",
+  "record": {
+    "schema_version": 1,
+    "id": "contact-jane-doe",
+    "type": "contact",
+    "title": "Jane Doe",
+    "owner_id": "user_fixture"
+  },
+  "body": "Synthetic fixture."
+}

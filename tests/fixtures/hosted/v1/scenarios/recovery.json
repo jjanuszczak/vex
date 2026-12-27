@@ -1,0 +1,19 @@
+{
+  "request": "command-submit-create",
+  "note": "Crash around the ref update: the operation store reconstructs the pending outcome; identical retry after accept emits one accepted mutation.",
+  "response": {
+    "contract_version": 1,
+    "operation_id": "op-t01-recover-001",
+    "vault_id": "fixture-vault",
+    "outcome": "accepted",
+    "accepted_commit": "cccccccccccccccccccccccccccccccccccccccc",
+    "affected_records": [
+      {
+        "record_id": "note-hosted-probe",
+        "revision": "sha256:fff"
+      }
+    ],
+    "error": null,
+    "reload_hint": null
+  }
+}

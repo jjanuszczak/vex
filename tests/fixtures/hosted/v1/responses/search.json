@@ -1,0 +1,13 @@
+{
+  "contract_version": 1,
+  "vault_id": "fixture-vault",
+  "mode": "keyword",
+  "hits": [
+    {
+      "record_id": "src-gmail-proposal",
+      "score": 0.9,
+      "excerpt_path": null
+    }
+  ],
+  "degraded_reason": null
+}

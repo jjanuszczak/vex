@@ -1,0 +1,11 @@
+{
+  "contract_version": 1,
+  "vault_id": "fixture-vault",
+  "proposals": [
+    {
+      "proposal_id": "proposal-update-opportunity",
+      "status": "pending",
+      "rationale": "Update opportunity status."
+    }
+  ]
+}

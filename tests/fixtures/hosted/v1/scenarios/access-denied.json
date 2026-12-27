@@ -1,0 +1,8 @@
+{
+  "request": "record-read",
+  "response": {
+    "contract_version": 1,
+    "code": "access_denied",
+    "message": "Access denied."
+  }
+}

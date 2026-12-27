@@ -1,0 +1,12 @@
+{
+  "contract_version": 1,
+  "vault_id": "fixture-vault",
+  "proposal_id": "proposal-update-opportunity",
+  "diff": [
+    {
+      "operation": "update_record",
+      "record_id": "opp-advisory-mandate"
+    }
+  ],
+  "unaffected_preserved": true
+}

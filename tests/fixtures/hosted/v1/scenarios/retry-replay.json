@@ -1,0 +1,19 @@
+{
+  "request": "command-submit-create",
+  "note": "Identical operation ID and payload replay returns the prior accepted outcome; a changed payload under the same ID conflicts.",
+  "response": {
+    "contract_version": 1,
+    "operation_id": "op-t01-create-001",
+    "vault_id": "fixture-vault",
+    "outcome": "accepted",
+    "accepted_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "affected_records": [
+      {
+        "record_id": "note-hosted-probe",
+        "revision": "sha256:eee"
+      }
+    ],
+    "error": null,
+    "reload_hint": null
+  }
+}
