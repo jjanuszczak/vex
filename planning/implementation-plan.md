@@ -13,9 +13,18 @@ The first deliverable is a usable local vault and CLI. Prove collaboration with 
 5. **Integrate team and web access.** Develop the remote API and web app against the published command and query fixtures while the local pilot runs. Release after the local workflow is proven. Verify round-trips from the web back to a local Git checkout and isolation between vaults.
 6. **Complete the connector set.** Build Granola, Meet, Drive, WhatsApp and Telegram adapters in parallel as access and contracts permit. Each adapter has its own tests and release decision. Slack and Google Chat can follow without changing the shared chat or thread workflow.
 
-## Next local MVP slice
+## After G02
 
-The [reviewed referral workflow](../docs/skill-map.md#build-the-referral-workflow) uses the Organization, Contact, and Lead skills under I05. The credential-free Gmail and Calendar case verifies proposal apply and reuse with fixture effects. G02 owns live combined approval and retrieval. Broader K02 lead research and [configurable scoring methods](vex-create-lead-breakdown.md#product-requirement-for-scoring-methods) remain follow-on work.
+G02 accepted the bounded Gmail and Calendar pilot. The next local milestone pairs relationship intelligence with daily CRM work. Start K01, K02, K03, T01 and the fixture-based T02 work against their start dependencies. Start O01 with the Task queue and manual Activity workflow. O02 adds scheduled polling and intake health so K03 can measure timely coverage when a qualified schedule is running.
+
+| Timing | Delivery |
+| --- | --- |
+| First local iteration | K01 context and citation fixtures, K02 research and lead review fixtures, K03 baseline scorecard, O01 Task and Activity workflows, and O02 read-only intake health. |
+| Before the team pilot | Complete K01–K03 acceptance, T01 hosted acceptance and T02 review. Exercise O01 conversion and Opportunity review locally and use an available supported operational workflow in the browser-to-clone walkthrough. Exercise authorized scheduling under O02. |
+| In parallel where authorized | Qualify C03 Drive access for the deferred G02 item if it remains actionable within its evidence retention window. |
+| After G03 | Accept X06 data reconciliation and X07 reporting once prerequisites are met. Proceed with X08 data exchange and retention and X09 workflow administration when there is an operator use case and the dependent authorization and storage paths are ready. Preserve G04 and X03–X05 sequencing. |
+
+Keep the [reviewed referral workflow](../docs/skill-map.md#build-the-referral-workflow) as the existing intake entry point. K02 extends it with research, refresh and lead review. O01 owns conversion and progression. Scoring-method administration retains its [existing product requirement](vex-create-lead-breakdown.md#product-requirement-for-scoring-methods).
 
 ### Default Google intake milestone
 
@@ -57,11 +66,13 @@ The [reviewed referral workflow](../docs/skill-map.md#build-the-referral-workflo
 | I04 | Intake | Threads and meeting correlation | F03 | I01 | Shared conversation and meeting links | One thread brief updates without duplicate tasks, and separate chat threads stay separate. |
 | I05 | Intake | Triage and proposal review | F02 | L01, L04, I01, I04 | Triage skill, proposal lifecycle and CLI review commands | Auto-log a policy-approved activity and apply an approved proposal once. |
 | G02 | Intake | Personal intake pilot gate | I05 | G01, I02, I03 | Intake integration tests and pilot measurement | Prove private offline source review, explicit publication, and report the share of updates accepted without manual entry. |
-| K01 | Intelligence | Relationship briefs and cited answers | F02 | L03, I04 | Briefs, context assembly and RAG | Cite record evidence and identify partial context and insufficient evidence. |
-| K02 | Intelligence | Research and lead-review skills | F02 | I05, K01 | Predefined research and lead-review skills | Produce cited research and a typed proposal under the same review rules. |
-| K03 | Intelligence | Pilot evaluation suite | F02 | G02, K01, K02 | Sanitized evaluation set and pilot scorecard | Report review time, manual-entry rate, false links, missed follow-ups and citation support. |
-| T01 | Team and web | Hosted API and vault access | F02 | L01, L02, L03, I05 | Remote API, authorization and hosted projection entry point | Enforce vault membership and accept remote edits through the validated Git path. |
-| T02 | Team and web | Web dashboard and review | F02 | T01 | Web UI and client fixtures | Browse relationships, review proposals and pull a web edit into a local checkout. |
+| K01 | Intelligence | [Relationship briefs and cited answers](work-packages/k01-relationship-briefs-cited-answers.md) | F02 | L03, I04 | Briefs, context assembly and cited answers | Build four cited views with partial-context and offline evidence fallbacks. |
+| K02 | Intelligence | [Research and lead-review skills](work-packages/k02-research-lead-review.md) | F02 | I05, K01 | Bounded research, record refresh and lead review | Produce cited research and a revision-checked typed proposal. |
+| K03 | Intelligence | [Pilot evaluation suite](work-packages/k03-pilot-evaluation.md) | F02 | G02, K01, K02 | Labeled evaluation set and pilot scorecard | Report review effort, accepted effects, missed actions and citation support with denominators. |
+| O01 | Operations | [Daily CRM Operations](work-packages/o01-daily-crm-operations.md) | G02 | L04, I05 | Task and Activity workflows, Lead conversion, Opportunity lifecycle and handoff | Log an interaction, reuse a Task and apply a reviewed commercial change once. |
+| O02 | Operations | [Intake health and scheduling](work-packages/o02-intake-health-scheduling.md) | G02 | I01, I02, I03 | Bounded local polling, health and operator recovery | Demonstrate restart, access refusal and measurable lag under an approved schedule. |
+| T01 | Team and web | [Hosted API and vault access](work-packages/t01-hosted-api-vault-access.md) | F02 | L01, L02, L03, I05 | Authenticated API, protected Git acceptance, projection and team access | Prove authorized hosted writes, revocation, vault isolation and recovery. |
+| T02 | Team and web | [Web dashboard and review](work-packages/t02-web-dashboard-review.md) | F02 | T01 | Browser views, review, editing and client fixtures | Review in the web app and pull an accepted edit into an offline-capable clone. |
 | G03 | Team and web | Team pilot gate | T02 | G02, K03 | Remote integration and recovery tests | Prove concurrent edits, cross-vault isolation and recovery from accepted Git history. |
 | C01 | First connectors | Granola notes | F03 | F01, I01, F04 | Granola adapter and tests | Import authorized notes with meeting provenance and replay safely. |
 | C02 | First connectors | Google Meet notes | F03 | F01, I01, I04, F04 | Meet adapter and tests | Link notes and transcripts to an event and identify the backing Drive file. |
@@ -74,6 +85,10 @@ The [reviewed referral workflow](../docs/skill-map.md#build-the-referral-workflo
 | X03 | Follow-on | Engagement handoff | F02 | G04, L01 | Opportunity-to-Engagement skill and workflow | Apply a won handoff through an auditable, atomic change. |
 | X04 | Follow-on | Advanced product matching | F02 | G04, K01 | Product matching skill and ranking evaluation | Suggest available Products with buyer fit and supporting evidence. |
 | X05 | Follow-on | Finance workflows | F02 | G04, L05, X03 | Delivery finance commands and skills | Exercise the imported finance records through a representative engagement. |
+| X06 | Follow-on | [Data quality and reconciliation](work-packages/x06-data-quality-reconciliation.md) | L05 | G03, L01, L05 | Read-only hygiene audit, migration reconciliation and reviewed identity cleanup | Reconcile blocked imports and prove recovery for any enabled managed merge. |
+| X07 | Follow-on | [Reporting, forecasting and saved views](work-packages/x07-reporting-forecasting-saved-views.md) | O01 | G03, L03, O01 | Shared report math, saved filters, segments and forecasts | Reconcile mixed-currency and missing-history fixtures across CLI and web. |
+| X08 | Follow-on | [Governed data exchange and retention](work-packages/x08-governed-data-exchange.md) | F02 | G03, L01, L05, T01 | Reviewed import/export, bulk changes, consent and retention review | Prove revision-pinned exchange, scoped exports and auditable retention decisions. |
+| X09 | Follow-on | [Workflow administration](work-packages/x09-workflow-administration.md) | O02 | G03, O01, O02, T01 | Versioned assignment and alert policies, previews and rollback | Activate one reviewed rule and verify permissions, retries and rollback. |
 
 Assign owners by work package and include its ID in the worktree, PR and acceptance evidence. Developers and agents work against shared fixtures and keep implementation within the assigned scope. Each contract has one owner. Propose shared schema or command changes separately so consumer branches can update together. Mark a package complete after its acceptance evidence and prerequisites are checked.
 

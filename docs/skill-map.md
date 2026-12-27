@@ -1,6 +1,6 @@
 # Vex skills and the MVP handoff
 
-The current goal is to turn a bounded Gmail or Calendar intake item into approved, cited CRM records. Start with a referral that identifies a person, an organization when supported, and a concrete business reason to follow up.
+G02 verified the bounded Gmail and Calendar intake workflow. Start with a referral that identifies a person, an organization when supported, and a concrete business reason to follow up.
 
 ## Where to start
 
@@ -21,15 +21,29 @@ The private queue and review commands accept typed CRM effects today. Run `vex i
 | [`vex-create-organization`](../.agents/skills/vex-create-organization/SKILL.md) | Available | Match and enrich an Organization from a direct request, notes, or selected intake. Save routine Organization changes directly or return an effect for combined review. Follow the [Organization task breakdown](../planning/vex-create-organization-breakdown.md). |
 | [`vex-create-lead`](../.agents/skills/vex-create-lead/SKILL.md) | Available | Reuse or create a sales pursuit, cite qualification and attribution, score it, and assign the next Task. Save direct requests or return effects for triage. Follow the [Lead task breakdown](../planning/vex-create-lead-breakdown.md). |
 
-The live Gmail pilot captured one referral and staged a private Contact proposal. The operator then approved the Contact for a direct write in the isolated vault, where Vex validated it. The private candidate's combined source-and-Contact decision remains unexercised in that run. See the [sanitized pilot milestone](personal-intake-pilot.md#one-message-contact-pilot-2026-12-19).
+The accepted G02 pilot applied a live referral's Organization, Contact, Lead and Task together. It validated the written records and retrieved them by citation from a second authorized clone. [G02 decision](../planning/work-packages/g02-personal-intake-pilot-gate.md#gate-decision-g02-accepted-2026-12-26)
 
 ## Build the referral workflow
 
 1. Use `vex-create-organization` to resolve a company before adding an affiliation. Use verified domain and name evidence and ask about conflicting matches. A Contact can exist without an Organization. An Account records a managed relationship with an organization and needs its own business reason.
 2. Use `vex-create-lead` to track a specific pursuit. A referral with a concrete business purpose can begin at `prospect`. Record the offer, introducer, and whether the introduction happened. Associate repeat sources with the same Lead and keep any existing Task for the same action. Use `qualified` when budget, authority, need, and timeline are all confirmed. [Lead scoring](user-manual.md#lead-scoring)
 3. Use `vex-triage` to compose the three skills' typed effects in one private proposal. Include dependent effects together, such as a new Organization, Contact, Lead, and linked next Task. Triage owns proposal staging, source citation, effect selection, review, and the revision-checked vault write.
-4. The synthetic referral case builds one Gmail proposal and applies it through the installed CLI. A Calendar follow-up adds evidence to the same Lead and preserves the Contact, Organization, and Task. The test supplies deterministic skill effects and also verifies rejection of missing dependencies, replay, validation, and cited search. Live combined approval and Obsidian verification remain open. [Referral integration test](../tests/integration/test_personal_intake.py)
+4. The synthetic referral case builds one Gmail proposal and applies it through the installed CLI. A Calendar follow-up adds evidence to the same Lead and preserves the Contact, Organization, and Task. The test supplies deterministic skill effects and also verifies rejection of missing dependencies, replay, validation, and cited search. [Referral integration test](../tests/integration/test_personal_intake.py)
 
-Trace implementation from `src/vex/cli/main.py` through `src/vex/triage/private_candidates.py` to the record contract and `src/vex/vault/engine.py`. Add focused tests under `tests/triage` and use `tests/integration/test_personal_intake.py` for the installed flow across connectors. Use synthetic content and injected providers for ordinary tests. Keep evidence, provider sessions, private proposal payloads, and vaults outside the checkout. Use [G02](../planning/work-packages/g02-personal-intake-pilot-gate.md) for the separately authorized live acceptance run.
+Trace implementation from `src/vex/cli/main.py` through `src/vex/triage/private_candidates.py` to the record contract and `src/vex/vault/engine.py`. Add focused tests under `tests/triage` and use `tests/integration/test_personal_intake.py` for the installed flow across connectors. Use synthetic content and injected providers for ordinary tests. Keep evidence, provider sessions, private proposal payloads, and vaults outside the checkout. See [G02](../planning/work-packages/g02-personal-intake-pilot-gate.md) for the authorized live run and its coverage limits.
 
-This referral slice advances the MVP. The broader Gmail and Calendar workflow still needs reviewed Accounts and Opportunities where warranted, Activities for actual interactions or scheduled meetings, and Tasks for concrete next actions. Add WhatsApp after that core loop works. Lead conversion, opportunity progression, and engagement setup are later workflows.
+## Planned workflows
+
+| Workflow | Work package |
+| --- | --- |
+| Daily relationship brief, cited questions and meeting prep | [K01](../planning/work-packages/k01-relationship-briefs-cited-answers.md) |
+| Bounded research, enrichment refresh and lead review | [K02](../planning/work-packages/k02-research-lead-review.md) |
+| Task and follow-up management, manual Activity logging, post-meeting closeout, conversion, Opportunity review and reassignment | [O01](../planning/work-packages/o01-daily-crm-operations.md) |
+| Intake health, scheduling and exception recovery | [O02](../planning/work-packages/o02-intake-health-scheduling.md) |
+| Team onboarding and offboarding, published record editing and review | [T01](../planning/work-packages/t01-hosted-api-vault-access.md) and [T02](../planning/work-packages/t02-web-dashboard-review.md) |
+| Duplicate review, migration reconciliation and cleanup | [X06](../planning/work-packages/x06-data-quality-reconciliation.md) |
+| Reports, saved filters, segments and forecasts | [X07](../planning/work-packages/x07-reporting-forecasting-saved-views.md) |
+| Governed data exchange, consent and retention | [X08](../planning/work-packages/x08-governed-data-exchange.md) |
+| Reviewed routing, reminders and configuration changes | [X09](../planning/work-packages/x09-workflow-administration.md) |
+
+K03 evaluates the new intelligence workflows with the G02 baseline. A planned skill uses typed queries and command fixtures from its owning package. The proposed implementations and their acceptance criteria are in the [implementation plan](../planning/implementation-plan.md).

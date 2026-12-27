@@ -4,11 +4,11 @@ Vex is an offline-first CRM for developers, agents and sales teams. It turns evi
 
 ## Project state
 
-The repository has working CRM and source contracts, a local Markdown vault engine, Git sync with conflict handling, cited local search, and the installed `vex` CLI. Local intake, Gmail and Google Calendar adapters, meeting correlation, and triage/review code are also present. Live provider acceptance and the personal pilot gate remain incomplete. Check the [implementation tracker](outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx) for package status and acceptance evidence. Code being present does not mean its acceptance gates passed.
+The repository has working CRM and source contracts, a local Markdown vault engine, Git sync with conflict handling, cited local search, and the installed `vex` CLI. Local intake, Gmail and Google Calendar adapters, meeting correlation, and triage/review code are also present. The bounded Gmail and Calendar personal pilot passed G02 on 2026-12-26. Check the [implementation tracker](outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx) for package status and acceptance evidence. Code being present does not mean its acceptance gates passed.
 
 The [foundation review](planning/work-packages/foundation-review.md) records contract and repository findings. The [implementation plan](planning/implementation-plan.md) links package specs and release gates. Do not infer package completion from code being present; the tracker is the status source.
 
-`vex-triage` uses the Organization, Contact, and Lead skills to prepare one evidence-backed referral proposal. A credential-free Gmail and Calendar test verifies combined approval and record reuse with fixture effects. The live combined approval remains open. See the [skill map and implementation handoff](docs/skill-map.md) for the workflow and acceptance cases.
+`vex-triage` uses the Organization, Contact, and Lead skills to prepare one evidence-backed referral proposal. A credential-free Gmail and Calendar test verifies combined approval and record reuse with fixture effects. G02 also recorded live combined approval, cited retrieval and verification from a second authorized clone. See the [skill map and implementation handoff](docs/skill-map.md) for the workflow and acceptance cases.
 
 ## What works today
 
@@ -17,10 +17,10 @@ The [foundation review](planning/work-packages/foundation-review.md) records con
 - `vex.sync` synchronizes Git branches, validates candidate commits, merges independent record fields and non-overlapping body edits, and preserves conflicting versions for explicit review and resolution.
 - `vex.cli` provides local record, validation, search, review and explicit sync commands. See the [beginner-friendly user manual](docs/user-manual.md) and [CLI reference](docs/cli.md).
 - `vex.search` builds a disposable LanceDB projection outside the vault and Git repository. The CLI uses keyword search. The Python search API accepts an embedding adapter for hybrid retrieval.
-- `vex.migration` plans and applies crm-logic Markdown imports through a reviewed JSON manifest and the vault batch writer. Its implementation remains in progress against the full L05 acceptance suite.
+- `vex.migration` plans and applies crm-logic Markdown imports through a reviewed JSON manifest and the vault batch writer. L05 is complete. A real-vault import left a reconciliation backlog documented in the L05 spec.
 - `vex.intake` provides a local SQLite queue, checkpointed adapter runner, policy-gated source publication, encrypted local evidence, manual summary capture, `vex intake poll/review`, and `vex evidence open`. Private candidates can be triaged and reviewed before publication. The current Source Artifact is metadata-only; full-source publication remains future work. See [the user manual](docs/user-manual.md) and [local intake](docs/intake.md) for operator steps and privacy boundaries.
-- `vex.connectors.gmail` maps messages and implements timestamp-window polling through the F03 client boundary, with overlap, scoped page checkpoints, and a bounded read-only `gwscli` transport. Live mailbox acceptance and the account/data-flow gate remain open; see [Gmail adapter status](docs/connectors/gmail.md).
-- `vex.connectors.google_calendar` maps Calendar events and polls allowlisted calendars through a sync-token client or gwscli rolling snapshot. Bounded live snapshot acceptance remains open; see [Google Calendar adapter status](docs/connectors/google-calendar.md).
+- `vex.connectors.gmail` maps messages and implements timestamp-window polling through the F03 client boundary, with overlap, scoped page checkpoints, and a bounded read-only `gwscli` transport. The bounded live mailbox pilot passed with the recorded account and data flow; see [Gmail adapter status](docs/connectors/gmail.md).
+- `vex.connectors.google_calendar` maps Calendar events and polls allowlisted calendars through a sync-token client or gwscli rolling snapshot. The bounded live snapshot pilot passed; see [Google Calendar adapter status](docs/connectors/google-calendar.md).
 - `vex.triage` stages typed evidence-backed proposals, applies or dismisses them with revision checks, and can auto-log a routine received-email Activity under an explicit local policy. See [CLI review and triage](docs/cli.md).
 - `vex.correlation` assembles accepted source artifacts into relationship and thread context for triage. It uses explicit lineage and reviewed links; it does not merge messages on subject similarity alone.
 - Synthetic examples live under `tests/fixtures/`. Contract, vault, sync, migration and search tests live under `tests/`.
@@ -74,7 +74,7 @@ Use a fresh path and vault ID if that directory already exists. Never put a real
 4. Use only synthetic or sanitized data. Keep private vaults, provider output, credentials, manifests and local state outside this repository.
 5. Update package evidence and the tracker. Run the full checks above for code or setup changes. Leave acceptance gates open when required live or operational evidence is missing.
 
-G02 has a documented live queue milestone, but the full acceptance gate remains open. Check the tracker for the current outstanding live decisions and evidence. G02 uses crm-logic as a historical implementation reference, not a side-by-side comparator. See the [G02 gate](planning/work-packages/g02-personal-intake-pilot-gate.md), [pilot runbook](docs/personal-intake-pilot.md), [Gmail status](docs/connectors/gmail.md), and [Calendar status](docs/connectors/google-calendar.md).
+G02 accepted the bounded live intake pilot. The gate record describes the outcome, coverage limits and handoff to K03. The pilot used crm-logic as a historical implementation reference. See the [G02 gate](planning/work-packages/g02-personal-intake-pilot-gate.md), [pilot runbook](docs/personal-intake-pilot.md), [Gmail status](docs/connectors/gmail.md), and [Calendar status](docs/connectors/google-calendar.md).
 
 To run a focused test suite:
 
