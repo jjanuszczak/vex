@@ -1,0 +1,17 @@
+{
+  "scenario": "conflicting-public-sources",
+  "contract_version": 1,
+  "case": "Two public sources disagree about the same fact for the same entity and period.",
+  "input": {
+    "fact": "headcount",
+    "sources": [
+      {"value": "45", "source": "https://example.test/about", "observed_at": "2026-11-01"},
+      {"value": "60", "source": "https://news.example.test/headcount", "observed_at": "2026-12-01"}
+    ]
+  },
+  "expected_handling": {
+    "resolution": "prefer the most recent dated source, then source reach; if still conflicting, leave the claim out and report the gap",
+    "claim_status": "conflicting",
+    "both_sources_cited": true
+  }
+}

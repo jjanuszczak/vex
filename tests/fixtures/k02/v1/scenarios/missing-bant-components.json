@@ -1,0 +1,16 @@
+{
+  "scenario": "missing-bant-components",
+  "contract_version": 1,
+  "case": "A Lead review where budget and timeline are unconfirmed while authority and need are supported.",
+  "input": {
+    "lead_id": "lead-jane-example-capital",
+    "supported": ["authority", "need"],
+    "missing": ["budget", "timeline"]
+  },
+  "expected_handling": {
+    "status": "engaged at most; never qualified while any BANT component is missing",
+    "score": "missing components earn zero points and stay visible as open questions",
+    "qualification_gaps_reported": true,
+    "next_action": "one owned action or an existing Task reference; no duplicate Task"
+  }
+}

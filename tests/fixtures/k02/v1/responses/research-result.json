@@ -1,0 +1,46 @@
+{
+  "contract_version": 1,
+  "subject": {
+    "record_id": "org-example-capital",
+    "record_type": "organization",
+    "revision": "sha256:fixture-org-rev-1"
+  },
+  "observations": [
+    {
+      "claim": "Example Capital is an investment firm active in fintech series A rounds.",
+      "classification": "observation",
+      "status": "supported",
+      "citation": {
+        "kind": "url",
+        "value": "https://example.test/about",
+        "observed_at": "2026-12-10",
+        "retrieved_at": "2026-12-10T14:00:00+08:00",
+        "passage": "Example Capital partners with fintech teams from seed through series A."
+      }
+    },
+    {
+      "claim": "The firm's headquarters moved to a new address in 2026.",
+      "classification": "observation",
+      "status": "unverified",
+      "citation": {
+        "kind": "url",
+        "value": "https://news.example.test/headquarters-move",
+        "observed_at": "2026-12-09",
+        "retrieved_at": "2026-12-10T14:05:00+08:00",
+        "passage": null
+      }
+    }
+  ],
+  "conflicts": [
+    {
+      "fact": "headcount",
+      "values": [
+        {"value": "45", "source": "https://example.test/about", "observed_at": "2026-11-01"},
+        {"value": "60", "source": "https://news.example.test/headcount", "observed_at": "2026-12-01"}
+      ],
+      "resolution": "prefer the most recent dated source; report the conflict"
+    }
+  ],
+  "unanswered": ["registered legal entity name", "founder identities"],
+  "gaps": ["no primary source for the headquarters move"]
+}

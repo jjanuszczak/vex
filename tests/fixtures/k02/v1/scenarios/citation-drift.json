@@ -1,0 +1,17 @@
+{
+  "scenario": "citation-drift",
+  "contract_version": 1,
+  "case": "A cited source's passage no longer supports the claim it was cited for after the source changed.",
+  "input": {
+    "claim": "Example Capital headquarters moved in 2026.",
+    "cited_passage_at_citation_time": "Example Capital is headquartered at the original address.",
+    "cited_passage_now": "Example Capital moved its headquarters in 2026.",
+    "record_revision_at_citation": "sha256:fixture-old-rev",
+    "record_revision_now": "sha256:fixture-new-rev"
+  },
+  "expected_handling": {
+    "drift_detected": true,
+    "action": "re-cite against the current revision or mark the reference stale; never present the old passage as current",
+    "status": "partial with stale coverage note"
+  }
+}

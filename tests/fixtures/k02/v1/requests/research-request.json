@@ -1,0 +1,16 @@
+{
+  "contract_version": 1,
+  "subject": {
+    "record_id": "org-example-capital",
+    "record_type": "organization",
+    "revision": "sha256:fixture-org-rev-1"
+  },
+  "purpose": "Verify the company profile and public footprint before proposing an affiliation change.",
+  "disclosure_terms_allowed": ["Example Capital", "fintech", "series A"],
+  "private_terms_withheld": true,
+  "source_budget": {
+    "max_sources": 5,
+    "max_age_days": 365
+  },
+  "deadline": "2026-12-12T17:00:00+08:00"
+}

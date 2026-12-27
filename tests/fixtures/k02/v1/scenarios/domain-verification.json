@@ -1,0 +1,13 @@
+{
+  "scenario": "domain-verification",
+  "contract_version": 1,
+  "case": "A verified company domain supports an affiliation; an unverified domain does not.",
+  "input": {
+    "verified": {"domain": "example.test", "evidence": "primary source on the official site"},
+    "unverified": {"domain": "example-capital.co", "evidence": "single unconfirmed mention"}
+  },
+  "expected_handling": {
+    "verified_domain": "supports the affiliation and the organization_ids link",
+    "unverified_domain": "stays unset and is reported as a gap; never written as fact"
+  }
+}

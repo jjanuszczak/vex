@@ -20,6 +20,7 @@ The private queue and review commands accept typed CRM effects today. Run `vex i
 | [`vex-triage`](../.agents/skills/vex-triage/SKILL.md) | Available | Review captured evidence, stage source metadata and supplied CRM effects, and apply the operator's decision. Candidate triage without supplied effects stages a Source Artifact only. |
 | [`vex-create-organization`](../.agents/skills/vex-create-organization/SKILL.md) | Available | Match and enrich an Organization from a direct request, notes, or selected intake. Save routine Organization changes directly or return an effect for combined review. Follow the [Organization task breakdown](../planning/vex-create-organization-breakdown.md). |
 | [`vex-create-lead`](../.agents/skills/vex-create-lead/SKILL.md) | Available | Reuse or create a sales pursuit, cite qualification and attribution, score it, and assign the next Task. Save direct requests or return effects for triage. Follow the [Lead task breakdown](../planning/vex-create-lead-breakdown.md). |
+| [`vex-research`](../.agents/skills/vex-research/SKILL.md) | Available | Entry point for bounded public research, record refresh, and Lead review. Invokes the Contact, Organization, and Lead skills for dependent changes. Invocation: a research request with subject ID and revision, purpose, allowed disclosure terms, source budget, and deadline. Scope: public research and refresh only; staging and decisions stay with triage (I05), Lead conversion with O01. Citation format: URL or CRM citation with observation date, retrieval time, supporting passage where permitted, claim classification, and status (`supported`, `conflicting`, `unverified`). Reviewer role: the operator approves every material change; the agent never qualifies a Lead while any BANT component is missing. Supported apply path: I05 typed effects with current target revisions and one operation ID per approved decision. Fixtures: `tests/fixtures/k02/v1/`. |
 
 The accepted G02 pilot applied a live referral's Organization, Contact, Lead and Task together. It validated the written records and retrieved them by citation from a second authorized clone. [G02 decision](../planning/work-packages/g02-personal-intake-pilot-gate.md#gate-decision-g02-accepted-2026-12-26)
 
@@ -36,8 +37,6 @@ Trace implementation from `src/vex/cli/main.py` through `src/vex/triage/private_
 
 | Workflow | Work package |
 | --- | --- |
-| Daily relationship brief, cited questions and meeting prep | [K01](../planning/work-packages/k01-relationship-briefs-cited-answers.md) |
-| Bounded research, enrichment refresh and lead review | [K02](../planning/work-packages/k02-research-lead-review.md) |
 | Task and follow-up management, manual Activity logging, post-meeting closeout, conversion, Opportunity review and reassignment | [O01](../planning/work-packages/o01-daily-crm-operations.md) |
 | Intake health, scheduling and exception recovery | [O02](../planning/work-packages/o02-intake-health-scheduling.md) |
 | Team onboarding and offboarding, published record editing and review | [T01](../planning/work-packages/t01-hosted-api-vault-access.md) and [T02](../planning/work-packages/t02-web-dashboard-review.md) |
@@ -45,5 +44,7 @@ Trace implementation from `src/vex/cli/main.py` through `src/vex/triage/private_
 | Reports, saved filters, segments and forecasts | [X07](../planning/work-packages/x07-reporting-forecasting-saved-views.md) |
 | Governed data exchange, consent and retention | [X08](../planning/work-packages/x08-governed-data-exchange.md) |
 | Reviewed routing, reminders and configuration changes | [X09](../planning/work-packages/x09-workflow-administration.md) |
+
+The K01 relationship brief, cited answer, and meeting prep ship through the installed `vex brief` command ([K01 spec](../planning/work-packages/k01-relationship-briefs-cited-answers.md), [CLI reference](cli.md), [user manual](user-manual.md#relationship-briefs-and-cited-answers)). K02 research, refresh, and lead review ship through the `vex-research` skill and the published fixtures at `tests/fixtures/k02/v1/`.
 
 K03 evaluates the new intelligence workflows with the G02 baseline. A planned skill uses typed queries and command fixtures from its owning package. The proposed implementations and their acceptance criteria are in the [implementation plan](../planning/implementation-plan.md).

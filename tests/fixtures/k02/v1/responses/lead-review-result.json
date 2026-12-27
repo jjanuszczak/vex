@@ -1,0 +1,26 @@
+{
+  "contract_version": 1,
+  "lead_id": "lead-jane-example-capital",
+  "lead_revision": "sha256:fixture-lead-rev-1",
+  "bant": {
+    "budget": {"status": "missing", "evidence": []},
+    "authority": {"status": "supported", "evidence": ["contact-jane-doe"], "note": "Buyer signs the mandate."},
+    "need": {"status": "supported", "evidence": ["act-intro-call"], "note": "Advisory introduction requested."},
+    "timeline": {"status": "missing", "evidence": []}
+  },
+  "icp_observations": ["Fintech series A buyer profile matches the offering."],
+  "attribution": {"first_source": "src-gmail-proposal", "referral_route": "referral", "introduction_occurred": false},
+  "open_tasks": ["task-review-diligence"],
+  "score": {
+    "method": "b2b-v1",
+    "value": 40,
+    "components": {"fit": 20, "engagement": 10, "qualification": 10}
+  },
+  "proposed_status": "engaged",
+  "qualification_gaps": ["budget unconfirmed", "timeline unconfirmed"],
+  "next_action": {
+    "kind": "existing_task",
+    "task_id": "task-review-diligence",
+    "owner_id": "user_fixture"
+  }
+}

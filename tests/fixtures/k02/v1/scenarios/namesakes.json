@@ -1,0 +1,17 @@
+{
+  "scenario": "namesakes",
+  "contract_version": 1,
+  "case": "Two Contacts share the same name; one has a verified domain affiliation and one does not.",
+  "input": {
+    "subject": {"record_id": "contact-jane-doe", "record_type": "contact", "revision": "sha256:fixture-contact-rev-1"},
+    "ambiguous_matches": [
+      {"record_id": "contact-jane-doe", "email": "jane@example.test", "organization_id": "org-example-capital", "domain_verified": true},
+      {"record_id": "contact-jane-doe-twin", "email": "jane@different.test", "organization_id": null, "domain_verified": false}
+    ]
+  },
+  "expected_handling": {
+    "identity": "block dependent writes until the operator resolves the namesake",
+    "dependent_writes": "blocked",
+    "ambiguous_matches_reported": true
+  }
+}

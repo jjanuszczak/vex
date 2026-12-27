@@ -1,0 +1,15 @@
+{
+  "scenario": "stale-source-artifact",
+  "contract_version": 1,
+  "case": "Research would lean on a Source Artifact whose captured evidence has expired or whose target revision moved.",
+  "input": {
+    "source_artifact_id": "src-gmail-proposal",
+    "evidence_retention_expired": true,
+    "target_revision_moved": true
+  },
+  "expected_handling": {
+    "stale_artifact": "excluded from fresh context; re-capture or re-triage before reuse",
+    "moved_target": "reload by ID against the current revision and renew review when the basis changed",
+    "unsupported_values": "left unset"
+  }
+}
