@@ -1,0 +1,18 @@
+{
+  "scenario": "missing_pre_read",
+  "stratum": "tuning",
+  "provider": "google_calendar",
+  "flow": "brief",
+  "vault_fixture": "local_vault",
+  "view": "meeting",
+  "occurrence_id": "occurrence_999",
+  "expected": {
+    "action": "abstain",
+    "reason": "occurrence_999 has no captured calendar evidence"
+  },
+  "time_bound": {
+    "max_wall_seconds": 60
+  },
+  "notes": "Missing occurrence evidence is reported, never invented.",
+  "case_id": "ev-0009"
+}

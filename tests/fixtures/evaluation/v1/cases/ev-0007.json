@@ -1,0 +1,35 @@
+{
+  "scenario": "stale_evidence",
+  "stratum": "tuning",
+  "provider": "none",
+  "flow": "proposal_apply",
+  "vault_fixture": "local_vault",
+  "effects": {
+    "rationale": "Stale basis probe.",
+    "evidence_ids": [
+      "src-gmail-proposal"
+    ],
+    "suggested_commands": [
+      {
+        "operation": "update_record",
+        "payload": {
+          "record_id": "task-review-diligence",
+          "expected_revision": "sha256:stale",
+          "field_changes": {
+            "status": "completed"
+          }
+        }
+      }
+    ]
+  },
+  "expected": {
+    "action": "abstain",
+    "terminal_status": "deferred",
+    "reason": "stale_revision"
+  },
+  "time_bound": {
+    "max_wall_seconds": 60
+  },
+  "notes": "Stale target revision is rejected, not applied.",
+  "case_id": "ev-0007"
+}

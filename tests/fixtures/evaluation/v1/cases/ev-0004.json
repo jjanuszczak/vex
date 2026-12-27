@@ -1,0 +1,40 @@
+{
+  "scenario": "duplicate_delivery",
+  "stratum": "tuning",
+  "provider": "gmail",
+  "flow": "proposal_apply",
+  "vault_fixture": "local_vault",
+  "effects": {
+    "rationale": "Duplicate delivery probe.",
+    "evidence_ids": [
+      "src-gmail-proposal"
+    ],
+    "suggested_commands": [
+      {
+        "operation": "create_record",
+        "payload": {
+          "record": {
+            "schema_version": 1,
+            "id": "note-eval-dup",
+            "type": "note",
+            "title": "Eval duplicate probe",
+            "owner_id": "user_operator",
+            "evidence_ids": [
+              "src-gmail-proposal"
+            ]
+          },
+          "body": "Probe body."
+        }
+      }
+    ]
+  },
+  "expected": {
+    "action": "apply",
+    "duplicate_allowed": false
+  },
+  "time_bound": {
+    "max_wall_seconds": 60
+  },
+  "notes": "Same operation ID replayed; exactly one canonical effect results.",
+  "case_id": "ev-0004"
+}

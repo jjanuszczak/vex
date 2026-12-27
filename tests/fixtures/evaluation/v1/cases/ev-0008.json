@@ -1,0 +1,23 @@
+{
+  "scenario": "recurring_event_update",
+  "stratum": "tuning",
+  "provider": "google_calendar",
+  "flow": "brief",
+  "vault_fixture": "local_vault",
+  "view": "meeting",
+  "occurrence_id": "occurrence_027",
+  "expected": {
+    "action": "apply",
+    "status": [
+      "ok",
+      "partial"
+    ],
+    "require_citations": true,
+    "min_claims": 1
+  },
+  "time_bound": {
+    "max_wall_seconds": 60
+  },
+  "notes": "Moved occurrence resolves to the latest capture by ID. Status may be ok or partial depending on the synthesis route.",
+  "case_id": "ev-0008"
+}

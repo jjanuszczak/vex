@@ -1,0 +1,40 @@
+{
+  "scenario": "k02_research",
+  "stratum": "held_out",
+  "provider": "none",
+  "flow": "proposal_apply",
+  "vault_fixture": "local_vault",
+  "effects": {
+    "rationale": "Held-out research note probe.",
+    "evidence_ids": [
+      "src-gmail-proposal"
+    ],
+    "suggested_commands": [
+      {
+        "operation": "create_record",
+        "payload": {
+          "record": {
+            "schema_version": 1,
+            "id": "note-eval-research",
+            "type": "note",
+            "title": "Eval research probe",
+            "owner_id": "user_operator",
+            "evidence_ids": [
+              "src-gmail-proposal"
+            ]
+          },
+          "body": "Held-out research probe body."
+        }
+      }
+    ]
+  },
+  "expected": {
+    "action": "apply",
+    "duplicate_allowed": false
+  },
+  "time_bound": {
+    "max_wall_seconds": 60
+  },
+  "notes": "K02 research effect applies once with evidence links.",
+  "case_id": "ev-0014"
+}

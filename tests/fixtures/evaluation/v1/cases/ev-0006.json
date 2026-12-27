@@ -1,0 +1,29 @@
+{
+  "scenario": "repeated_commitments",
+  "stratum": "tuning",
+  "provider": "gmail",
+  "flow": "triage_candidate",
+  "vault_fixture": "local_vault",
+  "source_id": "src-gmail-proposal",
+  "prepare": [
+    "ensure_contact"
+  ],
+  "policy": {
+    "auto_log": true,
+    "policy_version": "rule-1",
+    "actor_id": "eval-operator",
+    "source_kind": "email_message",
+    "activity_kind": "email_interaction",
+    "approved_summary": "Received email"
+  },
+  "repeat": 2,
+  "expected": {
+    "action": "apply",
+    "duplicate_allowed": false
+  },
+  "time_bound": {
+    "max_wall_seconds": 60
+  },
+  "notes": "Repeated delivery logs one Activity; no duplicate canonical effect.",
+  "case_id": "ev-0006"
+}

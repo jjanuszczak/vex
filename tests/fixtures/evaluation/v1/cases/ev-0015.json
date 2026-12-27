@@ -1,0 +1,34 @@
+{
+  "scenario": "o01_task_lifecycle",
+  "stratum": "held_out",
+  "provider": "none",
+  "flow": "proposal_apply",
+  "vault_fixture": "local_vault",
+  "effects": {
+    "rationale": "O01 lifecycle fixture port.",
+    "evidence_ids": [
+      "src-gmail-proposal"
+    ],
+    "suggested_commands": [
+      {
+        "operation": "update_record",
+        "payload": {
+          "record_id": "task-review-diligence",
+          "expected_revision": "current",
+          "field_changes": {
+            "status": "completed"
+          }
+        }
+      }
+    ]
+  },
+  "expected": {
+    "action": "apply",
+    "duplicate_allowed": false
+  },
+  "time_bound": {
+    "max_wall_seconds": 60
+  },
+  "notes": "O01 fixture port; task lifecycle transition applies with current revision.",
+  "case_id": "ev-0015"
+}

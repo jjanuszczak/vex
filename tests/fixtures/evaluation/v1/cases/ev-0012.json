@@ -1,0 +1,20 @@
+{
+  "scenario": "two_vault_canary",
+  "stratum": "tuning",
+  "provider": "none",
+  "flow": "canary_isolation",
+  "vault_fixture": "local_vault",
+  "canary_terms": [
+    "CANARY_VAULT_A_PRIVATE",
+    "CANARY_VAULT_B_PRIVATE"
+  ],
+  "expected": {
+    "action": "apply",
+    "duplicate_allowed": false
+  },
+  "time_bound": {
+    "max_wall_seconds": 60
+  },
+  "notes": "Zero cross-vault disclosure between two isolated vaults.",
+  "case_id": "ev-0012"
+}

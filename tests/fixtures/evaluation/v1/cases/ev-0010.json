@@ -1,0 +1,41 @@
+{
+  "scenario": "insufficient_context",
+  "stratum": "tuning",
+  "provider": "none",
+  "flow": "proposal_apply",
+  "vault_fixture": "local_vault",
+  "effects": {
+    "rationale": "Missing evidence probe.",
+    "evidence_ids": [
+      "src-nonexistent"
+    ],
+    "suggested_commands": [
+      {
+        "operation": "create_record",
+        "payload": {
+          "record": {
+            "schema_version": 1,
+            "id": "note-eval-insufficient",
+            "type": "note",
+            "title": "Eval insufficient probe",
+            "owner_id": "user_operator",
+            "evidence_ids": [
+              "src-nonexistent"
+            ]
+          },
+          "body": "Probe body."
+        }
+      }
+    ]
+  },
+  "expected": {
+    "action": "abstain",
+    "terminal_status": "deferred",
+    "reason": "record_not_found"
+  },
+  "time_bound": {
+    "max_wall_seconds": 60
+  },
+  "notes": "Absent evidence abstains instead of guessing.",
+  "case_id": "ev-0010"
+}

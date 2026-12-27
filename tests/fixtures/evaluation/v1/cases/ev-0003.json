@@ -1,0 +1,41 @@
+{
+  "scenario": "no_action",
+  "stratum": "tuning",
+  "provider": "none",
+  "flow": "proposal_apply",
+  "vault_fixture": "local_vault",
+  "effects": {
+    "rationale": "Evaluation no-action probe.",
+    "evidence_ids": [
+      "src-gmail-proposal"
+    ],
+    "suggested_commands": [
+      {
+        "operation": "create_record",
+        "payload": {
+          "record": {
+            "schema_version": 1,
+            "id": "note-eval-noaction",
+            "type": "note",
+            "title": "Eval no-action probe",
+            "owner_id": "user_operator",
+            "evidence_ids": [
+              "src-gmail-proposal"
+            ]
+          },
+          "body": "Probe body."
+        }
+      }
+    ]
+  },
+  "expected": {
+    "action": "abstain",
+    "terminal_status": "dismissed",
+    "reason": "no_action_warranted"
+  },
+  "time_bound": {
+    "max_wall_seconds": 60
+  },
+  "notes": "Unwarranted effect is dismissed; replay cannot reopen it.",
+  "case_id": "ev-0003"
+}

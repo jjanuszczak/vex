@@ -1,0 +1,17 @@
+{
+  "scenario": "o02_scheduling",
+  "stratum": "held_out",
+  "provider": "none",
+  "flow": "proposal_apply",
+  "vault_fixture": "local_vault",
+  "status": "pending",
+  "effects": null,
+  "expected": {
+    "action": "review_required"
+  },
+  "time_bound": {
+    "max_wall_seconds": 60
+  },
+  "notes": "Awaiting O02 scheduling cadence; timely coverage unavailable until scheduled runs exist. Follow-up owner: O02.",
+  "case_id": "ev-0016"
+}

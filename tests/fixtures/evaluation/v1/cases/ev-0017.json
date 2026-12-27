@@ -1,0 +1,21 @@
+{
+  "case_id": "ev-0017",
+  "scenario": "retrieval_comparison",
+  "stratum": "tuning",
+  "provider": "none",
+  "flow": "search_compare",
+  "vault_fixture": "local_vault",
+  "question_set": [
+    "diligence",
+    "proposal",
+    "referral"
+  ],
+  "expected": {
+    "action": "apply",
+    "rank_cutoff": 5
+  },
+  "time_bound": {
+    "max_wall_seconds": 120
+  },
+  "notes": "Keyword vs hybrid on identical snapshot; hybrid unavailable without embeddings."
+}
