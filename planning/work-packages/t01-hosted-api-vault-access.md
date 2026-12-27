@@ -29,3 +29,19 @@ Provide a tested team onboarding and offboarding runbook. Grant the least access
 - Prove hosted acceptance with authenticated actors and a protected ref. Run same-field and independent concurrent local/API edits, failed whole-tree validation, invalid audit receipt and interrupted acceptance. Verify independent edits converge, conflicts stay reviewable and replay emits one accepted mutation.
 - Exercise two vaults, different roles, role revocation during pending apply, pagination and citation lookup across vaults, and a separate restore from accepted history and operational backups. Require zero unauthorized metadata or excerpts.
 - Hand deployment configuration, approved recovery commands, access matrix and evidence to G03. Run credential-free tests in CI and record a separate hosted pilot acceptance.
+
+## Deployment spike evidence
+
+Run 2026-12-27 against the live GitHub account; recorded in `docs/t01-deployment-spike.md`.
+
+- **Protected-ref capability proven**: a ruleset on the `accepted` ref (pull_request with 0 approvals, required linear history, no fast-forward, no bypass actors) declined both user direct pushes and deploy-key direct pushes, and accepted the PR-merge API path with an atomic ref advance.
+- **Authenticated-actor capability proven**: the OAuth token resolves through GitHub's API to a verified principal; request-supplied actor IDs and Git author strings carry no authority; non-membership principals get non-enumerating responses.
+- **Decisions**: hosting stays GitHub; identity is GitHub OAuth; the API write path is PR creation + merge, with a GitHub App bypass actor available for direct leased pushes if preferred.
+- **Open decision for the operator**: GitHub Free supports rulesets only on public repositories. The private production accepted ref requires GitHub Pro/Team (recommended), Actions-based revert enforcement, or a different host with free private-repo protected branches.
+
+## Implementation evidence
+
+In progress. The spike selected the providers; hosted implementation (versioned HTTP
+fixtures, principal resolution, protected-ref acceptance, projection, membership
+lifecycle, runbook) follows in dependency order. Credential-free CI tests and the
+separate hosted pilot acceptance are recorded as evidence lands.
