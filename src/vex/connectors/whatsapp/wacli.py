@@ -26,7 +26,10 @@ from .client import (
 
 PINNED_WACLI_VERSION = "0.25.1"
 MAX_OUTPUT_BYTES = 8 * 1024 * 1024
-SYNC_DEADLINE_SECONDS = 120.0
+# One bounded backlog sync can exceed two minutes on a large archive (the live
+# pilot store measured ~150s); the deadline bounds it and leaves headroom for a
+# slower device or larger archive. Raise only when a store needs more time.
+SYNC_DEADLINE_SECONDS = 300.0
 
 # The single bounded sync operation the supervisor owns (C04 command shape).
 SYNC_FLAGS = ("--once", "--idle-exit", "20s", "--presence-mode", "quiet",
