@@ -1,0 +1,8 @@
+{
+  "contract_version": 1,
+  "operation_id": "op_fixture_transfer",
+  "owner_from": "contact-ana",
+  "owner_to": "contact-ben",
+  "record_ids": ["lead-x", "task-send-terms"],
+  "expected_snapshot": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+}

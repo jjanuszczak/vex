@@ -1,0 +1,8 @@
+{
+  "contract_version": 1,
+  "operation_id": "op_fixture_stage",
+  "opportunity_id": "opp-acme",
+  "target_stage": "proposal",
+  "reason": "Buyer asked for a formal proposal.",
+  "evidence_ids": ["note-call-summary"]
+}

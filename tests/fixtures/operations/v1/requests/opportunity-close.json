@@ -1,0 +1,11 @@
+{
+  "contract_version": 1,
+  "operation_id": "op_fixture_close",
+  "opportunity_id": "opp-acme",
+  "outcome": "won",
+  "reason": "Signed the services agreement.",
+  "evidence_ids": ["note-signature"],
+  "obligations": [
+    {"title": "Kick off delivery", "owner_id": "contact-ana", "due_on": "2027-01-15"}
+  ]
+}

@@ -31,3 +31,36 @@ Own workflow services and agent guidance for task management, manual Activity lo
 3. Exercise both conversion paths, reused Accounts, progressed and paused Opportunities, lost and won closeout, and reopening. Verify apply is atomic when an effect depends on another and that stale revisions, retries and recovery preserve consistent state.
 4. Run the installed workflow from manual interaction through Task reuse, reviewed Opportunity change, committed receipt and cited readback. Preserve Product independence and Markdown body text. Audit a denied reassignment and repeat after reload.
 5. Link new skills from the skill map and document which operations can apply directly, which require review and which service is responsible. Hand query fixtures to K01 and T02. Add a G03 operator scenario when capabilities are available without changing gate dependencies.
+
+## Implementation evidence
+
+O01 shipped as `src/vex/operations/` (versioned contract plus `WorkflowService`) with `vex ops` CLI entry points, credential-free fixtures under `tests/operations/` and `tests/fixtures/operations/v1/`, the `vex-daily-operations` skill, and CLI documentation. Writes reuse L01 (`apply_batch`, revisions, receipts, journal recovery); material changes stage through I05 (`ProposalService`); Activity reuse follows I04-style source lineage. No second implementation of vault, sync, or contract rules was added.
+
+Checks (repository root, Python 3.12, uv): `uv lock --check`, `uv run --locked ruff check src tests`, `uv run --locked pytest` (442 passed; 63 focused in `tests/operations`), `uv build`. Focus commands: `uv run --locked pytest tests/operations`.
+
+### Deterministic Task and pipeline queries (acceptance item 1)
+
+`tests/operations/test_task_views.py` uses a fixed clock and covers: group assignment (overdue, due today, upcoming, missing date, review due, review future), ordering by date then stable ID, owner/status/relationship/date-range filters, legacy Tasks missing dates, injected-clock conversion across time zones (20:00 UTC Dec 27 is Dec 28 in Asia/Manila; the same instant is Dec 27 in America/New_York), and snapshot-invalid reporting. `test_pipeline.py` covers overdue commitments, missing owner, missing next action, stale interaction against a declared cutoff, unknown coverage, owner grouping and filters. `TaskListView` and `PipelineExceptionView` enforce counts/total invariants at runtime. Published fixtures: `tests/fixtures/operations/v1/requests/*.json` and `responses/*.json`, validated by `test_contract_fixtures.py`. CLI JSON envelopes and one human-readable workflow per entry point are documented in `docs/cli.md#daily-crm-operations`.
+
+### Meeting closeout and handoff (acceptance item 2)
+
+`test_activity_closeout.py`: closeout bundles justified Task completions and new dated next actions in one atomic L01 batch; completed/cancelled require evidence; scheduled needs an occurrence time; duplicate delivery and replay of the same intent yield one canonical result; a distinct occurrence produces a distinct result; lineage reuse finds the existing Activity; two matches route to an I05 proposal for review; participant identity must resolve to existing Contacts. `test_transfer.py`: preview lists owned records and open Tasks with the snapshot fingerprint; apply is atomic and guarded by the reviewed snapshot; waiting Tasks keep status, review date, and evidence across handover; unselected records and foreign owners are rejected; unknown transfer targets are denied.
+
+### Conversion and Opportunity lifecycle (acceptance item 3)
+
+`test_conversion.py`: relationship-only conversion preserves Contact/Organization without a pursuit; commercial conversion reuses a matching Account (never duplicates), creates an Account only with a title, links evidence and relevant open Tasks, and marks the Lead converted in one approved operation; conflicting identities are blocked; replay reuses the linked records; missing evidence is rejected. `test_opportunity_lifecycle.py`: stage transitions, pause (named owner plus waiting Task with review date), won closeout with obligations, lost closeout with reason and revisit date in the proposal rationale, and reopening requiring a reason and fresh review all stage through I05; a stale target between staging and review yields `stale_revision` with zero partial effects; applying is one revision-checked batch and replay is canonical.
+
+### Installed workflow (acceptance item 4)
+
+`tests/operations/test_installed_workflow.py` runs the installed CLI end to end: Task reuse for a concrete commitment, the grouped task view from the same snapshot, a staged Opportunity change applied through `vex review --apply`, the committed `.vex-audit` receipt, cited search readback pinned to the exact byte revision, Product independence (reusable inventory untouched), preserved human-authored Markdown body text, and a denied reassignment audited with unchanged state after reload (exit 5, `forbidden`).
+
+### Guidance, handoff, and gate notes (acceptance item 5)
+
+`docs/skill-map.md` lists `vex-daily-operations` as Available and documents which operations apply directly (Task lifecycle, Activity closeout, transfer apply, conversion), which require review (Opportunity stage/pause/close/reopen and uncertain Activity lineage via I05), and which service owns each rule. Query fixtures are published for K01 and T02 consumption. G03 operator scenario: add a session step exercising `vex ops tasks`, a denied reassignment, and one staged-and-applied Opportunity transition on the deployed build (see `docs/g03-next-session-checklist.md`); gate dependencies are unchanged.
+
+### Open items
+
+- Live operator walkthrough of the installed daily workflow (manual interaction through closeout and pipeline review) remains for the next operator session; credential-free tests do not prove it.
+- Stage age requires trusted stage transition history, which v1 does not carry; current exceptions derive from present typed fields only. A transition-history field needs schema, legacy handling, and downstream handoff before stage-age exceptions ship.
+- Interpretation Notes linked from Activity closeouts are operator-authored today; the workflow records the authorized summary in the Activity body and preserves unrelated text.
+- O02 adds scheduled polling and intake health; K03 measures timely coverage from those views.

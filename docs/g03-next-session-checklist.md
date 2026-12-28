@@ -51,6 +51,11 @@ Work through each in the browser on the deployed build and record the outcome:
       stale decision reloads and requires renewed review.
 - [ ] **Session expiry** — an expired/invalid session is denied consistently (identical
       `403 access_denied`).
+- [ ] **Daily ops scenario (O01)** — on the deployed build, run `vex ops tasks` against the
+      pilot vault, attempt a denied reassignment (`vex ops task-reassign` with an unknown
+      owner must exit 5 and leave state unchanged after reload), stage one Opportunity
+      transition with `vex ops opportunity-stage`, and apply it through `vex review --apply`;
+      confirm the committed receipt and cited readback. Gate dependencies are unchanged.
 
 ## Measurement (open item)
 

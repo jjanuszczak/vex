@@ -29,6 +29,19 @@ Without `--vault`, Vex selects the nearest parent containing `vex-vault.json`. I
 | `vex brief meeting --occurrence OCC [--subject ID] [--as-of TS]` | Meeting prep for one captured occurrence: participants, open commitments, quiet-hours flag, and missing pre-reads. Cancelled occurrences stay distinct from scheduled ones. |
 | `vex brief daily [--as-of TS]` | Daily brief: overdue and due commitments, waiting reviews, upcoming meetings, and items requiring a decision. |
 | `vex brief answer QUESTION [--as-of TS] [--limit N] [--semantic]` | Cited answer over keyword retrieval (hybrid when an embedding adapter is provisioned and `--semantic` is set). Returns ranked cited evidence, or an `insufficient_evidence` outcome when nothing matches. |
+| `vex ops tasks [--owner-id ID] [--status todo\|waiting] [--related-to ID] [--from DATE] [--to DATE] [--as-of DATE] [--time-zone TZ]` | Grouped open-Task view: `todo` due today / overdue / upcoming / missing date and `waiting` due for review / future review. Dates compare in the operator time zone; counts and record IDs come from one snapshot, ordered by date then stable ID. |
+| `vex ops task-complete ID --expected-revision REV --operation-id ID` | Complete a Task from an evidenced completion, direct request, or approved decision. Completion is terminal; replay is canonical. |
+| `vex ops task-wait ID --expected-revision REV --review-on DATE --operation-id ID` | Move a Task to waiting with a review date; prior evidence and links are preserved. |
+| `vex ops task-reschedule ID --expected-revision REV [--due-on DATE \|--review-on DATE] --operation-id ID` | Change a Task's due or review date. |
+| `vex ops task-reassign ID --expected-revision REV --owner-id ID --operation-id ID` | Hand a Task to another owner. The new owner must be a known person record; a denied reassignment is audited and leaves state unchanged. An owner change carries no permission grant. |
+| `vex ops task-reuse --file FILE` | Create or reuse one Task for a concrete commitment from a `TaskReuseRequest` JSON file. Ambiguous reuse or assignment routes to review instead of guessing. |
+| `vex ops activity --file FILE` | Log an authorized interaction summary from an `ActivityLogRequest` JSON file: participant, relationship and pursuit IDs, occurrence time or known date, kind and status, bundled Task completions and new dated next actions. Completed and cancelled states require evidence. Duplicate delivery or replay of the same intent yields one canonical result; uncertain lineage matches stage an I05 proposal for review. |
+| `vex ops transfer-preview --owner-from ID --owner-to ID` | Preview the records and open Tasks included in an owner handover, with the snapshot fingerprint to review against. |
+| `vex ops transfer-apply --file FILE` | Apply selected owner changes from a `TransferApplyRequest` JSON file atomically, guarded by the reviewed snapshot fingerprint. Open commitments survive the handover. |
+| `vex ops convert --file FILE` | Convert a Lead in one approved operation from a `LeadConversionRequest` JSON file: relationship-only, or commercial with a reused or new Account, linked evidence and relevant open Tasks. Conflicting identities are blocked; replay reuses the linked records. |
+| `vex ops opportunity-stage \| opportunity-pause \| opportunity-reopen --file FILE` | Stage a material Opportunity change through the I05 proposal service; apply it with `vex review ID --apply`. Pause requires a named owner and a waiting Task with a review date; reopening requires a reason and a fresh review. |
+| `vex ops opportunity-close --file FILE` | Stage a won or lost closeout from an `OpportunityCloseRequest` JSON file with the decision, known rationale, remaining obligations, and loss revisit dates. The approved won Opportunity is the input to delivery setup (X03). |
+| `vex ops pipeline [--stale-after-days N] [--owner-id ID] [--as-of DATE] [--time-zone TZ]` | Current-state pipeline exceptions derived from typed fields: overdue commitments, missing owner or next action, and stale verified interaction against a declared cutoff. Missing coverage is reported as unknown. Grouped by owner for weekly review with record citations; recurring metrics belong to X07. |
 
 `vex brief` synthesis uses an operator-provisioned model when `VEX_MODEL_BASE_URL` and `VEX_MODEL_ID` are set (OpenAI-compatible chat completions; `VEX_MODEL_API_KEY` optional). Without a provisioned model, or with `--no-model`, briefs use the deterministic extractive fallback and report a `degraded_reason`. Synthesized claims must cite assembled passages; uncitable claims are dropped. Brief output never prints captured source text, credentials, or local evidence paths.
 | `vex index status` / `vex index rebuild` | Inspect or explicitly rebuild the local projection. |
@@ -55,6 +68,39 @@ For `execute`, JSON mode writes the native F02 result to stdout. Other commands 
 | 3 | Requested record or pending proposal absent |
 | 4 | Stale revision, operation conflict, merge conflict, dirty worktree or remote advance |
 | 5 | Forbidden request or vault identity mismatch |
+
+## Daily CRM operations
+
+O01 owns the daily workflow services. Which operations apply directly and which require review:
+
+- **Apply directly (operator-approved command):** Task complete/wait/reschedule/reassign, Task create-or-reuse, Activity closeout, owner transfer apply, and Lead conversion. Each carries one operation ID, expected revisions where a target exists, and an L01 transactional batch.
+- **Require review (staged through I05):** Opportunity stage transitions, pause, won/lost closeout, and reopening; plus Activity closeout when lineage matches are uncertain. Stage with `vex ops opportunity-*`, inspect with `vex review ID`, and apply with `vex review ID --apply --expected-revision REV --operation-id ID`.
+- **Services:** L01 (`vex.vault`) owns parsing, validation, revisions and transactional writes; I05 owns proposal staging and revision-checked decisions; I04 lineage decides Activity reuse; O01 owns the workflow queries, bundling, and agent guidance. K01 owns briefing synthesis, K02 research and qualification, and X03 delivery setup from won work.
+
+One human-readable workflow per entry point:
+
+```sh
+# Daily task review: grouped commitments, then act on one commitment.
+vex ops tasks --as-of 2026-12-28
+vex ops task-complete task_ID --expected-revision sha256:... --operation-id op_complete_001
+
+# Post-meeting closeout: one authorized summary bundles completions and next actions.
+vex ops activity --file closeout.json
+
+# Weekly pipeline review: exceptions grouped by owner, then decide.
+vex ops pipeline --stale-after-days 30 --as-of 2026-12-28
+
+# Handover: preview, then apply the selected records atomically.
+vex ops transfer-preview --owner-from contact_ana --owner-to contact_ben
+vex ops transfer-apply --file transfer.json
+
+# Conversion and progression: convert once, stage the next transition for review.
+vex ops convert --file convert.json
+vex ops opportunity-stage --file stage.json
+vex review proposal_ID --apply --expected-revision sha256:... --operation-id op_apply_001
+```
+
+Read views and command payloads are versioned at `src/vex/operations/contract.py` with published fixtures at `tests/fixtures/operations/v1/`; T02 and K01 consume those shapes. Brief output and ops diagnostics never print captured source text, credentials, or local evidence paths.
 
 ## First workflow
 

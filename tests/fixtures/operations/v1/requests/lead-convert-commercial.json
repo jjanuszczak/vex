@@ -1,0 +1,10 @@
+{
+  "contract_version": 1,
+  "operation_id": "op_fixture_convert",
+  "lead_id": "lead-x",
+  "mode": "commercial",
+  "contact_id": "contact-ana",
+  "organization_id": "org-acme",
+  "account_title": "Acme Industries",
+  "evidence_ids": ["note-call-summary"]
+}

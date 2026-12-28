@@ -1,0 +1,15 @@
+{
+  "contract_version": 1,
+  "operation_id": "op_fixture_activity",
+  "activity_kind": "meeting",
+  "status": "completed",
+  "summary": "Authorized summary of the call with Ana about the term sheet.",
+  "occurred_on": "2026-12-27",
+  "participant_ids": ["contact-ana"],
+  "related_ids": ["lead-x"],
+  "evidence_ids": ["note-call-summary"],
+  "complete_task_ids": ["task-send-terms"],
+  "next_actions": [
+    {"title": "Draft the delivery plan", "owner_id": "contact-ana", "due_on": "2027-01-08"}
+  ]
+}

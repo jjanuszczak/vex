@@ -1,0 +1,40 @@
+{
+  "contract_version": 1,
+  "vault_id": "vault-ops-fixture",
+  "as_of": "2026-12-28",
+  "stale_after_days": 30,
+  "by_owner": {
+    "contact-ana": [
+      {
+        "record_id": "opp-acme",
+        "record_type": "opportunity",
+        "title": "Acme renewal",
+        "owner_id": "contact-ana",
+        "kind": "stale_interaction",
+        "detail": "last verified interaction 2026-11-20 exceeds the 30-day cutoff",
+        "citations": ["note-call-summary"]
+      }
+    ],
+    "contact-ben": [
+      {
+        "record_id": "task-send-terms",
+        "record_type": "task",
+        "title": "Send the revised term sheet",
+        "owner_id": "contact-ben",
+        "kind": "overdue_commitment",
+        "detail": "overdue since 2026-12-20",
+        "citations": []
+      }
+    ]
+  },
+  "unknown_coverage": [
+    {
+      "record_id": "opp-newco",
+      "record_type": "opportunity",
+      "title": "Newco exploration",
+      "owner_id": "contact-ben",
+      "detail": "no verified interaction coverage; freshness unknown"
+    }
+  ],
+  "total": 2
+}

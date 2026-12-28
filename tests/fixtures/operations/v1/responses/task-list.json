@@ -1,0 +1,76 @@
+{
+  "contract_version": 1,
+  "vault_id": "vault-ops-fixture",
+  "as_of": "2026-12-28",
+  "time_zone": "Asia/Manila",
+  "groups": {
+    "overdue": [
+      {
+        "record_id": "task-send-terms",
+        "title": "Send the revised term sheet",
+        "owner_id": "contact-ana",
+        "status": "todo",
+        "due_on": "2026-12-20",
+        "revision": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      }
+    ],
+    "due_today": [
+      {
+        "record_id": "task-call-ana",
+        "title": "Call Ana about the renewal",
+        "owner_id": "contact-ana",
+        "status": "todo",
+        "due_on": "2026-12-28",
+        "revision": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    ],
+    "upcoming": [
+      {
+        "record_id": "task-delivery-plan",
+        "title": "Draft the delivery plan",
+        "owner_id": "contact-ben",
+        "status": "todo",
+        "due_on": "2027-01-08",
+        "revision": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+      }
+    ],
+    "missing_date": [
+      {
+        "record_id": "task-legacy-followup",
+        "title": "Legacy follow-up without a date",
+        "owner_id": "contact-ana",
+        "status": "todo",
+        "revision": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+      }
+    ],
+    "review_due": [
+      {
+        "record_id": "task-waiting-vendor",
+        "title": "Wait for the vendor counter-signature",
+        "owner_id": "contact-ben",
+        "status": "waiting",
+        "review_on": "2026-12-28",
+        "revision": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+      }
+    ],
+    "review_future": [
+      {
+        "record_id": "task-waiting-budget",
+        "title": "Wait for the buyer budget confirmation",
+        "owner_id": "contact-ana",
+        "status": "waiting",
+        "review_on": "2027-01-15",
+        "revision": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+      }
+    ]
+  },
+  "counts": {
+    "overdue": 1,
+    "due_today": 1,
+    "upcoming": 1,
+    "missing_date": 1,
+    "review_due": 1,
+    "review_future": 1
+  },
+  "total": 6
+}

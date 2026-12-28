@@ -1,0 +1,8 @@
+{
+  "contract_version": 1,
+  "operation_id": "op_fixture_reuse",
+  "action": "Send the revised term sheet to Ana",
+  "owner_id": "contact-ana",
+  "related_id": "lead-x",
+  "due_on": "2027-01-05"
+}

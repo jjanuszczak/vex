@@ -21,6 +21,14 @@ from vex.cli.personal import (
 from vex.context import ContextRequest, Limits, build_context
 from vex.context.synthesis import RemoteSynthesizer
 from vex.record_contract import validate_command, validate_record
+from vex.operations import (
+    ActivityLogRequest,
+    LeadConversionRequest,
+    OpportunityCloseRequest,
+    TaskReuseRequest,
+    TransferApplyRequest,
+    WorkflowService,
+)
 from vex.search import SearchFilters, index_status, rebuild, search
 from vex.sync import SyncFailure, inspect_conflict, resolve_conflict, sync
 from vex.vault import VaultFailure, execute, initialize_vault, load_snapshot, open_vault
@@ -212,6 +220,54 @@ def _parser() -> argparse.ArgumentParser:
         brief_parser.add_argument("--limit", type=int, default=20)
         brief_parser.add_argument("--no-model", action="store_true", help="force the extractive fallback route")
     brief_answer.add_argument("--semantic", action="store_true", help="use the provisioned local embedding adapter for hybrid retrieval")
+    ops = sub.add_parser("ops", help="daily CRM operations: Tasks, Activity closeout, conversion, and pipeline review")
+    ops_sub = ops.add_subparsers(dest="ops_action", required=True)
+    ops_tasks = ops_sub.add_parser("tasks", help="grouped open-Task view")
+    ops_tasks.add_argument("--owner-id")
+    ops_tasks.add_argument("--status", choices=["todo", "waiting"])
+    ops_tasks.add_argument("--related-to")
+    ops_tasks.add_argument("--from", dest="date_from", help="inclusive ISO date filter")
+    ops_tasks.add_argument("--to", dest="date_to", help="inclusive ISO date filter")
+    ops_tasks.add_argument("--as-of", help="ISO calendar date; defaults to today in the operator time zone")
+    ops_tasks.add_argument("--time-zone", default="Asia/Manila")
+    for action, help_text in (
+        ("task-complete", "complete a Task"),
+        ("task-wait", "move a Task to waiting with a review date"),
+        ("task-reschedule", "change a Task due or review date"),
+        ("task-reassign", "hand a Task to another owner (no permission grant)"),
+    ):
+        parser_action = ops_sub.add_parser(action, help=help_text)
+        parser_action.add_argument("record_id")
+        parser_action.add_argument("--expected-revision", required=True)
+        parser_action.add_argument("--operation-id", required=True)
+        if action == "task-wait":
+            parser_action.add_argument("--review-on", required=True)
+        if action == "task-reschedule":
+            parser_action.add_argument("--due-on")
+            parser_action.add_argument("--review-on")
+        if action == "task-reassign":
+            parser_action.add_argument("--owner-id", required=True)
+    ops_reuse = ops_sub.add_parser("task-reuse", help="create or reuse a Task for one commitment")
+    ops_reuse.add_argument("--file", required=True, help="TaskReuseRequest JSON")
+    ops_activity = ops_sub.add_parser("activity", help="log an authorized interaction summary")
+    ops_activity.add_argument("--file", required=True, help="ActivityLogRequest JSON")
+    transfer_preview = ops_sub.add_parser("transfer-preview", help="preview an owner handover")
+    transfer_preview.add_argument("--owner-from", required=True)
+    transfer_preview.add_argument("--owner-to", required=True)
+    transfer_apply = ops_sub.add_parser("transfer-apply", help="apply selected owner changes atomically")
+    transfer_apply.add_argument("--file", required=True, help="TransferApplyRequest JSON")
+    convert = ops_sub.add_parser("convert", help="convert a Lead (relationship or commercial)")
+    convert.add_argument("--file", required=True, help="LeadConversionRequest JSON")
+    for name in ("opportunity-stage", "opportunity-pause", "opportunity-reopen"):
+        staged = ops_sub.add_parser(name, help="stage a material Opportunity change for review")
+        staged.add_argument("--file", required=True, help="staged-change JSON")
+    close = ops_sub.add_parser("opportunity-close", help="stage a won or lost closeout for review")
+    close.add_argument("--file", required=True, help="OpportunityCloseRequest JSON")
+    pipeline = ops_sub.add_parser("pipeline", help="current-state pipeline exceptions grouped by owner")
+    pipeline.add_argument("--stale-after-days", type=int, default=30)
+    pipeline.add_argument("--owner-id")
+    pipeline.add_argument("--as-of", help="ISO calendar date; defaults to today in the operator time zone")
+    pipeline.add_argument("--time-zone", default="Asia/Manila")
     return p
 
 
@@ -294,6 +350,153 @@ def _run_brief(vault: Any, args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
+def _ops_actor() -> str:
+    return f"local:{__import__('getpass').getuser()}"
+
+
+def _ops_date(value: str | None, flag: str) -> date | None:
+    if value is None:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise CliError("invalid_input", f"{flag} must be an ISO calendar date") from exc
+
+
+def _ops_request(model: Any, path: str) -> Any:
+    try:
+        data = _read_json(path)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise CliError("invalid_input", "request file is unreadable") from exc
+    try:
+        return model.model_validate(data)
+    except ValidationError as exc:
+        raise CliError("invalid_input", str(exc)) from exc
+
+
+def _ops_failure(exc: VaultFailure) -> CliError:
+    code = exc.code
+    exit_code = EXIT_CONFLICT if code in {"stale_revision", "operation_conflict", "stale_snapshot"} else (
+        EXIT_FORBIDDEN if code == "forbidden" else (
+            EXIT_NOT_FOUND if code == "record_not_found" else EXIT_FAILURE
+        )
+    )
+    return CliError(code, str(exc), exit_code)
+
+
+def _render_task_view(view: Any) -> list[str]:
+    lines = [f"open tasks as of {view.as_of.isoformat()} ({view.time_zone}): {view.total}"]
+    for group in ("overdue", "due_today", "upcoming", "missing_date", "review_due", "review_future"):
+        entries = view.groups[group]
+        lines.append(f"== {group} ({len(entries)})")
+        for entry in entries:
+            marker = entry.due_on or entry.review_on
+            lines.append(f"- {entry.record_id} | {entry.title} | owner {entry.owner_id} | {marker.isoformat() if marker else 'no date'}")
+    return lines
+
+
+def _render_pipeline(view: Any) -> list[str]:
+    lines = [f"pipeline exceptions as of {view.as_of.isoformat()}: {view.total}"]
+    for owner, entries in sorted(view.by_owner.items()):
+        lines.append(f"== owner {owner}")
+        for entry in entries:
+            lines.append(f"- [{entry.kind}] {entry.record_id} | {entry.title} | {entry.detail}")
+    for item in view.unknown_coverage:
+        lines.append(f"- [coverage unknown] {item.record_id} | {item.title} | {item.detail}")
+    return lines
+
+
+def _run_ops(vault: Any, args: argparse.Namespace) -> tuple[Any, int, bool]:
+    action = args.ops_action
+    time_zone = getattr(args, "time_zone", None) or "Asia/Manila"
+    service = WorkflowService(vault, time_zone=time_zone)
+    actor = _ops_actor()
+    try:
+        if action == "tasks":
+            view = service.task_list(
+                today=_ops_date(args.as_of, "--as-of"), owner_id=args.owner_id, status=args.status,
+                related_to=args.related_to, date_from=_ops_date(args.date_from, "--from"),
+                date_to=_ops_date(args.date_to, "--to"),
+            )
+            return {"view": view.model_dump(mode="json"), "rendered": _render_task_view(view)}, EXIT_OK, False
+        if action == "task-complete":
+            result = service.complete_task(args.record_id, args.expected_revision, operation_id=args.operation_id, actor_id=actor)
+            return {**result, "rendered": [f"completed {args.record_id}"]}, EXIT_OK, False
+        if action == "task-wait":
+            result = service.wait_task(args.record_id, args.expected_revision, _ops_date(args.review_on, "--review-on"),
+                                       operation_id=args.operation_id, actor_id=actor)
+            return {**result, "rendered": [f"waiting {args.record_id} until {args.review_on}"]}, EXIT_OK, False
+        if action == "task-reschedule":
+            result = service.reschedule_task(args.record_id, args.expected_revision,
+                                             due_on=_ops_date(args.due_on, "--due-on"),
+                                             review_on=_ops_date(args.review_on, "--review-on"),
+                                             operation_id=args.operation_id, actor_id=actor)
+            return {**result, "rendered": [f"rescheduled {args.record_id}"]}, EXIT_OK, False
+        if action == "task-reassign":
+            result = service.reassign_task(args.record_id, args.expected_revision, args.owner_id,
+                                           operation_id=args.operation_id, actor_id=actor)
+            return {**result, "rendered": [f"reassigned {args.record_id} to {args.owner_id}"]}, EXIT_OK, False
+        if action == "task-reuse":
+            request = _ops_request(TaskReuseRequest, args.file)
+            result = service.reuse_or_create_task(request, actor_id=actor)
+            return {**result, "rendered": [f"{result['outcome']}: {result.get('task_id', result.get('reason', ''))}"]}, EXIT_OK, False
+        if action == "activity":
+            request = _ops_request(ActivityLogRequest, args.file)
+            result = service.log_activity(request, actor_id=actor)
+            return {**result, "rendered": [f"{result['outcome']}: {result.get('activity_id', result.get('proposal_id', ''))}"]}, EXIT_OK, False
+        if action == "transfer-preview":
+            preview = service.preview_transfer(args.owner_from, args.owner_to)
+            lines = [f"transfer {args.owner_from} -> {args.owner_to}: {len(preview['records'])} records, {len(preview['open_tasks'])} open tasks"]
+            lines += [f"- {row['record_id']} | {row['title']}" for row in preview["records"] + preview["open_tasks"]]
+            return {"preview": preview, "rendered": lines}, EXIT_OK, False
+        if action == "transfer-apply":
+            request = _ops_request(TransferApplyRequest, args.file)
+            result = service.apply_transfer(request, actor_id=actor)
+            return {**result, "rendered": [f"transferred {len(request.record_ids)} records to {request.owner_to}"]}, EXIT_OK, False
+        if action == "convert":
+            request = _ops_request(LeadConversionRequest, args.file)
+            result = service.convert_lead(request, actor_id=actor)
+            return {**result, "rendered": [f"{result['outcome']}: lead {request.lead_id}"]}, EXIT_OK, False
+        if action in {"opportunity-stage", "opportunity-pause", "opportunity-reopen"}:
+            try:
+                data = _read_json(args.file)
+            except (OSError, json.JSONDecodeError) as exc:
+                raise CliError("invalid_input", "request file is unreadable") from exc
+            if not isinstance(data, dict) or not data.get("opportunity_id") or not data.get("operation_id"):
+                raise CliError("invalid_input", "request requires opportunity_id and operation_id")
+            evidence_ids = data.get("evidence_ids") or []
+            reason = data.get("reason") or ""
+            if action == "opportunity-stage":
+                if not data.get("target_stage") or not reason:
+                    raise CliError("invalid_input", "opportunity-stage requires target_stage and reason")
+                result = service.stage_opportunity(data["opportunity_id"], data["target_stage"], reason,
+                                                   evidence_ids, operation_id=data["operation_id"], actor_id=actor)
+            elif action == "opportunity-pause":
+                review_on = _ops_date(data.get("review_on"), "review_on")
+                if review_on is None or not reason:
+                    raise CliError("invalid_input", "opportunity-pause requires review_on and reason")
+                result = service.pause_opportunity(data["opportunity_id"], review_on, reason,
+                                                   evidence_ids, operation_id=data["operation_id"], actor_id=actor)
+            else:
+                if not reason:
+                    raise CliError("invalid_input", "opportunity-reopen requires reason")
+                result = service.reopen_opportunity(data["opportunity_id"], reason, evidence_ids,
+                                                   target_stage=data.get("target_stage", "discovery"),
+                                                   operation_id=data["operation_id"], actor_id=actor)
+            return {**result, "rendered": [f"staged for review: {result['proposal_id']}"]}, EXIT_OK, False
+        if action == "opportunity-close":
+            request = _ops_request(OpportunityCloseRequest, args.file)
+            result = service.close_opportunity(request, actor_id=actor)
+            return {**result, "rendered": [f"staged for review: {result['proposal_id']}"]}, EXIT_OK, False
+        if action == "pipeline":
+            view = service.pipeline_exceptions(today=_ops_date(args.as_of, "--as-of"),
+                                               stale_after_days=args.stale_after_days, owner_id=args.owner_id)
+            return {"view": view.model_dump(mode="json"), "rendered": _render_pipeline(view)}, EXIT_OK, False
+        raise CliError("invalid_usage", f"unknown ops action: {action}")
+    except VaultFailure as exc:
+        raise _ops_failure(exc) from exc
+
+
 def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
     command = args.subcommand
     if command == "init":
@@ -304,6 +507,8 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
     vault = _selected_vault(args.vault)
     if command == "brief":
         return _run_brief(vault, args), EXIT_OK, False
+    if command == "ops":
+        return _run_ops(vault, args)
     if command == "intake":
         service = IntakeService(vault)
         if args.intake_action == "takeover":
