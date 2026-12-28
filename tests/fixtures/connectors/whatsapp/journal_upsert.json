@@ -1,0 +1,16 @@
+{
+  "changes": [
+    {
+      "chat_jid": "15550000001@s.whatsapp.net",
+      "message_time": "2026-12-20T10:30:00Z",
+      "msg_id": "MSG_NEW_01",
+      "operation": "upsert",
+      "reason": "",
+      "recorded_at": "2026-12-27T01:00:00Z",
+      "sequence": 101
+    }
+  ],
+  "has_more": false,
+  "next_checkpoint": "journal_next_01",
+  "store_id": "store_fixture_01"
+}

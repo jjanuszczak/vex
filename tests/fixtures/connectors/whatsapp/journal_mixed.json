@@ -1,0 +1,43 @@
+{
+  "changes": [
+    {
+      "chat_jid": "15550000001@s.whatsapp.net",
+      "message_time": "2026-12-20T10:30:00Z",
+      "msg_id": "MSG_MIX_01",
+      "operation": "upsert",
+      "reason": "",
+      "recorded_at": "2026-12-27T01:00:00Z",
+      "sequence": 201
+    },
+    {
+      "chat_jid": "15559999999@s.whatsapp.net",
+      "message_time": "2026-12-20T10:30:00Z",
+      "msg_id": "MSG_DENIED_01",
+      "operation": "upsert",
+      "reason": "",
+      "recorded_at": "2026-12-27T01:00:00Z",
+      "sequence": 202
+    },
+    {
+      "chat_jid": "15550000001@s.whatsapp.net",
+      "message_time": "2026-12-20T10:30:00Z",
+      "msg_id": "MSG_GONE_01",
+      "operation": "delete",
+      "reason": "local_removal",
+      "recorded_at": "2026-12-27T01:00:00Z",
+      "sequence": 203
+    },
+    {
+      "chat_jid": "15550000001@s.whatsapp.net",
+      "message_time": "2026-12-20T10:30:00Z",
+      "msg_id": "MSG_MIX_01",
+      "operation": "upsert",
+      "reason": "",
+      "recorded_at": "2026-12-27T01:00:00Z",
+      "sequence": 204
+    }
+  ],
+  "has_more": false,
+  "next_checkpoint": "journal_next_02",
+  "store_id": "store_fixture_01"
+}

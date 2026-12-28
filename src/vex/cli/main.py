@@ -423,6 +423,27 @@ def _evidence_counter(vault: Any, service: Any):
     return counter
 
 
+def _whatsapp_config_path(service: Any, connection_id: str) -> Path:
+    """Provider config sidecar lives with intake state, outside the vault and Git."""
+    return service.path.parent / "whatsapp_connections" / f"{connection_id}.json"
+
+
+def _write_whatsapp_config(service: Any, connection_id: str, config: dict[str, Any]) -> None:
+    path = _whatsapp_config_path(service, connection_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(config, sort_keys=True))
+
+
+def _read_whatsapp_config(service: Any, connection_id: str) -> dict[str, Any] | None:
+    path = _whatsapp_config_path(service, connection_id)
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text())
+    except (json.JSONDecodeError, OSError):
+        return None
+
+
 def _scheduled_adapter_factory(service: Any):
     """Build configured provider adapters for scheduled runs; credentials stay in the client."""
 
@@ -442,8 +463,23 @@ def _scheduled_adapter_factory(service: Any):
             return GwsCliSnapshotAdapter(client, connection,
                 calendar_ids={connection.collection_ref}, policy_version=policy.version,
                 time_zone="Asia/Manila", days_back=2, days_forward=14, page_size=2)
+        if connection.provider == "whatsapp":
+            from vex.connectors.whatsapp import (
+                IdentityMapper, MacOSKeychainSecret, SyncSupervisor,
+                WacliCliClient, WhatsAppAdapter)
+            config = _read_whatsapp_config(service, connection_id)
+            if not config:
+                raise CliError("invalid_input",
+                    "WhatsApp connection has no saved provider config; run intake poll --connection-file first")
+            client = WacliCliClient(store_dir=config["store_dir"])
+            secret = MacOSKeychainSecret().get_secret(connection.vault_id, connection.connection_id)
+            identity = IdentityMapper(secret, self_jid=connection.account_ref)
+            return WhatsAppAdapter(client, sync_supervisor=SyncSupervisor(client),
+                identity=identity, connection=connection, chat_ids=frozenset(config["chat_ids"]),
+                policy_version=policy.version, window_days=int(config.get("window_days", 30)),
+                page_size=2)
         raise CliError("unsupported_provider",
-                       "scheduled polling supports configured Gmail and Calendar")
+                       "scheduled polling supports configured Gmail, Calendar, and WhatsApp")
 
     return factory
 
@@ -453,6 +489,20 @@ def _credential_resolver(service: Any):
 
     def resolve(connection_id: str) -> bool:
         connection, _ = service.configured_connection(connection_id)
+        if connection.provider == "whatsapp":
+            config = _read_whatsapp_config(service, connection_id)
+            if not config:
+                return False
+            from vex.connectors.whatsapp import WacliCliClient
+            try:
+                health = WacliCliClient(store_dir=config["store_dir"]).doctor()
+            except Exception:  # noqa: BLE001 - any store/auth failure blocks the run
+                return False
+            if health.get("authenticated") is not True or health.get("session_revoked") is True:
+                return False
+            if connection.account_ref is not None and health.get("linked_jid") != connection.account_ref:
+                return False
+            return True
         if connection.account_ref is None:
             return True
         from vex.connectors.gmail import GwsCliGmailClient
@@ -705,15 +755,44 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
                     days_back=int(config_data.get("days_back", 2)),
                     days_forward=int(config_data.get("days_forward", 14)),
                     page_size=int(config_data.get("page_size", 2)))
+            elif connection.provider == "whatsapp":
+                from vex.connectors.whatsapp import (
+                    IdentityMapper, MacOSKeychainSecret, SyncSupervisor,
+                    WacliCliClient, WhatsAppAdapter)
+                chat_ids = config_data.get("chat_ids")
+                if not isinstance(chat_ids, list) or not chat_ids:
+                    raise CliError("invalid_input",
+                                   "WhatsApp connection requires an explicit chat allowlist")
+                store_dir = config_data.get("store_dir")
+                if not isinstance(store_dir, str) or not store_dir.startswith("/"):
+                    raise CliError("invalid_input",
+                                   "WhatsApp connection requires an absolute private store directory")
+                try:
+                    client = WacliCliClient(store_dir=store_dir)
+                except ValueError as exc:
+                    raise CliError("wacli_unavailable",
+                                   "install the pinned wacli executable") from exc
+                secret = MacOSKeychainSecret().get_secret(vault.vault_id, connection.connection_id)
+                identity = IdentityMapper(secret, self_jid=connection.account_ref)
+                adapter = WhatsAppAdapter(client, sync_supervisor=SyncSupervisor(client),
+                    identity=identity, connection=connection, chat_ids=frozenset(chat_ids),
+                    policy_version=policy.version,
+                    window_days=int(config_data.get("window_days", 30)),
+                    page_size=int(config_data.get("page_size", 25)))
+                _write_whatsapp_config(service, connection.connection_id,
+                    {"chat_ids": list(chat_ids), "store_dir": store_dir,
+                     "window_days": int(config_data.get("window_days", 30))})
             else:
-                raise CliError("unsupported_provider", "intake poll supports configured Gmail and Calendar")
+                raise CliError("unsupported_provider",
+                               "intake poll supports configured Gmail, Calendar, and WhatsApp")
             from vex.connectors.gmail.adapter import GmailProtocolError
             from vex.connectors.google_calendar.snapshot import SnapshotProtocolError
+            from vex.connectors.whatsapp import WhatsAppProtocolError
             from vex.source_contract import AuthorizationAdapterError, RetryableAdapterError
             try:
                 result = service.run_poll(adapter, page_budget=args.page_budget,
                                           connection_id=connection.connection_id)
-            except (GmailProtocolError, SnapshotProtocolError,
+            except (GmailProtocolError, SnapshotProtocolError, WhatsAppProtocolError,
                     AuthorizationAdapterError, RetryableAdapterError) as exc:
                 raise CliError("provider_poll_failed", str(exc), EXIT_FAILURE) from exc
             return {**result, "queue": service.status()["counts"],

@@ -1,0 +1,45 @@
+{
+  "fts": true,
+  "messages": [
+    {
+      "ChatJID": "15550000001@s.whatsapp.net",
+      "ChatName": "Fixture Chat",
+      "DeletedForMe": false,
+      "DeliveredTo": 0,
+      "DirectPath": "",
+      "DisplayText": "Synthetic fixture text. Raw provider content stays outside the repository.",
+      "DownloadedAt": "0001-01-01T00:00:00Z",
+      "Edited": false,
+      "Filename": "",
+      "ForwardingScore": 0,
+      "FromMe": false,
+      "IsForwarded": false,
+      "LocalPath": "",
+      "MediaCaption": "",
+      "MediaType": "",
+      "MimeType": "",
+      "MsgID": "MSG_REPLY_01",
+      "ReactionEmoji": "",
+      "ReactionToID": "",
+      "ReadBy": 0,
+      "Revoked": false,
+      "SenderJID": "15550000001@s.whatsapp.net",
+      "SenderName": "Fixture Sender",
+      "Snippet": "",
+      "Starred": false,
+      "StarredAt": "0001-01-01T00:00:00Z",
+      "Text": "Synthetic fixture text. Raw provider content stays outside the repository.",
+      "Timestamp": "2026-12-20T10:10:00Z",
+      "quoted_msg_id": "MSG_RCV_01",
+      "quoted_sender_jid": "15550000001@s.whatsapp.net"
+    }
+  ],
+  "page": {
+    "has_more": false,
+    "next_cursor": null
+  },
+  "source": {
+    "last_sync_at": "2026-12-27T00:00:00Z",
+    "scope": "local_archive"
+  }
+}

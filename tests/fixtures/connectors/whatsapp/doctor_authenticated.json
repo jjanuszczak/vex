@@ -1,0 +1,17 @@
+{
+  "authenticated": true,
+  "connected": true,
+  "connection_state": "connected",
+  "fts_enabled": true,
+  "linked_jid": "15550000000@s.whatsapp.net",
+  "lock_held": false,
+  "session_revoked": false,
+  "store": {
+    "chats": 1,
+    "contacts": 1,
+    "groups": 0,
+    "last_sync_at": "2026-12-27T00:00:00Z",
+    "messages": 2
+  },
+  "store_dir": "/private/wacli-fixture-store"
+}
