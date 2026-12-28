@@ -191,6 +191,39 @@ class EvidenceStore:
         """Proactively remove evidence whose retention window has elapsed."""
         return self._scan(vault_id, connection_id=connection_id, only_expired=True)
 
+    def count_expiring(self, vault_id: str, *, connection_id: str | None = None,
+                       within_days: int = 3) -> int:
+        """Count retained evidence nearing expiry for a safe health view; never returns text."""
+        if not self.root.exists():
+            return 0
+        key = self.keys.get_key(vault_id)
+        now = self.clock()
+        cutoff = now + timedelta(days=within_days)
+        count = 0
+        for path in sorted(self.root.glob("*.evx")):
+            parts = path.name.split(".")
+            if len(parts) < 3:
+                continue
+            reference, revision = parts[0], parts[1]
+            try:
+                data = path.read_bytes()
+                payload = json.loads(AESGCM(key).decrypt(data[5:17], data[17:],
+                                                         f"{reference}:{revision}".encode()))
+            except Exception:
+                continue
+            if payload.get("vault_id") != vault_id:
+                continue
+            if connection_id is not None and payload.get("connection_id") != connection_id:
+                continue
+            try:
+                expires_at = datetime.fromisoformat(payload["expires_at"])
+            except (KeyError, ValueError):
+                count += 1  # undated evidence is treated as needing attention
+                continue
+            if expires_at <= cutoff:
+                count += 1
+        return count
+
     def purge_connection(self, vault_id: str, connection_id: str) -> int:
         """Remove every evidence file belonging to one connection (revocation)."""
         return self._scan(vault_id, connection_id=connection_id, only_expired=False)

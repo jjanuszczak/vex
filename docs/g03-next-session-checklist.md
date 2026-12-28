@@ -56,6 +56,11 @@ Work through each in the browser on the deployed build and record the outcome:
       owner must exit 5 and leave state unchanged after reload), stage one Opportunity
       transition with `vex ops opportunity-stage`, and apply it through `vex review --apply`;
       confirm the committed receipt and cited readback. Gate dependencies are unchanged.
+- [ ] **Intake health and schedule scenario (O02)** — on the deployed build, run
+      `vex intake health`, enable and then pause one connection's schedule
+      (`vex intake schedule enable/pause --connection ID`), confirm `run-schedule` reports
+      `paused` for it, resume cleanly, and verify health output contains no cursor token or
+      private text. Gate dependencies are unchanged.
 
 ## Measurement (open item)
 

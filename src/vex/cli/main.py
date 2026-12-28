@@ -34,6 +34,9 @@ from vex.sync import SyncFailure, inspect_conflict, resolve_conflict, sync
 from vex.vault import VaultFailure, execute, initialize_vault, load_snapshot, open_vault
 from vex.vault.engine import MARKER
 from vex.intake import IntakeFailure, IntakeService, capture_manual
+from vex.intake.scheduling import (
+    ScheduleConfig, ScheduleStore, ScheduledRunner, connection_health, schedule_path,
+)
 from vex.triage import ProposalService, TriageService
 
 EXIT_OK = 0
@@ -189,6 +192,23 @@ def _parser() -> argparse.ArgumentParser:
     target.add_argument("--connection-file")
     target.add_argument("--provider", choices=DEFAULT_GOOGLE_PROVIDERS)
     poll.add_argument("--page-budget", type=int, default=2)
+    intake_sub.add_parser("health", help="one safe health result per authorized connection")
+    schedule = intake_sub.add_parser("schedule", help="inspect and manage the bounded poll schedule")
+    schedule_sub = schedule.add_subparsers(dest="schedule_action", required=True)
+    schedule_sub.add_parser("show")
+    enable = schedule_sub.add_parser("enable", help="explicitly enable the bounded poll schedule")
+    enable.add_argument("--connection", required=True)
+    enable.add_argument("--interval", type=int)
+    enable.add_argument("--page-budget", type=int)
+    enable.add_argument("--backlog-limit", type=int)
+    pause = schedule_sub.add_parser("pause")
+    pause.add_argument("--connection", required=True)
+    resume = schedule_sub.add_parser("resume")
+    resume.add_argument("--connection", required=True)
+    intake_sub.add_parser("run-schedule", help="run every due connection once, bounded")
+    catchup = intake_sub.add_parser("catch-up", help="bounded catch-up polling for one connection")
+    catchup.add_argument("--connection", required=True)
+    catchup.add_argument("--max-pages", type=int, default=10)
     evidence = sub.add_parser("evidence")
     evidence_sub = evidence.add_subparsers(dest="evidence_action", required=True)
     evidence_open = evidence_sub.add_parser("open")
@@ -384,6 +404,67 @@ def _ops_failure(exc: VaultFailure) -> CliError:
     return CliError(code, str(exc), exit_code)
 
 
+def _evidence_counter(vault: Any, service: Any):
+    """Safe evidence-expiry counts for health views; degrades to None without the store."""
+
+    def counter(vault_id: str, connection_id: str):
+        try:
+            _, policy = service.configured_connection(connection_id)
+            if not policy.capture_review_evidence:
+                return None  # no restricted capture is configured for this connection
+            from vex.intake.evidence import EvidenceStore, MacOSKeychain
+            root = Path(os.environ.get("VEX_EVIDENCE_DIR",
+                                       Path.home() / ".local" / "share" / "vex" / "evidence"))
+            store = EvidenceStore(root, MacOSKeychain(), forbidden_roots=(vault.root,))
+            return store.count_expiring(vault_id, connection_id=connection_id)
+        except Exception:
+            return None
+
+    return counter
+
+
+def _scheduled_adapter_factory(service: Any):
+    """Build configured provider adapters for scheduled runs; credentials stay in the client."""
+
+    def factory(connection_id: str):
+        connection, policy = service.configured_connection(connection_id)
+        if connection.provider == "gmail":
+            from vex.connectors.gmail import GwsCliGmailClient, GmailAdapter
+            client = GwsCliGmailClient(allow_thread_metadata_reads=True,
+                content_mode=policy.capture_review_evidence)
+            return GmailAdapter(client, connection, policy_version=policy.version,
+                lookback_days=7, page_size=2)
+        if connection.provider == "google_calendar":
+            from vex.connectors.google_calendar import GwsCliCalendarClient, GwsCliSnapshotAdapter
+            if not connection.collection_ref:
+                raise CliError("invalid_input", "Calendar connection requires an allowlisted collection")
+            client = GwsCliCalendarClient()
+            return GwsCliSnapshotAdapter(client, connection,
+                calendar_ids={connection.collection_ref}, policy_version=policy.version,
+                time_zone="Asia/Manila", days_back=2, days_forward=14, page_size=2)
+        raise CliError("unsupported_provider",
+                       "scheduled polling supports configured Gmail and Calendar")
+
+    return factory
+
+
+def _credential_resolver(service: Any):
+    """Check local account binding before a scheduled run invokes I01."""
+
+    def resolve(connection_id: str) -> bool:
+        connection, _ = service.configured_connection(connection_id)
+        if connection.account_ref is None:
+            return True
+        from vex.connectors.gmail import GwsCliGmailClient
+        try:
+            auth_client = GwsCliGmailClient()
+        except ValueError:
+            return False
+        return active_google_account(auth_client, (connection.provider,)) == connection.account_ref
+
+    return resolve
+
+
 def _render_task_view(view: Any) -> list[str]:
     lines = [f"open tasks as of {view.as_of.isoformat()} ({view.time_zone}): {view.total}"]
     for group in ("overdue", "due_today", "upcoming", "missing_date", "review_due", "review_future"):
@@ -513,6 +594,66 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
         service = IntakeService(vault)
         if args.intake_action == "takeover":
             return service.takeover(args.connection_id), EXIT_OK, False
+        if args.intake_action == "health":
+            schedules = ScheduleStore(schedule_path(vault))
+            results = connection_health(vault, intake=service, schedules=schedules,
+                                         evidence_counter=_evidence_counter(vault, service),
+                                         index_reader=index_status)
+            lines = []
+            for entry in results:
+                age = entry["oldest_item_age_seconds"]
+                lines.append(
+                    f"- {entry['provider']} {entry['connection_id']} | {entry['health']}"
+                    f" | actionable {entry['actionable']}"
+                    + (f" | oldest {age}s" if age is not None else "")
+                    + (" | coverage gap" if entry["coverage_gap"] else "")
+                )
+            return {"connections": results, "rendered": lines}, EXIT_OK, False
+        if args.intake_action == "schedule":
+            schedules = ScheduleStore(schedule_path(vault))
+            if args.schedule_action == "show":
+                entries = []
+                for row in service._all_connections():
+                    config = schedules.get(row["id"])
+                    if config is None:
+                        continue
+                    entries.append({"connection_id": row["id"], "provider": row["provider"],
+                                    "schedule": config.model_dump(),
+                                    "state": schedules.state(row["id"])})
+                return {"schedules": entries}, EXIT_OK, False
+            service.configured_connection(args.connection)
+            if args.schedule_action == "enable":
+                config = schedules.get(args.connection) or ScheduleConfig(connection_id=args.connection)
+                if args.interval is not None:
+                    config.interval_seconds = args.interval
+                if args.page_budget is not None:
+                    config.page_budget = args.page_budget
+                if args.backlog_limit is not None:
+                    config.backlog_limit = args.backlog_limit
+                config.enabled = True
+                config.paused = False
+                schedules.upsert(config)
+                return {"schedule": config.model_dump()}, EXIT_OK, False
+            if args.schedule_action == "pause":
+                config = schedules.set_enabled(args.connection, enabled=True, paused=True)
+                return {"schedule": config.model_dump()}, EXIT_OK, False
+            config = schedules.set_enabled(args.connection, enabled=True, paused=False)
+            return {"schedule": config.model_dump()}, EXIT_OK, False
+        if args.intake_action == "run-schedule":
+            runner = ScheduledRunner(vault, intake=service,
+                                     schedules=ScheduleStore(schedule_path(vault)),
+                                     adapter_factory=_scheduled_adapter_factory(service),
+                                     credential_resolver=_credential_resolver(service))
+            results = runner.run_due()
+            lines = [f"- {run['connection_id']} | {run['outcome']}"
+                     + (f" | accepted {run['accepted']}" if "accepted" in run else "")
+                     for run in results]
+            return {"runs": results, "rendered": lines}, EXIT_OK, False
+        if args.intake_action == "catch-up":
+            runner = ScheduledRunner(vault, intake=service,
+                                     schedules=ScheduleStore(schedule_path(vault)),
+                                     adapter_factory=_scheduled_adapter_factory(service))
+            return runner.catch_up(args.connection, max_pages=args.max_pages), EXIT_OK, False
         if args.intake_action == "review":
             TriageService(vault).recover_private_candidates()
             return {"items": service.review_queue()}, EXIT_OK, False

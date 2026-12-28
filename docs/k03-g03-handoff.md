@@ -27,7 +27,7 @@ slice and the labels G03 extends.
 | Accepted without manual entry | Warranted effects approved unchanged: all apply cases | Live operator share pending G03 walkthrough |
 | Closed-loop quality | Zero duplicate canonical effects, lost writes, disclosures | Live verification pending G03 |
 | Active review time | Unavailable — no human session measured | Follow-up owner: G03 operator session |
-| Timely coverage | Unavailable — no scheduled cadence | Follow-up owner: O02; G02 used manual polls only |
+| Timely coverage | Sanitized scorecard input available from the O02 credential-free suite; live scheduled cadence not yet observed | Follow-up owner: O02 live cadence run across both Google transports |
 | Citation quality | 100% support (no-model and configured runs), target ≥90% met | Maintain on live runs |
 | Retrieval comparison | Keyword runs; hybrid explicitly unavailable without embeddings | Follow-up owner: provisioned embeddings in CI or G03 |
 
@@ -44,7 +44,7 @@ Recorded in `docs/g03-deployed-build.md` and the G03 spec/tracker; details there
 | Live operator share pending G03 walkthrough | Pending — browser walkthrough is the operator session item. |
 | Live verification pending G03 | Partially closed — deployed-build proofs for isolation, recovery, stale→renewed review, revocation, replay dedup, and a 72-surface privacy scan (zero findings) are recorded; browser live verification pending. |
 | Active review time | Open — human measurement in the operator browser session. |
-| Timely coverage | Open — O02 owner unchanged. |
+| Timely coverage | Partially closed — O02 provides the schedule, health view, and sanitized scorecard input; the live scheduled observation across both Google transports remains an operator item. |
 | Citation quality | Maintained — credential-free suite and deployed reads stay supported. |
 | Retrieval comparison (hybrid) | Open — hybrid embeddings still unavailable; unchanged. |
 
