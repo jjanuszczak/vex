@@ -1,0 +1,10 @@
+{
+  "id": "drive_trial_oversized_004",
+  "name": "Oversized trial blob",
+  "mimeType": "application/pdf",
+  "version": "1",
+  "modifiedTime": "2026-12-20T09:30:00Z",
+  "trashed": false,
+  "size": "12582912",
+  "capabilities": {"canDownload": true}
+}

@@ -20,6 +20,7 @@ DEFAULT_GOOGLE_PROVIDERS = ("gmail", "google_calendar")
 _READ_GRANTS = {
     "gmail": {"gmail.messages.readonly", "gmail.readonly"},
     "google_calendar": {"calendar.events.readonly", "calendar.readonly"},
+    "google_drive": {"drive.file"},
 }
 _FIELDS = {
     "gmail": {"sent_at", "direction", "subject", "sender", "recipients"},

@@ -1,0 +1,10 @@
+{
+  "id": "drive_trial_trashed_003",
+  "name": "Trashed trial file",
+  "mimeType": "application/pdf",
+  "version": "9",
+  "modifiedTime": "2026-12-22T08:00:00Z",
+  "trashed": true,
+  "size": "1024",
+  "capabilities": {"canDownload": true}
+}

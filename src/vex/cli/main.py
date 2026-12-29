@@ -190,7 +190,7 @@ def _parser() -> argparse.ArgumentParser:
     poll = intake_sub.add_parser("poll")
     target = poll.add_mutually_exclusive_group(required=True)
     target.add_argument("--connection-file")
-    target.add_argument("--provider", choices=DEFAULT_GOOGLE_PROVIDERS)
+    target.add_argument("--provider", choices=(*DEFAULT_GOOGLE_PROVIDERS, "google_drive"))
     poll.add_argument("--page-budget", type=int, default=2)
     intake_sub.add_parser("health", help="one safe health result per authorized connection")
     schedule = intake_sub.add_parser("schedule", help="inspect and manage the bounded poll schedule")
@@ -444,6 +444,27 @@ def _read_whatsapp_config(service: Any, connection_id: str) -> dict[str, Any] | 
         return None
 
 
+def _drive_config_path(service: Any, connection_id: str) -> Path:
+    """Picker-selected file sidecar lives with intake state, outside the vault and Git."""
+    return service.path.parent / "drive_connections" / f"{connection_id}.json"
+
+
+def _write_drive_config(service: Any, connection_id: str, config: dict[str, Any]) -> None:
+    path = _drive_config_path(service, connection_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(config, sort_keys=True))
+
+
+def _read_drive_config(service: Any, connection_id: str) -> dict[str, Any] | None:
+    path = _drive_config_path(service, connection_id)
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text())
+    except (json.JSONDecodeError, OSError):
+        return None
+
+
 def _scheduled_adapter_factory(service: Any):
     """Build configured provider adapters for scheduled runs; credentials stay in the client."""
 
@@ -463,6 +484,17 @@ def _scheduled_adapter_factory(service: Any):
             return GwsCliSnapshotAdapter(client, connection,
                 calendar_ids={connection.collection_ref}, policy_version=policy.version,
                 time_zone="Asia/Manila", days_back=2, days_forward=14, page_size=2)
+        if connection.provider == "google_drive":
+            from vex.connectors.google_drive import DriveAdapter, GwsCliDriveClient
+            config = _read_drive_config(service, connection_id)
+            if not config or not config.get("file_ids"):
+                raise CliError("invalid_input",
+                    "Drive connection has no saved Picker selection; run intake poll --connection-file first")
+            client = GwsCliDriveClient()
+            return DriveAdapter(client, connection, file_ids=frozenset(config["file_ids"]),
+                policy_version=policy.version,
+                content_trial_files=frozenset(config.get("content_trial_file_ids") or ()),
+                publish_urls=bool(config.get("publish_urls", False)), page_size=2)
         if connection.provider == "whatsapp":
             from vex.connectors.whatsapp import (
                 IdentityMapper, MacOSKeychainSecret, SyncSupervisor,
@@ -479,7 +511,7 @@ def _scheduled_adapter_factory(service: Any):
                 policy_version=policy.version, window_days=int(config.get("window_days", 30)),
                 page_size=2)
         raise CliError("unsupported_provider",
-                       "scheduled polling supports configured Gmail, Calendar, and WhatsApp")
+                       "scheduled polling supports configured Gmail, Calendar, Drive, and WhatsApp")
 
     return factory
 
@@ -718,7 +750,16 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
                 if active_google_account(auth_client, (args.provider,)) != connection.account_ref:
                     raise CliError("account_binding_changed", "active Google account differs from the vault binding",
                                    EXIT_FORBIDDEN)
-                config_data = {"calendar_ids": [connection.collection_ref]}
+                if args.provider == "google_drive":
+                    saved = _read_drive_config(service, google_connection_id(args.provider)) or {}
+                    if not saved.get("file_ids"):
+                        raise CliError("invalid_input",
+                            "Drive connection has no saved Picker selection; run intake poll --connection-file first")
+                    config_data = {"file_ids": saved["file_ids"],
+                                   "content_trial_file_ids": saved.get("content_trial_file_ids") or [],
+                                   "publish_urls": bool(saved.get("publish_urls", False))}
+                else:
+                    config_data = {"calendar_ids": [connection.collection_ref]}
             else:
                 try:
                     config_data = _read_json(args.connection_file)
@@ -782,17 +823,41 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
                 _write_whatsapp_config(service, connection.connection_id,
                     {"chat_ids": list(chat_ids), "store_dir": store_dir,
                      "window_days": int(config_data.get("window_days", 30))})
+            elif connection.provider == "google_drive":
+                from vex.connectors.google_drive import DriveAdapter, GwsCliDriveClient
+                file_ids = config_data.get("file_ids")
+                if not isinstance(file_ids, list) or not file_ids or not all(
+                        isinstance(item, str) and item for item in file_ids):
+                    raise CliError("invalid_input",
+                                   "Drive connection requires an explicit Picker-selected file allowlist")
+                content_trial = config_data.get("content_trial_file_ids") or []
+                if not isinstance(content_trial, list) or not set(content_trial) <= set(file_ids):
+                    raise CliError("invalid_input",
+                                   "content trial files must be a subset of the selection")
+                publish_urls = bool(config_data.get("publish_urls", False))
+                try:
+                    client = GwsCliDriveClient()
+                except ValueError as exc:
+                    raise CliError("gwscli_unavailable",
+                                   "install the pinned gwscli executable") from exc
+                adapter = DriveAdapter(client, connection, file_ids=frozenset(file_ids),
+                    policy_version=policy.version, content_trial_files=frozenset(content_trial),
+                    publish_urls=publish_urls, page_size=int(config_data.get("page_size", 25)))
+                _write_drive_config(service, connection.connection_id,
+                    {"file_ids": list(file_ids), "content_trial_file_ids": list(content_trial),
+                     "publish_urls": publish_urls})
             else:
                 raise CliError("unsupported_provider",
-                               "intake poll supports configured Gmail, Calendar, and WhatsApp")
+                               "intake poll supports configured Gmail, Calendar, Drive, and WhatsApp")
             from vex.connectors.gmail.adapter import GmailProtocolError
             from vex.connectors.google_calendar.snapshot import SnapshotProtocolError
+            from vex.connectors.google_drive import DriveProtocolError
             from vex.connectors.whatsapp import WhatsAppProtocolError
             from vex.source_contract import AuthorizationAdapterError, RetryableAdapterError
             try:
                 result = service.run_poll(adapter, page_budget=args.page_budget,
                                           connection_id=connection.connection_id)
-            except (GmailProtocolError, SnapshotProtocolError, WhatsAppProtocolError,
+            except (GmailProtocolError, SnapshotProtocolError, DriveProtocolError, WhatsAppProtocolError,
                     AuthorizationAdapterError, RetryableAdapterError) as exc:
                 raise CliError("provider_poll_failed", str(exc), EXIT_FAILURE) from exc
             return {**result, "queue": service.status()["counts"],

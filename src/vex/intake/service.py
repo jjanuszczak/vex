@@ -90,6 +90,28 @@ def _state_path(vault: Vault) -> Path:
     return root / "state.sqlite3"
 
 
+def _drive_version_order(source: Any, incoming_revision: str | None,
+                         head_revision: str | None) -> str | None:
+    """Numeric ordering for Drive versions, which are monotonic per file.
+
+    C03 coordinates this with I01: equal timestamps with different versions
+    resolve numerically instead of holding in review. Returns None when numeric
+    ordering is unavailable and timestamp evidence must decide.
+    """
+    if source.origin.provider != "google_drive" or not incoming_revision or not head_revision:
+        return None
+    try:
+        incoming = int(incoming_revision)
+        head = int(head_revision)
+    except ValueError:
+        return None
+    if incoming < head:
+        return "older"
+    if incoming > head:
+        return "newer"
+    return "same"
+
+
 class IntakeService:
     """Durable per-vault intake queue and source writer."""
 
@@ -522,13 +544,16 @@ class IntakeService:
                 # The provider may reuse an opaque revision on delete, so a delete
                 # with the head revision is a real upstream deletion, not a replay.
                 return self._finalize(job["id"], worker, "processed", None, artifact_id=head["artifact_id"])
-            if source.origin.source_updated_at and head["updated_at"]:
+            drive_order = _drive_version_order(source, job["revision"], head["revision"])
+            if drive_order == "older":
+                return self._finalize(job["id"], worker, "processed", None, artifact_id=head["artifact_id"])
+            if drive_order is None and source.origin.source_updated_at and head["updated_at"]:
                 incoming = source.origin.source_updated_at.isoformat()
                 if incoming < head["updated_at"]:
                     return self._finalize(job["id"], worker, "processed", None, artifact_id=head["artifact_id"])
                 if incoming == head["updated_at"]:
                     return self._finalize(job["id"], worker, "policy_review", "freshness_ambiguous")
-            elif head["revision"]:
+            elif drive_order is None and head["revision"]:
                 return self._finalize(job["id"], worker, "policy_review", "freshness_ambiguous")
         existing = next((doc for doc in snapshot.documents.values()
                          if doc.source_fields and source_identity(self.vault.vault_id, doc.source_fields)

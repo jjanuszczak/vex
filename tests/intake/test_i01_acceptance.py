@@ -111,6 +111,38 @@ def test_same_timestamp_different_revision_is_held_for_review(tmp_path: Path) ->
     assert len(documents) == 1
 
 
+def test_drive_numeric_version_ordering_resolves_equal_timestamps(tmp_path: Path) -> None:
+    """C03 coordination: Drive versions are monotonic, so order them numerically."""
+    service, vault = setup_service(tmp_path)
+    drive = ConnectionConfig(vault_id=vault.vault_id, provider="google_drive", connection_id="conn_drive")
+    service.configure(drive, PolicyRule(vault_id=vault.vault_id, provider="google_drive",
+        connection_id="conn_drive", source_kinds=frozenset({"file"}), owner_id="owner_local",
+        version="policy-1", confirm_audience=True, allowed_fields=frozenset({"name", "media_type"})))
+    base = json.loads((ROOT / "tests/fixtures/sources/valid/drive-file.json").read_text())
+    base["origin"]["connection_id"] = "conn_drive"
+    v3 = json.loads(json.dumps(base))
+    v3["origin"]["revision"] = "3"
+    service.accept_batch("conn_drive", AdapterBatch(connection_id="conn_drive",
+        items=[validate_source_input(v3)]))
+    assert service.process_next()["status"] == "processed"
+    # Same timestamp, newer Drive version: numeric ordering processes it.
+    v4 = json.loads(json.dumps(base))
+    v4["origin"]["revision"] = "4"
+    v4["details"]["name"] = "Renamed.pdf"
+    service.accept_batch("conn_drive", AdapterBatch(connection_id="conn_drive",
+        items=[validate_source_input(v4)]))
+    assert service.process_next()["status"] == "processed"
+    # An older snapshot after the newer version is ignored, not held.
+    v2 = json.loads(json.dumps(base))
+    v2["origin"]["revision"] = "2"
+    service.accept_batch("conn_drive", AdapterBatch(connection_id="conn_drive",
+        items=[validate_source_input(v2)]))
+    assert service.process_next()["status"] == "processed"
+    documents = [d for d in load_snapshot(vault).documents.values() if d.source_fields]
+    assert len(documents) == 1
+    assert documents[0].source_fields.details.name == "Renamed.pdf"
+
+
 def test_matching_source_across_differently_scoped_connections(tmp_path: Path) -> None:
     service, vault = setup_service(tmp_path)
     archive = ConnectionConfig(vault_id=vault.vault_id, provider="gmail",

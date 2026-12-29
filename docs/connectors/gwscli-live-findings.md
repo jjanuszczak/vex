@@ -45,6 +45,20 @@ Not established: that an external organizer caused the refusal; that event descr
 
 See the [Gmail adapter](gmail.md) for its current contract and live gate.
 
+## Google Drive live and transport findings (C03, 2026-12-29)
+
+Qualified the pinned `gwscli` 1.0.6.1026726559 Drive surface against the C03 selected-file contract with read-only calls on the authorized operator session, which has `drive.file` granted (additional session grants are allowed). No private file identity or content is recorded here.
+
+- `drive get_file_metadata --fileId` returned id, title, mimeType, trashed, modifiedTime, etag, fileSize, viewUrl, capabilities, and downloadRestriction for a real file, and the returned id matched the requested id. An unknown/unselected id returned a structured `isError` envelope ("Item not found"), so the read boundary rejects IDs outside the grant.
+- The metadata response does not expose Drive `version`, `md5Checksum`, `sha256Checksum`, or `capabilities.canDownload`. The CLI transport therefore cannot satisfy revision-polling mode. Vex runs it in current-state mode (opaque etag revision, timestamp ordering, ambiguous updates held in review) and versioned revision polling uses the Drive API v3 baseline client with the C03 field mask.
+- `drive download_file_content --fileId` downloads blob content to a local file path returned in the JSON (`filePath`). Without `-o` the CLI defaults to a `drive_downloads/` directory in the working directory, so Vex always passes `-o` inside a disposable private directory and verifies the returned path stays within it. With `--exportMimeType application/pdf` it exports a native Google Doc to PDF, verified live (the native document produced an 8-page PDF). The CLI help documents a 10 MB export limit; Vex enforces a 10 MiB ceiling before and during transfer and cleans the disposable destination on success and failure.
+- Error shapes differ by action: metadata errors arrive as a JSON `isError` envelope on stdout with exit 0; content errors arrive on stderr as `Error: ... (status NNN)` with a nonzero exit. Both map to typed codes: 404/403 file-unavailable, 401/quota/5xx retryable, revoked or insufficient scope authorization.
+- `gwscli drive get_file_metadata --show-scopes` lists `drive.file` among supported and recommended minimal scopes.
+- Established: metadata read of a real file, unselected-ID rejection, blob-download shape, native Doc-to-PDF export shape, and error-shape mapping.
+- Not established: Picker consent in the Vex app OAuth context, account-specific selection binding, edit/replay on a real file, access removal and restore, and a live Meet/Drive backing-file match. These remain operator-session gates in the [C03 spec](../../planning/work-packages/c03-google-drive-files.md); C02 is not built, so dedup acceptance runs against a C02 fixture.
+
+See the [Gmail adapter](gmail.md) for its current contract and live gate.
+
 ## CRM-logic behavior used as reference
 
 The design reference was `/Users/johnjanuszczak/Projects/crm-logic` and its `crm-ingest-gws` skill/workflow. It uses community `gws`, not Google's sponsored `gwscli`. We reviewed it as a behavioral example; Vex is the implementation target. No changes were made to crm-logic, whose working tree had unrelated local changes that were preserved.
