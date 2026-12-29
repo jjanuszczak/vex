@@ -501,6 +501,102 @@ def test_incremental_delete_entries_advance_without_lookup() -> None:
     assert not [c for name, c in client.calls if name == "show_message"]  # deletions stay disabled
 
 
+# --- Restricted evidence capture (I01 handoff) ---
+
+
+class TestEvidenceKey:
+    def get_key(self, vault_id: str) -> bytes:
+        return b"k" * 32
+
+
+def test_bootstrap_captures_text_as_restricted_evidence_and_keeps_it_out_of_items() -> None:
+    client = FakeWacliClient()
+    client.list_by_chat[DM_ALLOWED] = [fixture("messages_text.json")]
+    adapter = make_adapter(client, chat_ids=frozenset({DM_ALLOWED}))
+    captured: list[tuple[str | None, str]] = []
+
+    def record(connection, source, content, state):
+        captured.append((content, state))
+        return f"wa_evidence_ref@{len(captured)}"
+
+    adapter.evidence_capture = record
+    result = adapter.poll(PollRequest(connection=make_connection()))
+    assert [state for _, state in captured] == ["present", "present"]
+    assert captured[0][0].startswith("Synthetic fixture text")
+    assert len(result.batch.items) == 2
+    for index, item in enumerate(result.batch.items, start=1):
+        assert item.evidence_ref == f"wa_evidence_ref@{index}"
+        assert "Synthetic fixture text" not in item.model_dump_json()
+
+
+def test_incremental_journal_routes_text_to_restricted_evidence() -> None:
+    client = FakeWacliClient()
+    adapter = make_adapter(client, chat_ids=frozenset({DM_ALLOWED}))
+    first = adapter.poll(PollRequest(connection=make_connection()))
+    client.changes_queue = [fixture("journal_mixed.json")]
+    row = wacli_row("MSG_MIX_01", DM_ALLOWED)
+    client.show_by_msg[(DM_ALLOWED, "MSG_MIX_01")] = row
+    captured: list[tuple[str | None, str]] = []
+
+    def record(connection, source, content, state):
+        captured.append((content, state))
+        return "wa_evidence_ref@1"
+
+    adapter.evidence_capture = record
+    result = adapter.poll(PollRequest(connection=make_connection(), checkpoint=first.proposed_checkpoint))
+    assert captured == [(row["Text"], "present")]
+    assert result.batch.items[0].evidence_ref == "wa_evidence_ref@1"
+
+
+def test_evidence_state_covers_empty_and_unavailable_text() -> None:
+    client = FakeWacliClient()
+    adapter = make_adapter(client, chat_ids=frozenset({DM_ALLOWED}))
+    first = adapter.poll(PollRequest(connection=make_connection()))
+    empty = wacli_row("MSG_EMPTY", DM_ALLOWED)
+    empty["Text"] = ""
+    missing = wacli_row("MSG_MISSING", DM_ALLOWED)
+    del missing["Text"]
+    client.changes_queue = [{"store_id": STORE,
+        "changes": [change(1, "upsert", DM_ALLOWED, "MSG_EMPTY"),
+                    change(2, "upsert", DM_ALLOWED, "MSG_MISSING")],
+        "has_more": False, "next_checkpoint": "journal_next_e"}]
+    client.show_by_msg[(DM_ALLOWED, "MSG_EMPTY")] = empty
+    client.show_by_msg[(DM_ALLOWED, "MSG_MISSING")] = missing
+    states: list[str] = []
+    adapter.evidence_capture = lambda connection, source, content, state: (
+        states.append(state), "wa_evidence_ref@1")[1]
+    result = adapter.poll(PollRequest(connection=make_connection(), checkpoint=first.proposed_checkpoint))
+    assert states == ["empty", "unavailable"]
+    assert len(result.batch.items) == 2
+
+
+def test_without_capture_hook_items_carry_no_evidence_ref_and_no_text() -> None:
+    client = FakeWacliClient()
+    client.list_by_chat[DM_ALLOWED] = [fixture("messages_text.json")]
+    adapter = make_adapter(client, chat_ids=frozenset({DM_ALLOWED}))
+    result = adapter.poll(PollRequest(connection=make_connection()))
+    for item in result.batch.items:
+        assert item.evidence_ref is None
+        assert "Synthetic fixture text" not in item.model_dump_json()
+
+
+def test_captured_text_reopens_offline_from_the_restricted_store(tmp_path) -> None:
+    from vex.intake.evidence import EvidenceStore
+
+    store = EvidenceStore(tmp_path / "evidence", TestEvidenceKey())
+    client = FakeWacliClient()
+    client.list_by_chat[DM_ALLOWED] = [fixture("messages_text.json")]
+    adapter = make_adapter(client, chat_ids=frozenset({DM_ALLOWED}))
+    adapter.evidence_capture = store.capture_callback(actor_id="test:actor", audience="private-vault")
+    result = adapter.poll(PollRequest(connection=make_connection()))
+    reference, revision = result.batch.items[0].evidence_ref.split("@")
+    payload = store.read(reference=reference, revision=revision, vault_id="vault_wa_test",
+                         connection_id="conn_pilot_wa", actor_id="test:actor",
+                         allowed_actor_id="test:actor")
+    assert payload["state"] == "present"
+    assert "Synthetic fixture text" in payload["content"]
+
+
 # --- Sync supervisor ---
 
 

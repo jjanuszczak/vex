@@ -85,7 +85,8 @@ class WhatsAppAdapter:
                  chat_ids: frozenset[str], policy_version: str,
                  window_days: int = DEFAULT_BOOTSTRAP_WINDOW_DAYS,
                  page_size: int = DEFAULT_PAGE_SIZE,
-                 clock: Callable[[], datetime] | None = None):
+                 clock: Callable[[], datetime] | None = None,
+                 evidence_capture: Callable[[ConnectionConfig, SourceInput, str | None, str], str] | None = None):
         if connection.provider != "whatsapp":
             raise ValueError("WhatsApp adapter requires a whatsapp connection")
         if not chat_ids:
@@ -105,6 +106,7 @@ class WhatsAppAdapter:
         self.window_days = window_days
         self.page_size = page_size
         self.clock = clock or (lambda: datetime.now(UTC))
+        self.evidence_capture = evidence_capture
         self._ordered_chats = tuple(sorted(self.chat_ids))
 
     @property
@@ -286,7 +288,7 @@ class WhatsAppAdapter:
                                  connection_id=self.connection.connection_id,
                                  chat_ids=self.chat_ids, clock=self.clock)
             if mapped is not None:
-                items.append(mapped)
+                items.append(self._with_evidence(mapped, row))
         return self._batch(items, dataclasses.replace(cp, journal_token=next_token),
                            bool(page.get("has_more")))
 
@@ -316,12 +318,26 @@ class WhatsAppAdapter:
             except (MalformedMessage, ValueError) as exc:
                 raise WhatsAppProtocolError("message_metadata_invalid") from exc
             if mapped is not None:
-                items.append(mapped)
+                items.append(self._with_evidence(mapped, message))
         return items
 
     def _batch(self, items: list[SourceInput], cp: WhatsAppCheckpoint, more: bool) -> PollBatch:
         return PollBatch(batch=AdapterBatch(connection_id=self.connection.connection_id, items=items),
                          proposed_checkpoint=_encode(cp), has_more=more)
+
+    def _with_evidence(self, mapped: SourceInput, row: dict[str, Any]) -> SourceInput:
+        """Capture the message text as restricted evidence and attach its reference.
+
+        The text never enters the queue; only the opaque reference travels with the
+        source input. Mirrors the Gmail/Calendar evidence-capture handoff.
+        """
+        if self.evidence_capture is None:
+            return mapped
+        text = row.get("Text")
+        content = text if isinstance(text, str) else None
+        state = "present" if content else "empty" if content == "" else "unavailable"
+        reference = self.evidence_capture(self.connection, mapped, content, state)
+        return mapped.model_copy(update={"evidence_ref": reference})
 
     def normalize_webhook(self, connection: ConnectionConfig,
                           delivery: VerifiedWebhookDelivery) -> AdapterBatch:
