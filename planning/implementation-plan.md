@@ -19,6 +19,8 @@ G02 accepted the bounded Gmail and Calendar pilot. The next local milestone pair
 
 K01, K02, K03, T01, and T02 are now Complete, and G03 is in progress pending its operator session. The next local milestone is **O01 (daily CRM operations)**, which is unblocked (start after G02, accept after L04 and I05). A new agent session can pick it up from the [O01 handoff](../docs/o01-handoff.md); O02 follows to enable K03's timely-coverage measurement.
 
+O01, O02, and C04 (WhatsApp, including its restricted-evidence capture handoff and the 2026-12-29 operator triage run) are now Complete; G03 remains in progress pending its operator session. The current connector focus is **C03 (Google Drive files)**, which is unblocked (start after F03, accept after F01, I01, I04, F04). A new agent session can pick it up from the [C03 handoff](../docs/c03-handoff.md); C01, C02, and C05 complete the first-connector set that G04 accepts.
+
 | Timing | Delivery |
 | --- | --- |
 | First local iteration | K01 context and citation fixtures, K02 research and lead review fixtures, K03 baseline scorecard, O01 Task and Activity workflows, and O02 read-only intake health. |
