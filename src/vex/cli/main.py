@@ -182,6 +182,7 @@ def _parser() -> argparse.ArgumentParser:
     execute_p = sub.add_parser("execute")
     execute_p.add_argument("file")
     sub.add_parser("validate")
+    sub.add_parser("doctor", help="bounded read-only installation diagnostics")
     find = sub.add_parser("search")
     find.add_argument("query")
     _add_filters(find)
@@ -797,6 +798,11 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
         return {"vault_id": vault.vault_id, "root": str(vault.root)}, EXIT_OK, False
     if command == "setup":
         return setup_personal(args.path), EXIT_OK, False
+    if command == "doctor":
+        # U03: completed diagnostic exits 0 even with issues; vault selection is handled
+        # inside the diagnostic so an absent or invalid vault reports instead of failing.
+        from vex.cli.doctor import run_doctor
+        return run_doctor(args.vault), EXIT_OK, False
     vault = _selected_vault(args.vault)
     if command == "brief":
         return _run_brief(vault, args), EXIT_OK, False
