@@ -1,6 +1,6 @@
 ---
 name: vex-daily-operations
-description: Run daily CRM operations in a Vex vault: grouped Task review and lifecycle actions, authorized Activity and meeting closeout, owner handover, Lead conversion, and weekly pipeline exception review. Apply routine operations directly and stage material commercial changes for review.
+description: "Run daily CRM operations in a Vex vault: grouped Task review and lifecycle actions, authorized Activity and meeting closeout, owner handover, Lead conversion, and weekly pipeline exception review. Apply routine operations directly and stage material commercial changes for review."
 ---
 
 # Daily CRM operations
