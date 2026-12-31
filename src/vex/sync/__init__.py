@@ -3,6 +3,7 @@
 from .engine import (
     install_bare_repo_gate,
     inspect_conflict,
+    receive_sync,
     resolve_conflict,
     sync,
     validate_candidate,
@@ -27,6 +28,7 @@ __all__ = [
     "SyncResult",
     "install_bare_repo_gate",
     "inspect_conflict",
+    "receive_sync",
     "resolve_conflict",
     "sync",
     "validate_candidate",
