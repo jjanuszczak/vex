@@ -63,3 +63,14 @@ Integrated walkthrough (synthetic remotes, no network, scratch state):
 - One diagnostic failure was exercised: a dirty worktree was reported independently by `vex doctor` with exit 0 and the ordered contract; an invalid vault selection was reported with dependents skipped.
 
 Status: U01, U02, U03 and U05 are Complete on fixture evidence. Open live items stay with the authorized operator: the live private GitHub clone (U01), hosted-protected branch acceptance (U02, T01), live Drive lookup and provider discovery (U05, gated on C03), and WhatsApp text-search qualification (U05, C04). C03 remains In progress with its remaining live criteria; G03 remains In progress.
+
+## Second-wave results (2026-12-31)
+
+U04, U06, U07 and U09 ran concurrently in isolated worktrees. Ownership stayed disjoint; no package required a parser change, and U04's dispatch-only CLI pre-poll verification landed without sequencing conflicts. Repository checks on the integrated branch: lock check, locked sync, Ruff clean, full pytest **617 passed, 2 skipped**, build green.
+
+- **U04** extends `vex-setup` with provider-specific setup and pre-poll verification (session mailbox, read grants, WhatsApp linked account and store health); 11 fixture walkthroughs cover the full acceptance matrix. Drive readiness is reported independently through the merged C03 path. Open: live account qualification (operator), and a filed I01 re-enable gap for revoked connections.
+- **U06** adds the `vex-triage` first-run entry point and two installed-CLI walkthroughs (local-only and two-clone routes) over a synthetic referral with an existing Organization, a new Contact, and a reviewed Task; selected-effect apply, replay, stale renewal, denial, defer, and metadata/evidence separation are proven. Open: one live provider first-run review with operator decisions.
+- **U07** delivers the `vex-team-intake` skill, roster template, and `vex.intake.roster` contract v1; four O02-fixture rehearsals cover same-scope claims, reviewers without evidence access, and ordinary/interrupted handovers. Roster and recovery handoff inputs are published for U08 and U10. Open: live takeover/scheduled observation and hosted-membership verification (T01/G03); roster CLI surface is a follow-up.
+- **U09** adds the additive relationship-handoff section to `vex-daily-operations` and nine tests proving subset transfer, ambiguous identity, expired preview, absent grant, and second-clone retrieval after publication. Open: live operator handoff walkthrough; hosted revocation stays with T01/U10.
+
+Status: U04, U06, U07 and U09 are Complete on fixture evidence; U06 and U07 acceptance dependencies (U04) are satisfied. Remaining U0x work: U08 (start after O02; accept after U03, U05, U06, U07 — all now Complete) and U10 (start after T01; recovery slice independent; deployed offboarding slice gated on G03; accept after U01, U07, U09 — now Complete — and G03).

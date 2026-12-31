@@ -261,6 +261,14 @@ uv run --locked vex --vault ~/Vex/personal intake poll --provider google_calenda
 uv run --locked vex --vault ~/Vex/personal intake review
 ```
 
+Connection-file Google polls verify the active session mailbox and read grant, and WhatsApp
+polls verify the linked account and store health, before the first poll runs; a missing or
+wrong tool is reported by `vex doctor` rather than guessed. The
+[`vex-setup`](../.agents/skills/vex-setup/SKILL.md) skill covers selective connections,
+WhatsApp capture, and Drive trial files; the
+[`vex-team-intake`](../.agents/skills/vex-team-intake/SKILL.md) skill assigns who runs and
+reviews each scope on a team.
+
 The defaults use a seven-day Gmail lookback, a Calendar window from two days
 back through fourteen days ahead in Asia/Manila, and a page size of two. Repeat
 setup to resume with the same vault and account. A changed account stops polling
