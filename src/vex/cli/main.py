@@ -547,7 +547,8 @@ def _run_drive_ingestion(vault, service: Any, args):
         auth_client = GwsCliGmailClient()
         drive_client = GwsCliDriveClient()
     except ValueError as exc:
-        raise CliError("gwscli_unavailable", "install the pinned gwscli executable") from exc
+        raise CliError("gwscli_unavailable",
+                       "install the pinned gwscli executable", EXIT_FAILURE) from exc
     try:
         if args.intake_action == "drive-link":
             result = ingest_drive_link(
@@ -889,7 +890,8 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
                 try:
                     auth_client = GwsCliGmailClient()
                 except ValueError as exc:
-                    raise CliError("gwscli_unavailable", "install the pinned gwscli executable") from exc
+                    raise CliError("gwscli_unavailable",
+                                   "install the pinned gwscli executable", EXIT_FAILURE) from exc
                 if active_google_account(auth_client, (args.provider,)) != connection.account_ref:
                     raise CliError("account_binding_changed", "active Google account differs from the vault binding",
                                    EXIT_FORBIDDEN)
@@ -906,6 +908,25 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
             else:
                 connection, policy, config_data = _read_connection_file(vault, args.connection_file)
                 service.configure(connection, policy)
+                if connection.provider == "gmail" and not connection.account_ref:
+                    raise CliError("invalid_input",
+                                   "Gmail connection requires the explicitly authorized mailbox account_ref")
+                if connection.account_ref and connection.provider in {
+                        "gmail", "google_calendar", "google_drive"}:
+                    # U04: verify the active session mailbox and read grants before the first poll.
+                    try:
+                        auth_client = GwsCliGmailClient()
+                    except ValueError as exc:
+                        raise CliError("gwscli_unavailable",
+                                       "install the pinned gwscli executable", EXIT_FAILURE) from exc
+                    try:
+                        active = active_google_account(auth_client, (connection.provider,))
+                    except IntakeFailure as exc:
+                        raise CliError(exc.code, str(exc), EXIT_FAILURE) from exc
+                    if active != connection.account_ref:
+                        raise CliError("account_binding_changed",
+                                       "active Google account differs from the vault binding",
+                                       EXIT_FORBIDDEN)
             if connection.provider == "gmail":
                 from vex.connectors.gmail import GmailAdapter
                 client = GwsCliGmailClient(allow_thread_metadata_reads=True,
@@ -917,7 +938,11 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
                 from vex.connectors.google_calendar import GwsCliCalendarClient, GwsCliSnapshotAdapter
                 if not connection.collection_ref or config_data.get("calendar_ids") != [connection.collection_ref]:
                     raise CliError("invalid_input", "Calendar ID must be explicitly allowlisted")
-                client = GwsCliCalendarClient()
+                try:
+                    client = GwsCliCalendarClient()
+                except ValueError as exc:
+                    raise CliError("gwscli_unavailable",
+                                   "install the pinned gwscli executable", EXIT_FAILURE) from exc
                 adapter = GwsCliSnapshotAdapter(client, connection,
                     calendar_ids={connection.collection_ref}, policy_version=policy.version,
                     time_zone=str(config_data.get("time_zone", "Asia/Manila")),
@@ -926,8 +951,8 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
                     page_size=int(config_data.get("page_size", 2)))
             elif connection.provider == "whatsapp":
                 from vex.connectors.whatsapp import (
-                    IdentityMapper, MacOSKeychainSecret, SyncSupervisor,
-                    WacliCliClient, WhatsAppAdapter)
+                    AuthorizationError, IdentityMapper, MacOSKeychainSecret, StoreUnavailableError,
+                    SyncSupervisor, WacliCliClient, WacliClientError, WhatsAppAdapter)
                 chat_ids = config_data.get("chat_ids")
                 if not isinstance(chat_ids, list) or not chat_ids:
                     raise CliError("invalid_input",
@@ -940,7 +965,32 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
                     client = WacliCliClient(store_dir=store_dir)
                 except ValueError as exc:
                     raise CliError("wacli_unavailable",
-                                   "install the pinned wacli executable") from exc
+                                   "install the pinned wacli executable", EXIT_FAILURE) from exc
+                # U04: verify the linked account and store health before any content read.
+                try:
+                    health = client.doctor()
+                except AuthorizationError as exc:
+                    raise CliError("wacli_pairing_required",
+                                   "pair the intended WhatsApp account before polling",
+                                   EXIT_FAILURE) from exc
+                except StoreUnavailableError as exc:
+                    raise CliError("whatsapp_store_unavailable",
+                                   "the bound WhatsApp store is missing or unreadable",
+                                   EXIT_FAILURE) from exc
+                except WacliClientError as exc:
+                    raise CliError("provider_poll_failed",
+                                   "WhatsApp health check failed", EXIT_FAILURE) from exc
+                if health.get("session_revoked") is True:
+                    raise CliError("wacli_session_revoked",
+                                   "the linked WhatsApp session was revoked", EXIT_FAILURE)
+                if health.get("authenticated") is not True:
+                    raise CliError("wacli_pairing_required",
+                                   "the WhatsApp session is not authenticated; pairing was "
+                                   "cancelled or incomplete", EXIT_FAILURE)
+                if connection.account_ref is not None and health.get("linked_jid") != connection.account_ref:
+                    raise CliError("account_binding_changed",
+                                   "linked WhatsApp account differs from the vault binding",
+                                   EXIT_FORBIDDEN)
                 secret = MacOSKeychainSecret().get_secret(vault.vault_id, connection.connection_id)
                 identity = IdentityMapper(secret, self_jid=connection.account_ref)
                 adapter = WhatsAppAdapter(client, sync_supervisor=SyncSupervisor(client),
@@ -958,7 +1008,7 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
                     client = GwsCliDriveClient()
                 except ValueError as exc:
                     raise CliError("gwscli_unavailable",
-                                   "install the pinned gwscli executable") from exc
+                                   "install the pinned gwscli executable", EXIT_FAILURE) from exc
                 adapter = DriveAdapter(client, connection, file_ids=frozenset(file_ids),
                     policy_version=policy.version, content_trial_files=frozenset(content_trial),
                     publish_urls=publish_urls, page_size=int(config_data.get("page_size", 25)))

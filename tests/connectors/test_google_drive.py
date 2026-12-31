@@ -830,6 +830,10 @@ def test_intake_poll_cli_accepts_a_drive_selection(tmp_path, monkeypatch, capsys
     from vex.intake.evidence import MacOSKeychain
 
     monkeypatch.setattr("shutil.which", lambda name: "/usr/local/bin/gwscli")
+    from vex.connectors.gmail import GwsCliGmailClient
+    monkeypatch.setattr(GwsCliGmailClient, "session_status",
+                        lambda self: ("pilot@example.test",
+                                      {"https://www.googleapis.com/auth/drive.file"}))
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setenv("VEX_EVIDENCE_DIR", str(tmp_path / "evidence"))
     monkeypatch.setattr(MacOSKeychain, "get_key", lambda self, vault_id: b"k" * 32)
