@@ -62,7 +62,7 @@ Without `--vault`, Vex selects the nearest parent containing `vex-vault.json`. I
 | `vex review ID --dismiss --expected-revision REV --operation-id ID --reason CODE` | Dismiss a private candidate, remove it from the active queue, retain deduplication state and purge its captured evidence. Published proposal dismissal still uses the existing proposal writer. |
 | `vex review ID --defer --expected-revision REV --operation-id ID [--reason CODE]` | Mark a private candidate deferred while leaving it visible in the queue. Deferral creates no Markdown or provider call. |
 | `vex triage --source ID [--policy-file FILE] [--effects-file FILE]` | Accept an accepted Source Artifact ID or private `candidate_ID` from `intake review`. Candidate triage checks current access/evidence/policy, assembles I04 context and can stage selectable CRM effects from a private JSON file outside the repository. It never applies effects. Existing accepted-source routing and explicit routine Activity policy behavior remain separate. |
-| `vex sync [--remote NAME] [--branch BRANCH]` | Sync the current branch's configured upstream. Supply remote and branch when the checkout has no configured upstream. A vault with no remote returns `local_only`. |
+| `vex sync [--remote NAME] [--branch BRANCH] [--receive-only]` | Sync the current branch's configured upstream. Supply remote and branch when the checkout has no configured upstream. A vault with no remote returns `local_only`. `--receive-only` fetches and fast-forwards only, never publishes local commits, and returns `receive_refused` (exit 4) when the remote branch is missing, outgoing commits exist, or histories diverged. |
 | `vex conflict show ID` | Read saved base, local and incoming versions for a conflict. |
 | `vex conflict resolve ID --from DIR` | Apply the explicit path resolutions described in the conflict bundle. |
 
@@ -86,8 +86,14 @@ For `execute`, JSON mode writes the native F02 result to stdout. Other commands 
 | 1 | I/O, recovery, unavailable dependency or remote failure |
 | 2 | Invalid usage/input, unsupported operation or failed validation |
 | 3 | Requested record or pending proposal absent |
-| 4 | Stale revision, operation conflict, merge conflict, dirty worktree or remote advance |
+| 4 | Stale revision, operation conflict, merge conflict, dirty worktree, remote advance, or a refused receive-only sync |
 | 5 | Forbidden request or vault identity mismatch |
+
+## Diagnostics
+
+`vex doctor` runs bounded, read-only installation diagnostics. With `--json` it emits the CLI envelope wrapping the U03 report contract v1: `report_version`, a sanitized `vault_id`, and an ordered `checks` list where each entry has a stable `id`, a status from `ok`, `needs_attention`, `unavailable`, `skipped`, a stable `reason`, and optional safe `details` and a supported `next_action`. Check order is Vex runtime, vault selection, Git branch/upstream/worktree, provider tool presence and pinned versions, configured connection health and schedule state, then index status.
+
+A completed diagnostic exits 0 even when checks report issues; standard usage and internal-failure exits still apply. An absent or invalid vault selection reports `vault_missing`/`vault_invalid` and skips vault-dependent checks; a connector-free vault never fails for a missing provider. Doctor performs no poll, fetch, login, install, checkout write, or index rebuild, and never prints credentials, remote URLs, account emails, provider text, checkpoint values, evidence paths, or command output. An offline pass reports last observed health with unverified remote or grant state. See `planning/work-packages/u03-vex-doctor.md` for the full contract.
 
 ## Daily CRM operations
 

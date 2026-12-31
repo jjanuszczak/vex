@@ -42,6 +42,11 @@ For team access through the hosted service, an administrator grants your GitHub 
 for that vault. Until a grant exists, the hosted service denies you. Team hosted coverage is
 gated by the G03 team pilot (in progress); check the implementation tracker before relying on it.
 
+The guided join flow — expected vault ID and branch confirmation, identity mismatch, nested
+paths, detached HEAD, and interrupted-clone resume — is covered by the
+[`vex-join-vault`](../.agents/skills/vex-join-vault/SKILL.md) skill. Live private GitHub clone
+evidence is recorded separately by the operator.
+
 ### Making and sharing changes
 
 Edit records with Vex commands or your Markdown editor, then validate before sharing:
@@ -84,7 +89,10 @@ until its original expiry. Triage never approves for you. See
   and accepted states. See the [hosted API](t01-hosted-api.md) and
   [web dashboard](t02-web-dashboard.md).
 - **Sync protects your work.** It never stashes, cleans, or hard-resets; conflicts preserve every
-  version for review.
+  version for review. `vex sync --receive-only` gets shared changes without ever publishing;
+  publication of approved edits needs explicit authorization. The
+  [`vex-sync-vault`](../.agents/skills/vex-sync-vault/SKILL.md) skill covers getting changes,
+  publishing, and conflict resolution.
 
 ## Vex in a few words
 
@@ -417,6 +425,7 @@ Vex has no settings screen, scheduled polling service, or one-command disconnect
 | What you see | What to do |
 | --- | --- |
 | Vex says it cannot find a vault | Add `--vault /full/path/to/vault` and check that the folder contains `vex-vault.json`. |
+| Something looks wrong with the installation | Run `vex doctor` (or `vex --vault PATH --json doctor`) for bounded, read-only diagnostics. A completed diagnostic exits 0 even when it reports issues. |
 | Poll rejects the connection | Check that the connection and policy use the same vault, provider, and connection ID. For Calendar, check the selected collection and allowlist. |
 | Provider access is refused | Stop that connection. Recheck account sign-in, consent, read-only scope, and approved bounds before trying again. |
 | Queue is empty | Check the selected account/calendar, time window, and whether eligible items exist. A poll with no candidates is not an error. |

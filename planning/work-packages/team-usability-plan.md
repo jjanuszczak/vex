@@ -48,3 +48,18 @@ The orchestrator owns the tracker, implementation plan, skill map, user manual, 
 - **Operating team:** Confirm the runner and reviewer for one scope, diagnose a paused or revoked connection, hand off a live responsibility, and rehearse replacement of an unavailable device. Record deployed revocation evidence separately once G03 is available.
 
 Run focused suites during implementation, then the repository lock, sync, Ruff, full pytest and build checks from [AGENTS.md](../../AGENTS.md) on the integrated branch. Record any live criteria still open. Update the tracker from the integrated evidence and keep package ownership unambiguous.
+
+## First-wave results (2026-12-31)
+
+U01, U02, U03 and U05 ran concurrently in isolated worktrees against the committed C03 scoped-search checkpoint. Each owner returned changed files, focused test results, acceptance evidence, and open criteria; the orchestrator reviewed each patch at its owning layer, landed the U02/U03 parser changes in sequence, and integrated in dispatch order. Repository checks on the integrated branch: `uv lock --check`, locked sync, Ruff clean, full pytest **591 passed, 2 skipped**, `uv build` green.
+
+Integrated walkthrough (synthetic remotes, no network, scratch state):
+
+- Joined a synthetic second clone from a bare remote: marker, vault identity, branch/upstream, and revision verified; a cited search retrieved a prior commitment (record, path, byte revision).
+- Receive-only sync received teammate changes without changing the remote; a zero-push proof is asserted in the U02 suites for stale upstream refs, deleted remote branches, and divergent history.
+- An explicitly approved change was published from the first clone and verified from the second clone at an identical revision after receive-only sync and validation.
+- One same-field conflict preserved base/local/incoming, was resolved through a private temporary directory, revalidated, and left the competing edits inspectable; the resolution was received by the other clone.
+- A divergent local commit was refused by receive-only sync (exit 4) and preserved; nothing was published.
+- One diagnostic failure was exercised: a dirty worktree was reported independently by `vex doctor` with exit 0 and the ordered contract; an invalid vault selection was reported with dependents skipped.
+
+Status: U01, U02, U03 and U05 are Complete on fixture evidence. Open live items stay with the authorized operator: the live private GitHub clone (U01), hosted-protected branch acceptance (U02, T01), live Drive lookup and provider discovery (U05, gated on C03), and WhatsApp text-search qualification (U05, C04). C03 remains In progress with its remaining live criteria; G03 remains In progress.
