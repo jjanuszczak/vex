@@ -73,7 +73,16 @@ class WebApp:
             vault_id = query.get("vault_id", [""])[0]
             question = query.get("q", [""])[0]
             mode = query.get("mode", ["keyword"])[0]
-            return 200, self.service(vault_id).search(token, vault_id, question, mode)
+            return 200, self.service(vault_id).search(
+                token,
+                vault_id,
+                question,
+                mode,
+                source_kind=query.get("source_kind", [None])[0],
+                provider=query.get("provider", [None])[0],
+                connection_id=query.get("connection_id", [None])[0],
+                object_id=query.get("object_id", [None])[0],
+            )
         if path == "/api/proposals":
             vault_id = query.get("vault_id", [""])[0]
             return 200, {"proposals": [p.model_dump(mode="json") for p in
@@ -174,10 +183,13 @@ def make_handler(app: WebApp) -> type[BaseHTTPRequestHandler]:
             if not log_path:
                 return
             token = self._token()
+            # Do not log query strings: they may contain source object IDs or
+            # other sensitive search terms.
+            request_path = urlparse(self.path).path
             try:
                 with open(log_path, "a") as fh:
                     fh.write("%s %s token=%s\n" % (
-                        self.command, self.path,
+                        self.command, request_path,
                         "yes:%d" % len(token) if token else "no"))
             except OSError:
                 pass

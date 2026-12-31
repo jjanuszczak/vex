@@ -4,7 +4,9 @@ T02 is complete. This document records the operator views, the client write stat
 how to run the dashboard, the repeatable browser-to-clone walkthrough, and the G03
 handoff. Hosted data access and accepted writes belong to T01; this is the browser
 client and transport surface, built on the same versioned commands and queries as the
-CLI workflows. Feature availability follows service capabilities.
+CLI workflows. Feature availability follows service capabilities. `/api/search` accepts
+the same optional source/provenance filters as the hosted service; diagnostic logs omit
+query strings so source object IDs and search terms are not written to logs.
 
 ## Operator views
 

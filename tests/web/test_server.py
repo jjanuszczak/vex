@@ -90,6 +90,28 @@ def test_browse_records_and_search(app):
     assert status == 200
 
 
+def test_scoped_drive_search_transport(app, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    web, _ = app
+    monkeypatch.setenv("VEX_STATE_DIR", str(tmp_path / "search-state"))
+    status, payload = web.handle(
+        "GET",
+        "/api/search",
+        {
+            "vault_id": [VAULT_ID],
+            "q": ["Product specification.pdf"],
+            "source_kind": ["file"],
+            "provider": ["google_drive"],
+            "connection_id": ["conn_sales_drive"],
+            "object_id": ["drive_file_045"],
+        },
+        None,
+        "token-viewer",
+    )
+    assert status == 200
+    assert [hit.record_id for hit in payload.hits] == ["src-drive-product-sheet"]
+    assert payload.hits[0].source.object_id == "drive_file_045"
+
+
 def test_record_edit_accepted_advances_ref(app, tmp_path):
     web, service = app
     before = subprocess.run(["git", "-C", str(service.vault_root), "rev-parse", "refs/heads/accepted"],

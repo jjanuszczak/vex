@@ -75,3 +75,10 @@ Complete 2026-12-27. Commands and results:
 Unresolved and owned: projection generation reporting and hybrid embeddings are owned by
 L03/provisioning; the deployed-boundary concurrent-edit and recovery exercises and the
 hosted pilot acceptance with authenticated actors are owned by G03.
+
+## Scoped source search evidence (2026-12-30)
+
+- Added optional `source_kind`, `provider`, `connection_id`, and `object_id` search filters while preserving the existing contract version and unfiltered behavior.
+- Added additive search-hit provenance metadata for approved Drive file name/media type and source identity. Raw provider payloads and bodies are not returned.
+- Existing `read_search` authorization, vault membership, and non-enumerating denial checks remain mandatory. Hosted and outsider tests pass, including scoped Drive results and denial cases.
+- Full repository verification passed (536 passed, 2 skipped), with Ruff, lock check, and build green. This does not grant live Drive access.

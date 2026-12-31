@@ -90,10 +90,26 @@ class RecordReadResponse(StrictModel):
     body: str
 
 
+class SearchSourceMetadata(StrictModel):
+    """Approved source provenance and file metadata; never a raw provider payload."""
+
+    source_kind: str
+    provider: str
+    connection_id: str
+    object_kind: str
+    object_id: str
+    name: str | None = None
+    media_type: str | None = None
+
+
 class SearchHit(StrictModel):
     record_id: StableId
     score: float
+    record_type: str | None = None
+    title: str | None = None
     excerpt_path: str | None = None
+    revision: str | None = None
+    source: SearchSourceMetadata | None = None
 
 
 class SearchResponse(StrictModel):
@@ -218,6 +234,7 @@ __all__ = [
     "RecordSummary",
     "Role",
     "SearchHit",
+    "SearchSourceMetadata",
     "SearchResponse",
     "parse_submission",
 ]

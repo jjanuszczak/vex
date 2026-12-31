@@ -30,3 +30,9 @@ Unresolved and owned: browser-only exercises (keyboard-only review, small viewpo
 vault, delayed projection, session expiry) run against the deployed build in G03; O01 and
 K01 optional views await their query and capability stabilization; projection generations
 and hybrid embeddings are owned by L03/provisioning.
+
+## Scoped search transport evidence (2026-12-30)
+
+- `/api/search` forwards the hosted service's optional source/provenance filters, including exact Drive object identity.
+- Web diagnostic logging now records only the URL path, not query strings, to avoid persisting source object IDs or sensitive search terms.
+- Credential-free hosted/web tests pass, including scoped Drive transport and authorization behavior; full repository verification passed (536 passed, 2 skipped), with Ruff, lock check, and build green.

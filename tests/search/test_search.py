@@ -75,6 +75,43 @@ def test_filters_and_exact_id(vault):
     assert index_status(vault).refresh_state == "ready"
 
 
+def test_drive_file_search_is_scoped_and_metadata_only(vault):
+    filters = SearchFilters(source_kinds=("file",), providers=("google_drive",))
+    response = search(vault, "Product specification.pdf", filters=filters)
+    assert [hit.record_id for hit in response.results] == ["src-drive-product-sheet"]
+    assert response.results[0].citation.relative_path == "Source-Artifacts/src-drive-product-sheet.md"
+
+    exact = search(
+        vault, "drive_file_045", filters=SearchFilters(
+            source_kinds=("file",), providers=("google_drive",),
+            connection_id="conn_sales_drive", object_id="drive_file_045"
+        )
+    )
+    assert [hit.record_id for hit in exact.results] == ["src-drive-product-sheet"]
+    assert not search(
+        vault,
+        "Product specification.pdf",
+        filters=SearchFilters(
+            source_kinds=("file",), providers=("google_drive",), connection_id="other_connection"
+        ),
+    ).results
+    assert not search(
+        vault,
+        "Product specification.pdf",
+        filters=SearchFilters(
+            source_kinds=("file",), providers=("google_drive",), object_id="other_file"
+        ),
+    ).results
+    assert not search(vault, "Request for a product proposal", filters=filters).results
+
+    source_path = vault.root / "Source-Artifacts" / "src-drive-product-sheet.md"
+    source_path.write_text(
+        source_path.read_text(encoding="utf-8") + "\nRaw Drive canary raw-drive-canary-7319\n",
+        encoding="utf-8",
+    )
+    assert not search(vault, "raw-drive-canary-7319").results
+
+
 def test_legacy_payload_is_excluded_but_record_remains_searchable(vault):
     note = vault.root / "Notes" / "note-legacy-search.md"
     note.write_text(

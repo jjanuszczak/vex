@@ -103,6 +103,38 @@ def _read_json(path: str) -> Any:
     return json.loads(text)
 
 
+def _read_connection_file(vault, path: str):
+    try:
+        config_data = _read_json(path)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise CliError("invalid_input", "connection file is unreadable") from exc
+    if not isinstance(config_data, dict):
+        raise CliError("invalid_input", "connection file must be a JSON object")
+    from vex.source_contract import ConnectionConfig
+    from vex.intake import PolicyRule
+    try:
+        connection = ConnectionConfig.model_validate(config_data["connection"])
+        policy = PolicyRule.model_validate(dict(config_data["policy"]))
+    except (KeyError, TypeError, ValidationError) as exc:
+        raise CliError("invalid_input", "connection file is malformed") from exc
+    if connection.vault_id != vault.vault_id:
+        raise CliError("forbidden", "connection belongs to another vault", EXIT_FORBIDDEN)
+    return connection, policy, config_data
+
+
+def _drive_config(config_data: dict[str, Any], *, allow_empty: bool = False):
+    file_ids = config_data.get("file_ids") or []
+    if not isinstance(file_ids, list) or not all(
+            isinstance(item, str) and item for item in file_ids):
+        raise CliError("invalid_input", "Drive file_ids must be a list of nonempty strings")
+    if not allow_empty and not file_ids:
+        raise CliError("invalid_input", "Drive connection requires an explicit Picker-selected file allowlist")
+    content_trial = config_data.get("content_trial_file_ids") or []
+    if not isinstance(content_trial, list) or not set(content_trial) <= set(file_ids):
+        raise CliError("invalid_input", "content trial files must be a subset of the selection")
+    return file_ids, content_trial, bool(config_data.get("publish_urls", False))
+
+
 def _selected_vault(explicit: str | None) -> Any:
     if explicit:
         return open_vault(explicit)
@@ -153,6 +185,10 @@ def _parser() -> argparse.ArgumentParser:
     find = sub.add_parser("search")
     find.add_argument("query")
     _add_filters(find)
+    find.add_argument("--source-kind")
+    find.add_argument("--provider")
+    find.add_argument("--source-connection")
+    find.add_argument("--source-object-id")
     find.add_argument("--limit", type=int, default=10)
     index = sub.add_parser("index")
     index_sub = index.add_subparsers(dest="index_action", required=True)
@@ -192,6 +228,20 @@ def _parser() -> argparse.ArgumentParser:
     target.add_argument("--connection-file")
     target.add_argument("--provider", choices=(*DEFAULT_GOOGLE_PROVIDERS, "google_drive"))
     poll.add_argument("--page-budget", type=int, default=2)
+    drive_link = intake_sub.add_parser("drive-link")
+    drive_link.add_argument("url")
+    drive_link.add_argument("--connection-file", required=True)
+    drive_link.add_argument("--confirm-selection", action="store_true")
+    drive_link.add_argument("--confirm-ingestion", action="store_true")
+    drive_search = intake_sub.add_parser("drive-search")
+    drive_search.add_argument("query")
+    drive_search.add_argument("--connection-file", required=True)
+    drive_search.add_argument("--search-enabled", action="store_true")
+    drive_search.add_argument("--search-scope")
+    drive_search.add_argument("--select", action="append", default=[])
+    drive_search.add_argument("--confirm-selection", action="store_true")
+    drive_search.add_argument("--confirm-ingestion", action="store_true")
+    drive_search.add_argument("--page-size", type=int, default=10)
     intake_sub.add_parser("health", help="one safe health result per authorized connection")
     schedule = intake_sub.add_parser("schedule", help="inspect and manage the bounded poll schedule")
     schedule_sub = schedule.add_subparsers(dest="schedule_action", required=True)
@@ -463,6 +513,86 @@ def _read_drive_config(service: Any, connection_id: str) -> dict[str, Any] | Non
         return json.loads(path.read_text())
     except (json.JSONDecodeError, OSError):
         return None
+
+
+def _run_drive_ingestion(vault, service: Any, args):
+    if not args.confirm_ingestion or not args.confirm_selection:
+        raise CliError("confirmation_required",
+                       "explicit --confirm-ingestion and --confirm-selection are required", EXIT_INVALID)
+    if args.intake_action == "drive-search" and (not args.search_enabled or not args.search_scope):
+        raise CliError("invalid_usage", "--search-enabled and --search-scope are required", EXIT_INVALID)
+    connection, policy, config_data = _read_connection_file(vault, args.connection_file)
+    if connection.provider != "google_drive":
+        raise CliError("invalid_input", "Drive ingestion requires a google_drive connection")
+    file_ids, content_trial, publish_urls = _drive_config(config_data, allow_empty=True)
+    from vex.connectors.gmail import GwsCliGmailClient
+    from vex.connectors.google_drive import (
+        DriveClientError,
+        DriveProtocolError,
+        DriveSearchAuthorization,
+        GwsCliDriveClient,
+        GwsCliDriveSearchClient,
+        IngestionConfirmationRequired,
+        MalformedMetadata,
+        ingest_drive_link,
+        ingest_drive_search,
+    )
+    try:
+        auth_client = GwsCliGmailClient()
+        drive_client = GwsCliDriveClient()
+    except ValueError as exc:
+        raise CliError("gwscli_unavailable", "install the pinned gwscli executable") from exc
+    try:
+        if args.intake_action == "drive-link":
+            result = ingest_drive_link(
+                service,
+                connection=connection,
+                policy=policy,
+                client=drive_client,
+                url=args.url,
+                file_ids=file_ids,
+                confirm_selection=True,
+                confirm_ingestion=True,
+                session_status=auth_client.session_status,
+            )
+        else:
+            authorization = DriveSearchAuthorization(
+                enabled=True,
+                scope=args.search_scope,
+                account_ref=connection.account_ref or "",
+                vault_id=vault.vault_id,
+                connection_id=connection.connection_id,
+            )
+            search_client = GwsCliDriveSearchClient(
+                authorization=authorization,
+                connection=connection,
+                client=drive_client,
+                session_status=auth_client.session_status,
+            )
+            result = ingest_drive_search(
+                service,
+                connection=connection,
+                policy=policy,
+                client=search_client,
+                query=args.query,
+                selected_ids=args.select or None,
+                file_ids=file_ids,
+                confirm_selection=True,
+                confirm_ingestion=True,
+                page_size=args.page_size,
+            )
+    except IngestionConfirmationRequired as exc:
+        raise CliError(exc.code, str(exc), EXIT_INVALID) from exc
+    except (DriveProtocolError, DriveClientError, MalformedMetadata) as exc:
+        raise CliError("provider_poll_failed", str(exc), EXIT_FAILURE) from exc
+    if result["status"] == "queued":
+        _write_drive_config(service, connection.connection_id,
+            {"file_ids": list(result["file_ids"]), "content_trial_file_ids": content_trial,
+             "publish_urls": publish_urls})
+    public = {key: value for key, value in result.items() if key not in {"file_ids", "job_ids"}}
+    public["review_candidates"] = len(service.review_queue())
+    public["queue"] = service.status()["counts"]
+    return public
 
 
 def _scheduled_adapter_factory(service: Any):
@@ -739,6 +869,8 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
         if args.intake_action == "review":
             TriageService(vault).recover_private_candidates()
             return {"items": service.review_queue()}, EXIT_OK, False
+        if args.intake_action in {"drive-link", "drive-search"}:
+            return _run_drive_ingestion(vault, service, args), EXIT_OK, False
         if args.intake_action == "poll":
             from vex.connectors.gmail import GwsCliGmailClient
             if args.provider:
@@ -761,22 +893,7 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
                 else:
                     config_data = {"calendar_ids": [connection.collection_ref]}
             else:
-                try:
-                    config_data = _read_json(args.connection_file)
-                except (OSError, json.JSONDecodeError) as exc:
-                    raise CliError("invalid_input", "connection file is unreadable") from exc
-                if not isinstance(config_data, dict):
-                    raise CliError("invalid_input", "connection file must be a JSON object")
-                from vex.source_contract import ConnectionConfig
-                from vex.intake import PolicyRule
-                try:
-                    connection = ConnectionConfig.model_validate(config_data["connection"])
-                    policy_data = dict(config_data["policy"])
-                    policy = PolicyRule.model_validate(policy_data)
-                except (KeyError, TypeError, ValidationError) as exc:
-                    raise CliError("invalid_input", "connection file is malformed") from exc
-                if connection.vault_id != vault.vault_id:
-                    raise CliError("forbidden", "connection belongs to another vault", EXIT_FORBIDDEN)
+                connection, policy, config_data = _read_connection_file(vault, args.connection_file)
                 service.configure(connection, policy)
             if connection.provider == "gmail":
                 from vex.connectors.gmail import GmailAdapter
@@ -825,16 +942,7 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
                      "window_days": int(config_data.get("window_days", 30))})
             elif connection.provider == "google_drive":
                 from vex.connectors.google_drive import DriveAdapter, GwsCliDriveClient
-                file_ids = config_data.get("file_ids")
-                if not isinstance(file_ids, list) or not file_ids or not all(
-                        isinstance(item, str) and item for item in file_ids):
-                    raise CliError("invalid_input",
-                                   "Drive connection requires an explicit Picker-selected file allowlist")
-                content_trial = config_data.get("content_trial_file_ids") or []
-                if not isinstance(content_trial, list) or not set(content_trial) <= set(file_ids):
-                    raise CliError("invalid_input",
-                                   "content trial files must be a subset of the selection")
-                publish_urls = bool(config_data.get("publish_urls", False))
+                file_ids, content_trial, publish_urls = _drive_config(config_data)
                 try:
                     client = GwsCliDriveClient()
                 except ValueError as exc:
@@ -1037,15 +1145,22 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
         )
     if command == "search":
         typ, related, category, availability = _filters(args)
+        source_filtered = any(
+            (args.source_kind, args.provider, args.source_connection, args.source_object_id)
+        )
         try:
             response = search(
                 vault,
                 args.query,
                 filters=SearchFilters(
-                    types=(typ,) if typ else (),
+                    types=(typ,) if typ else (("source_artifact",) if source_filtered else ()),
                     product_category=category,
                     product_availability=availability,
                     related_id=related,
+                    source_kinds=(args.source_kind,) if args.source_kind else (),
+                    providers=(args.provider,) if args.provider else (),
+                    connection_id=args.source_connection,
+                    object_id=args.source_object_id,
                 ),
                 limit=args.limit,
             )

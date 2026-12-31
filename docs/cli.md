@@ -24,7 +24,7 @@ Without `--vault`, Vex selects the nearest parent containing `vex-vault.json`. I
 | `vex list [--type TYPE] [--related-to ID] [--category CATEGORY] [--availability STATUS]` | List valid records in type, title and ID order. Product filters select Products. Invalid drafts appear in `invalid_drafts` and are omitted. |
 | `vex execute FILE` | Execute one F02 v1 JSON command. Use `-` to read stdin. Create and update use L01; `propose_changes` and `apply_proposal` use the I05 proposal service. |
 | `vex validate` | Validate records, references and graph rules in the current working tree. |
-| `vex search QUERY [filters] [--limit N]` | Refresh the projection and return ranked results with exact byte revisions and citations. |
+| `vex search QUERY [filters] [--limit N]` | Refresh the projection and return ranked results with exact byte revisions and citations. Optional `--source-kind`, `--provider`, `--source-connection`, and `--source-object-id` filters restrict results to canonical Source Artifacts. |
 | `vex brief relationship SUBJECT_ID [--as-of TS] [--time-zone TZ]` | Relationship brief: latest verified change, active Lead/Opportunity and Product context, previous interactions, open commitments, and contradictions. Claims cite exact byte revisions pinned to one snapshot. Degrades to extractive fallback when no model is provisioned. |
 | `vex brief meeting --occurrence OCC [--subject ID] [--as-of TS]` | Meeting prep for one captured occurrence: participants, open commitments, quiet-hours flag, and missing pre-reads. Cancelled occurrences stay distinct from scheduled ones. |
 | `vex brief daily [--as-of TS]` | Daily brief: overdue and due commitments, waiting reviews, upcoming meetings, and items requiring a decision. |
@@ -65,6 +65,18 @@ Without `--vault`, Vex selects the nearest parent containing `vex-vault.json`. I
 | `vex sync [--remote NAME] [--branch BRANCH]` | Sync the current branch's configured upstream. Supply remote and branch when the checkout has no configured upstream. A vault with no remote returns `local_only`. |
 | `vex conflict show ID` | Read saved base, local and incoming versions for a conflict. |
 | `vex conflict resolve ID --from DIR` | Apply the explicit path resolutions described in the conflict bundle. |
+
+### Scoped source and Drive file search
+
+Use source filters to search approved metadata already stored in the selected vault:
+
+```sh
+vex search "Product specification.pdf" --source-kind file --provider google_drive
+vex search "Product specification.pdf" --source-kind file --provider google_drive \
+  --source-connection CONNECTION_ID --source-object-id FILE_ID
+```
+
+These commands search canonical Source Artifacts; they do **not** query live Drive, discover unselected files, or index raw provider bodies. File name and media type are indexed only for approved `file` Source Artifacts. Use `vex get RECORD_ID` to read the complete canonical metadata and citation.
 
 For `execute`, JSON mode writes the native F02 result to stdout. Other commands use `{"cli_version":1,"command":"...","result":{...}}` or the matching `error` object. Diagnostics stay on stderr. The exit codes are:
 

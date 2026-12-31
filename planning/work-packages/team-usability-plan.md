@@ -1,0 +1,50 @@
+# Team onboarding and daily use
+
+These packages deliver the skills and diagnostics for a teammate joining an existing Vex vault and an operator connecting and reviewing sources. The [implementation tracker](../../outputs/01a25de0-f1f9-7763-ad3e-e881b6cc6b17/vex-implementation-tracker.xlsx) owns assignments and status. Each package has one owner and its own acceptance criteria.
+
+## Work packages
+
+| ID | Work package | Start after | Accept after |
+| --- | --- | --- | --- |
+| U01 | [Join or open a shared vault](u01-join-shared-vault.md) | L04 | L01, L03 |
+| U02 | [Sync a vault and resolve conflicts](u02-sync-vault.md) | L02 | U01 |
+| U03 | [Diagnose a Vex installation](u03-vex-doctor.md) | L04 | O02 |
+| U04 | [Install tools and connect providers](u04-provider-setup.md) | L04 | U01, U03, F04, I02, I03, C04 |
+| U05 | [Find source evidence](u05-source-search.md) | L03 | F04, I02, I03, C04 |
+| U06 | [Complete the first intake review](u06-first-intake-review.md) | I05 | U02, U04, U05 |
+| U07 | [Assign team intake ownership](u07-team-intake-ownership.md) | O02 | U04, T01 |
+| U08 | [Run daily intake and recover failures](u08-daily-intake.md) | O02 | U03, U05, U06, U07 |
+| U09 | [Hand off a relationship](u09-relationship-handoff.md) | O01 | K01, U02 |
+| U10 | [Offboard a teammate or replace a device](u10-member-device-lifecycle.md) | T01 | U01, U07, U09, G03 |
+
+The start dependency is the first stable interface an implementer needs. Acceptance dependencies apply to the package outcomes listed in each spec. U04 and U05 have a separately qualified Drive slice. U10 has separate local recovery and deployed offboarding checks.
+
+## Dispatch and integration
+
+1. **First assignments:** Run U01, U02, U03 and U05 in parallel. U02 uses a fixture checkout until U01 lands. U03 publishes its report contract before CLI wiring. U05 starts with canonical source search and adds provider routes individually as qualification permits.
+2. **Next assignments:** Start U04 as soon as a slot is free, using fixture doctor output. U06 can build its walkthrough against I05 fixtures while U02, U04 and U05 finish. U07 can draft its roster against O02, and U09 can build the handoff against O01/K01 without waiting for the intake packages.
+3. **Daily use and lifecycle:** Start U08 with O02 fixtures and U10 with test identities when slots open. Integrate U08 once the diagnostics, search, review and ownership workflows are available. Verify U10’s deployed slice after G03 and verify the recovery slice independently.
+4. **Release walkthrough:** The orchestrator runs the scenarios below on the integrated branch, records the results in the owning specs and tracker, and links G03 evidence where it is directly applicable.
+
+Give each subagent its work-package spec, prerequisite commits or fixtures, explicit file ownership and an isolated worktree. Tell each agent that other agents are working concurrently and to preserve their changes. Ask for the commit or PR, commands and results, acceptance evidence, and open dependencies. Keep live account steps and review or publication decisions with the authorized operator. Use synthetic remotes, identities and evidence by default.
+
+The orchestrator owns the tracker, implementation plan, skill map, user manual, and other shared documentation edits. Package owners can supply focused doc patches. U08 and U09 own separate sections of `vex-daily-operations`. Stage them independently and merge the shared file in sequence. U02 owns its receive-only sync behavior in L02, and U03 owns its diagnostic module in L04. Land their small parser changes in sequence after the C03 CLI diff settles. U04 owns setup, U06 owns the first-run review entry, and U05 owns search guidance. Keep vault validation, Git sync, source authorization, checkpointing, and proposal writes at their existing owning layers. Bring any required new shared command or contract back to its owner before dependent wiring.
+
+## Existing tracker work
+
+| Existing item | Decision |
+| --- | --- |
+| L01–L04, I01–I05, K01, O01–O02, T01–T02 | Use the delivered interfaces. No new package needs these rebuilt. File a focused owning-package change if fixture implementation exposes a missing interface. |
+| C03 Drive, in progress | Continue in parallel. Gate only the Drive slices of U04 and U05 on the applicable merged and qualified capabilities. Canonical Drive search can use fixtures while provider discovery, selection, and ingestion settle. U06 can use another supported provider. |
+| C04 WhatsApp | Use the qualified bounded capture mode and documented store controls. Verify text lookup capability and data flow independently before offering it. Remaining provider edge cases only gate the affected mode. |
+| G03 team pilot, in progress | Close the outstanding live pilot checks in parallel. Hosted offboarding sign-off depends on G03. Joining, syncing and practicing with a private Git vault, fixture-based development, and the local device recovery workflow can proceed. |
+| C01, C02, C05 and G04 | Defer for this milestone or staff independently. Their existing release criteria still apply to their broader connector release. |
+| X01–X09 | Defer or run separately. U07 uses a roster and existing grants instead of a routing engine. U09 uses O01 relationship and Task workflows independently of the X03 Opportunity-to-Engagement workflow. Leave reporting, data cleanup, retention automation, and workflow administration with their existing packages. |
+
+## Integrated acceptance
+
+- **New teammate:** From a separate authorized machine or a synthetic second clone, join the intended vault, run a cited search for a prior commitment, make one reviewed edit, and verify the accepted revision from another clone. Repeat with concurrent edits and resolve one preserved conflict. Record repo access and hosted access results separately.
+- **Intake operator:** Connect a supported source, run a bounded poll, approve a sourced CRM update and find it from a second clone. Prove that local evidence, queue state, secrets and connection settings do not travel with the published change. Add a bounded retry or restart and verify replay creates no duplicate.
+- **Operating team:** Confirm the runner and reviewer for one scope, diagnose a paused or revoked connection, hand off a live responsibility, and rehearse replacement of an unavailable device. Record deployed revocation evidence separately once G03 is available.
+
+Run focused suites during implementation, then the repository lock, sync, Ruff, full pytest and build checks from [AGENTS.md](../../AGENTS.md) on the integrated branch. Record any live criteria still open. Update the tracker from the integrated evidence and keep package ownership unambiguous.

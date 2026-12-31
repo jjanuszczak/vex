@@ -44,6 +44,16 @@ Inaccessible vaults and resources return a consistent non-enumerating denial
 (`access_denied`, "Access denied.") for both unknown vaults and non-members. Current
 record revisions and conflict details are returned only to actors who can read them.
 
+## Scoped source search
+
+`/api/search` accepts optional `source_kind`, `provider`, `connection_id`, and
+`object_id` query parameters. When any source filter is present, results are
+restricted to canonical `source_artifact` records. Drive file hits may include an
+additive `source` object containing approved provenance and file name/media type;
+raw provider payloads and bodies are never returned. The existing `read_search`
+grant and vault membership checks apply before any projection or record is read.
+This is vault search, not live Drive discovery or a new provider authorization.
+
 ## Approved recovery commands
 
 - **Pending outcome reconstruction**: the operation store records intent before the ref

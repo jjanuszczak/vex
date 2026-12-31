@@ -39,3 +39,10 @@ All acceptance items are proven by `tests/search/test_search.py` (14 tests: 12 f
 - Provisioned model: `BAAI/bge-small-en-v1.5` (384 dimensions) via fastembed 0.10.0 in the `semantic` extra. The offline smoke run blocks every non-loopback socket and still returns hybrid results with exact citations; absent assets with the network blocked degrade to keyword with a reported reason. CI and fresh checkouts without the extra skip both smokes.
 - Ubuntu platform: the 9-test suite at commit `63d8da3` passed on ubuntu-latest in CI run 51898800009; the extended suite re-verifies on both platforms on the next push.
 - Full checks: 202 passed, 2 skipped, Ruff clean, `uv lock --check`, locked sync and `uv build` pass. Latency baseline is recorded in `docs/search-compatibility.md`. CLI semantic wiring belongs to L04.
+
+## Scoped source search evidence (2026-12-30)
+
+- Added optional source-kind, provider, connection, and object-ID filters to `SearchFilters` and the existing projection/search path. Source filters restrict results to canonical Source Artifacts; existing unfiltered searches retain their behavior.
+- File Source Artifacts index only approved file name, media type, and object identity metadata. Raw provider bodies and unrelated payload fields remain excluded. Manifest version 2 forces existing projections to rebuild with the new fields.
+- Exact source-object lookup is available when both connection and object ID are explicitly supplied as filters, avoiding ambiguous identity matching.
+- Verification: focused search/CLI/hosted/web tests passed (69 passed, 2 skipped); Drive/source/intake/correlation suites passed (129); full suite passed (536 passed, 2 skipped); Ruff, lock check, and build passed. This is vault search, not live Drive discovery.

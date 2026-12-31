@@ -294,6 +294,57 @@ def test_search_cites_uncommitted_edit_and_distinguishes_refresh_failure(
     assert any(w["message"].startswith("refresh failed") for w in result["validation_warnings"])
 
 
+def test_search_scoped_drive_files(vault_root: Path, capsys):
+    source = ROOT / "tests/fixtures/local_vault/Source-Artifacts/src-drive-product-sheet.md"
+    target = vault_root / "Source-Artifacts" / source.name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+
+    code, payload, _ = cli(
+        vault_root,
+        capsys,
+        "search",
+        "Product specification.pdf",
+        "--source-kind",
+        "file",
+        "--provider",
+        "google_drive",
+    )
+    assert code == 0
+    assert [hit["record_id"] for hit in payload["result"]["results"]] == ["src-drive-product-sheet"]
+
+    code, payload, _ = cli(
+        vault_root,
+        capsys,
+        "search",
+        "drive_file_045",
+        "--source-kind",
+        "file",
+        "--provider",
+        "google_drive",
+        "--source-connection",
+        "conn_sales_drive",
+        "--source-object-id",
+        "drive_file_045",
+    )
+    assert code == 0
+    assert [hit["record_id"] for hit in payload["result"]["results"]] == ["src-drive-product-sheet"]
+
+    code, payload, _ = cli(
+        vault_root,
+        capsys,
+        "search",
+        "Product specification.pdf",
+        "--source-kind",
+        "file",
+        "--provider",
+        "google_drive",
+        "--source-connection",
+        "other_connection",
+    )
+    assert code == 0 and payload["result"]["results"] == []
+
+
 def test_index_status_and_rebuild(vault_root: Path, capsys):
     code, payload, _ = cli(vault_root, capsys, "index", "status")
     assert code == 0 and payload["result"]["refresh_state"] == "missing"

@@ -64,3 +64,9 @@ Run `uv run --locked pytest tests/cli` and the README checks. Test entry-point r
 - The integrated G01 operator workflow remains in `tests/integration/test_offline_foundation.py`: installed executable in subprocesses, real scratch Git with the L02 bare gate, real LanceDB, dirty-worktree preservation, conflict show/resolve and fresh-checkout citation equality. It passes and is the automated transcript G01 reuses; the human walkthrough and provisioned-model run stay in G01's `docs/offline-foundation-gate.md`.
 - `docs/cli.md` documents the Organization + two Opportunities workflow, revision-checked `execute`, read-only `review`, offline editing, citations and explicit commit before sync, plus JSON examples and the exit-code table.
 - Full checks: 219 passed, 2 skipped, Ruff clean, `uv lock --check`, locked sync and `uv build` pass. I05 supplies separate proposal staging/applying evidence.
+
+## Scoped Drive search CLI evidence (2026-12-30)
+
+- Added `--source-kind`, `--provider`, `--source-connection`, and `--source-object-id` to `vex search`. Supplying any source filter implicitly scopes the query to `source_artifact` records.
+- Added credential-free CLI coverage for Drive filename/media-type search, exact object identity, connection mismatch, and cited results. `docs/cli.md` documents the commands and explicitly distinguishes vault search from live Drive discovery.
+- Focused CLI/search/hosted/web checks passed (69 passed, 2 skipped); full repository checks passed (536 passed, 2 skipped), with Ruff, lock check, and build green.

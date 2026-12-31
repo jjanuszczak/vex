@@ -41,6 +41,7 @@ from vex.hosted.contract import (
     RecordSummary,
     SearchHit,
     SearchResponse,
+    SearchSourceMetadata,
     parse_submission,
 )
 from vex.record_contract.commands import (
@@ -185,12 +186,60 @@ class HostedVaultService:
                                   body=doc.body)
 
     def search(self, token: str | None, vault_id: str, query: str,
-               mode: str = "keyword") -> SearchResponse:
-        from vex.search import search as run_search
+               mode: str = "keyword", *,
+               source_kind: str | None = None,
+               provider: str | None = None,
+               connection_id: str | None = None,
+               object_id: str | None = None) -> SearchResponse:
+        from vex.search import SearchFilters, search as run_search
         principal = resolve_principal(self.verifier, token)
         self._authorize(principal, vault_id, "read_search")
-        response = run_search(self.vault, query, limit=20)
-        hits = [SearchHit(record_id=hit.record_id, score=hit.score) for hit in response.results]
+        source_filtered = any((source_kind, provider, connection_id, object_id))
+        response = run_search(
+            self.vault,
+            query,
+            filters=SearchFilters(
+                types=("source_artifact",) if source_filtered else (),
+                source_kinds=(source_kind,) if source_kind else (),
+                providers=(provider,) if provider else (),
+                connection_id=connection_id,
+                object_id=object_id,
+            ),
+            limit=20,
+        )
+        snapshot = load_snapshot(self.vault)
+        hits = []
+        for hit in response.results:
+            doc = snapshot.documents.get(hit.record_id)
+            source = None
+            if (
+                doc is not None
+                and doc.source_fields is not None
+                and doc.source_fields.source_kind == "file"
+            ):
+                source_fields = doc.source_fields
+                origin = source_fields.origin
+                details = source_fields.details
+                source = SearchSourceMetadata(
+                    source_kind=source_fields.source_kind,
+                    provider=origin.provider,
+                    connection_id=origin.connection_id,
+                    object_kind=origin.object_kind,
+                    object_id=origin.object_id,
+                    name=getattr(details, "name", None),
+                    media_type=getattr(details, "media_type", None),
+                )
+            hits.append(
+                SearchHit(
+                    record_id=hit.record_id,
+                    score=hit.score,
+                    record_type=hit.type,
+                    title=hit.title,
+                    excerpt_path=hit.citation.relative_path,
+                    revision=hit.citation.revision,
+                    source=source,
+                )
+            )
         return SearchResponse(vault_id=vault_id, mode=response.mode, hits=hits,
                               degraded_reason=response.degraded_reason)
 

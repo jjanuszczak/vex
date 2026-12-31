@@ -339,6 +339,62 @@ class IntakeService:
         return self.accept_batch(connection_id, batch, expected_checkpoint=current,
                                  next_checkpoint=current)
 
+    def _prepare_adapter_for_poll(self, config: ConnectionConfig, policy: PolicyRule | None,
+                                  adapter: SourceAdapter) -> None:
+        if policy and policy.capture_review_evidence:
+            if not policy.actor_id or not policy.evidence_audience:
+                raise IntakeFailure("evidence_policy_missing", "review capture requires actor and audience")
+            store = self._evidence_store(policy)
+            callback = store.capture_callback(actor_id=policy.actor_id, audience=policy.evidence_audience)
+            if not hasattr(adapter, "evidence_capture"):
+                raise IntakeFailure("evidence_adapter_unsupported", "adapter cannot capture restricted evidence")
+            adapter.evidence_capture = callback
+        if policy and policy.capture_review_evidence and self.evidence_store is not None:
+            self.evidence_store.purge_expired(self.vault.vault_id, connection_id=config.connection_id)
+
+    def accept_one_off(self, adapter: SourceAdapter, *, connection_id: str, limit: int = 25) -> dict[str, Any]:
+        """Accept one complete adapter page without advancing the polling checkpoint.
+
+        The delivery ID is derived only from normalized source identity, revision,
+        and operation. Exact replay is idempotent; changed content under the same
+        identity and revision is rejected by the existing receipt checks.
+        """
+        if not 1 <= limit <= 25:
+            raise IntakeFailure("invalid_budget", "one-off limit must be between 1 and 25")
+        row = self._connection(connection_id)
+        config = ConnectionConfig.model_validate_json(row["scope_json"])
+        policy = PolicyRule.model_validate_json(row["policy_json"]) if row["policy_json"] else None
+        self._prepare_adapter_for_poll(config, policy, adapter)
+        try:
+            result = adapter.poll(PollRequest(connection=config, checkpoint=None, limit=limit))
+        except AuthorizationAdapterError as exc:
+            raise IntakeFailure("unauthorized", "provider authorization was denied") from exc
+        except RetryableAdapterError as exc:
+            raise IntakeFailure("retryable_error", "provider read can be retried") from exc
+        if not isinstance(result, PollBatch):
+            raise IntakeFailure("reconciliation_required", "one-off ingestion requires a complete page")
+        if result.has_more:
+            raise IntakeFailure("one_off_page_incomplete", "one-off ingestion requires one complete page")
+        items = result.batch.items
+        if not items:
+            return {"accepted": 0, "duplicate": False, "job_ids": [], "item_count": 0,
+                    "status": "no_results"}
+        material = sorted(
+            [(*source_identity(self.vault.vault_id, item), source_revision(item), item.operation)
+             for item in items]
+        )
+        delivery_id = "one_off_" + hashlib.sha256(
+            json.dumps(material, separators=(",", ":")).encode()
+        ).hexdigest()
+        batch = result.batch.model_copy(update={"delivery_id": delivery_id})
+        outcome = self.accept_batch(
+            connection_id,
+            batch,
+            expected_checkpoint=row["checkpoint"],
+            next_checkpoint=row["checkpoint"],
+        )
+        return {**outcome, "item_count": len(items), "status": "queued"}
+
     def run_poll(self, adapter: SourceAdapter, *, page_budget: int = 10,
                  connection_id: str | None = None) -> dict[str, Any]:
         if page_budget < 1:
@@ -353,18 +409,9 @@ class IntakeService:
             policy_row = db.execute("SELECT policy_json FROM connections WHERE id=?",
                                     (config.connection_id,)).fetchone()
         policy = PolicyRule.model_validate_json(policy_row["policy_json"]) if policy_row and policy_row["policy_json"] else None
-        if policy and policy.capture_review_evidence:
-            if not policy.actor_id or not policy.evidence_audience:
-                raise IntakeFailure("evidence_policy_missing", "review capture requires actor and audience")
-            store = self._evidence_store(policy)
-            callback = store.capture_callback(actor_id=policy.actor_id, audience=policy.evidence_audience)
-            if not hasattr(adapter, "evidence_capture"):
-                raise IntakeFailure("evidence_adapter_unsupported", "adapter cannot capture restricted evidence")
-            adapter.evidence_capture = callback
+        self._prepare_adapter_for_poll(config, policy, adapter)
         accepted, pages = 0, 0
         owner = f"poll_{uuid.uuid4().hex}"
-        if policy and policy.capture_review_evidence and self.evidence_store is not None:
-            self.evidence_store.purge_expired(self.vault.vault_id, connection_id=config.connection_id)
         with self._connect() as db:
             cur = db.execute("UPDATE connections SET lease_owner=?,lease_until=? WHERE id=? AND authorized=1 AND (lease_until IS NULL OR lease_until<?)",
                 (owner, time.time() + LEASE_SECONDS, config.connection_id, time.time()))

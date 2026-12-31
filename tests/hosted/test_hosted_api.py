@@ -135,6 +135,35 @@ def test_record_read_and_search(service):
     assert isinstance(search, SearchResponse)
 
 
+def test_scoped_drive_search_returns_approved_metadata(
+        service, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("VEX_STATE_DIR", str(tmp_path / "search-state"))
+    response = service.search(
+        "token-viewer",
+        VAULT_ID,
+        "Product specification.pdf",
+        source_kind="file",
+        provider="google_drive",
+        connection_id="conn_sales_drive",
+        object_id="drive_file_045",
+    )
+    assert [hit.record_id for hit in response.hits] == ["src-drive-product-sheet"]
+    hit = response.hits[0]
+    assert hit.record_type == "source_artifact"
+    assert hit.excerpt_path == "Source-Artifacts/src-drive-product-sheet.md"
+    assert hit.source is not None
+    assert hit.source.object_id == "drive_file_045"
+    assert hit.source.name == "Product specification.pdf"
+    assert hit.source.media_type == "application/pdf"
+    assert not service.search(
+        "token-viewer", VAULT_ID, "Product specification.pdf", provider="gmail"
+    ).hits
+    with pytest.raises(AuthorizationError):
+        service.search(
+            "token-outsider", VAULT_ID, "Product specification.pdf", source_kind="file"
+        )
+
+
 def test_command_acceptance_advances_ref(service, tmp_path):
     root = service.vault_root
     before = tip(root)

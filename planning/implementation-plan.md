@@ -48,6 +48,13 @@ Keep the [reviewed referral workflow](../docs/skill-map.md#build-the-referral-wo
    incorrect proposals and acceptance without manual re-entry. Run the same
    flow with fixtures before live qualification.
 
+## Team onboarding and daily use
+
+The [team onboarding and daily use plan](work-packages/team-usability-plan.md)
+defines U01–U10, their start and acceptance dependencies, and the dispatch and
+integration sequence. Initial work can run alongside C03 and G03. The tracker
+lists the new packages under Team usability.
+
 ## Parallel work packages
 
 `Start after` is the earliest handoff for implementation. Work that starts on fixtures can continue while other packages are in build. `Accept after` lists additional integrations or release gates. The file boundaries are proposed ownership scopes. Choose one owner per row before assigning names or dates.

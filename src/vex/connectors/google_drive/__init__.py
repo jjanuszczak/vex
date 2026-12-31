@@ -9,6 +9,15 @@ from .content import ContentTrialResult, run_content_trial
 from .drive_api import DriveApiV3Client
 from .gwscli import PINNED_GWSCLI_VERSION, GwsCliDriveClient
 from .mapper import MalformedMetadata, approved_view_url, map_file_metadata
+from .links import parse_drive_file_url, read_drive_link
+from .search import (
+    SEARCH_SCOPES,
+    DriveSearchAuthorization,
+    DriveSearchResult,
+    GwsCliDriveSearchClient,
+    search_drive_files,
+)
+from .ingestion import IngestionConfirmationRequired, ingest_drive_link, ingest_drive_search
 
 __all__ = [
     "ADAPTER_VERSION",
@@ -23,6 +32,16 @@ __all__ = [
     "EXPORT_MIME_TABLE",
     "FileUnavailableError",
     "GwsCliDriveClient",
+    "GwsCliDriveSearchClient",
+    "DriveSearchAuthorization",
+    "DriveSearchResult",
+    "SEARCH_SCOPES",
+    "search_drive_files",
+    "parse_drive_file_url",
+    "read_drive_link",
+    "ingest_drive_link",
+    "ingest_drive_search",
+    "IngestionConfirmationRequired",
     "MAX_CONTENT_BYTES",
     "MalformedMetadata",
     "PINNED_GWSCLI_VERSION",

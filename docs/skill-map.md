@@ -36,6 +36,10 @@ Trace implementation from `src/vex/cli/main.py` through `src/vex/triage/private_
 
 ## Planned workflows
 
+The [team onboarding and daily use plan](../planning/work-packages/team-usability-plan.md)
+specifies the planned vault join, sync, diagnostics, provider setup, source search,
+first intake review, team intake, daily operations, and member lifecycle workflows.
+
 | Workflow | Work package |
 | --- | --- |
 | Intake health, scheduling and exception recovery | [O02](../planning/work-packages/o02-intake-health-scheduling.md) |

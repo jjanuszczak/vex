@@ -21,7 +21,7 @@ from vex.vault import Snapshot, Vault, load_snapshot
 
 CHUNKER_VERSION = "atx-paragraph-v1"
 MAX_CHARS = 1500
-MANIFEST_VERSION = 1
+MANIFEST_VERSION = 2
 LANCEDB_VERSION = "0.42.1"
 FAILURE_FILE = "refresh_failure.json"
 
@@ -39,6 +39,10 @@ class SearchFilters:
     product_category: str | None = None
     product_availability: str | None = None
     related_id: str | None = None
+    source_kinds: tuple[str, ...] = ()
+    providers: tuple[str, ...] = ()
+    connection_id: str | None = None
+    object_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -320,16 +324,47 @@ def _project(
         else:
             body = doc.body
         fields = doc.frontmatter
+        source_scope = {
+            "source_kind": "",
+            "provider": "",
+            "connection_id": "",
+            "object_kind": "",
+            "object_id": "",
+        }
+        if doc.source_fields is not None:
+            origin = doc.source_fields.origin
+            source_scope.update(
+                {
+                    "source_kind": doc.source_fields.source_kind,
+                    "provider": origin.provider,
+                    "connection_id": origin.connection_id,
+                    "object_kind": origin.object_kind,
+                    "object_id": origin.object_id,
+                }
+            )
         visible_fields = {
             k: _scalar(v)
             for k, v in fields.items()
             if k not in {"legacy", "details", "raw_content", "payload"}
         }
+        if doc.source_fields is not None and doc.source_fields.source_kind == "file":
+            # File metadata is approved canonical projection data. Never index the
+            # source body or unrelated provider payload fields.
+            file_details = _scalar(doc.source_fields.details) or {}
+            for key in ("name", "media_type"):
+                value = file_details.get(key)
+                if value is not None:
+                    visible_fields[f"file_{key}"] = value
+            if source_scope["object_id"]:
+                visible_fields["object_id"] = source_scope["object_id"]
         title = str(record.get("title", ""))
         metadata = " ".join(
             str(v)
             for k, v in visible_fields.items()
-            if k in {"domain", "sku", "category", "availability_status", "status"}
+            if k in {
+                "domain", "sku", "category", "availability_status", "status",
+                "file_name", "file_media_type", "object_id",
+            }
         )
         heading_chunk = {
             "chunk_id": f"{doc.id}:meta:0",
@@ -366,9 +401,11 @@ def _project(
                 "availability": str(fields.get("availability_status", "")),
                 "fields_json": json.dumps(visible_fields, sort_keys=True, default=str),
                 "historical": False,
+                **source_scope,
             }
         )
         for c in doc_chunks:
+            c.update(source_scope)
             c["vector"] = []
             c["type"] = doc.record.type
             c["title"] = title
@@ -663,6 +700,14 @@ def _filters(row: dict[str, Any], filters: SearchFilters) -> bool:
         return False
     if filters.related_id and filters.related_id not in row.get("related_ids", []):
         return False
+    if filters.source_kinds and row.get("source_kind") not in filters.source_kinds:
+        return False
+    if filters.providers and row.get("provider") not in filters.providers:
+        return False
+    if filters.connection_id and row.get("connection_id") != filters.connection_id:
+        return False
+    if filters.object_id and row.get("object_id") != filters.object_id:
+        return False
     return True
 
 
@@ -825,7 +870,18 @@ def search(
             ranks[rid] = ranks.get(rid, 0) + 1 / (60 + rank)
             best_chunk.setdefault(rid, row)
 
-    exact = [rid for rid in records if rid == query.strip() and _filters(records[rid], filters)]
+    query_id = query.strip()
+    exact = [rid for rid in records if rid == query_id and _filters(records[rid], filters)]
+    if filters.connection_id and filters.object_id == query_id:
+        # An explicitly scoped source object ID is an exact identity lookup.
+        # Keep it unambiguous by requiring the connection/object filters.
+        exact.extend(
+            rid
+            for rid in records
+            if rid not in exact
+            and records[rid].get("object_id") == query_id
+            and _filters(records[rid], filters)
+        )
     ordered = sorted(
         ranks, key=lambda rid: (-ranks[rid], rid, best_chunk[rid].get("chunk_ordinal", 0))
     )
