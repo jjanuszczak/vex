@@ -837,6 +837,106 @@ def sync(vault: Vault, remote: str | None, branch: str) -> SyncResult:
         return _push(vault, selected, branch, candidate, remote_head, candidate)
 
 
+def receive_sync(vault: Vault, remote: str | None, branch: str) -> SyncResult:
+    """Fetch and fast-forward only; never publish local commits or merge."""
+    if not branch or branch.startswith("-"):
+        raise SyncFailure("invalid_branch", "branch must be a configured branch name")
+    _branch_ref(vault.root, branch)
+    # This resolves any L01 write journal before locking the checkout for synchronization.
+    from vex.vault import load_snapshot
+
+    load_snapshot(vault)
+    with _lock(vault) as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        _, local_head = _ensure_supported(vault.root, branch)
+        dirty = _worktree_status(vault.root)
+        if dirty:
+            return SyncResult(
+                "dirty_worktree",
+                local_head,
+                None,
+                diagnostics=tuple(
+                    SyncDiagnostic(path, "commit or discard explicitly before syncing")
+                    for path in dirty
+                ),
+            )
+        selected = _configured_remote(vault.root, branch, remote)
+        if selected is None:
+            return SyncResult("local_only", local_head, None)
+        remote_head, reachable = _fetch_tip(vault.root, selected, branch)
+        if not reachable:
+            return SyncResult(
+                "remote_unavailable",
+                local_head,
+                None,
+                diagnostics=(SyncDiagnostic("", f"could not fetch {selected}/{branch}"),),
+            )
+        if remote_head is None:
+            return SyncResult(
+                "receive_refused",
+                local_head,
+                None,
+                diagnostics=(
+                    SyncDiagnostic(
+                        "", f"remote branch {selected}/{branch} does not exist; nothing to receive"
+                    ),
+                ),
+            )
+        if local_head == remote_head:
+            return SyncResult("up_to_date", local_head, remote_head)
+        if _is_ancestor(vault.root, local_head, remote_head):
+            validation = validate_candidate(
+                vault, local_head, remote_head, actor=_actor(vault.root)
+            )
+            if not validation.valid:
+                return SyncResult(
+                    "invalid_candidate",
+                    local_head,
+                    remote_head,
+                    remote_head,
+                    diagnostics=validation.diagnostics,
+                )
+            try:
+                _install_candidate(vault, branch, local_head, remote_head)
+            except SyncFailure as exc:
+                if exc.code in {"dirty_worktree", "ignored_path_collision"}:
+                    return SyncResult(
+                        "dirty_worktree",
+                        local_head,
+                        remote_head,
+                        diagnostics=(SyncDiagnostic("", str(exc)),),
+                    )
+                raise
+            return SyncResult("synced", remote_head, remote_head, remote_head)
+        if _is_ancestor(vault.root, remote_head, local_head):
+            count = _text(vault.root, "rev-list", "--count", f"{remote_head}..{local_head}")
+            return SyncResult(
+                "receive_refused",
+                local_head,
+                remote_head,
+                local_head,
+                diagnostics=(
+                    SyncDiagnostic(
+                        "",
+                        f"local branch has {count} unpublished commit(s); "
+                        "receive-only sync does not publish",
+                    ),
+                ),
+            )
+        return SyncResult(
+            "receive_refused",
+            local_head,
+            remote_head,
+            diagnostics=(
+                SyncDiagnostic(
+                    "",
+                    "local and remote branches have diverged; "
+                    "run combined vex sync to stage the merge or conflict",
+                ),
+            ),
+        )
+
+
 def _actor(root: Path) -> str:
     return (
         os.environ.get("VEX_SYNC_ACTOR")

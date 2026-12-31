@@ -30,7 +30,7 @@ from vex.operations import (
     WorkflowService,
 )
 from vex.search import SearchFilters, index_status, rebuild, search
-from vex.sync import SyncFailure, inspect_conflict, resolve_conflict, sync
+from vex.sync import SyncFailure, inspect_conflict, receive_sync, resolve_conflict, sync
 from vex.vault import VaultFailure, execute, initialize_vault, load_snapshot, open_vault
 from vex.vault.engine import MARKER
 from vex.intake import IntakeFailure, IntakeService, capture_manual
@@ -210,6 +210,11 @@ def _parser() -> argparse.ArgumentParser:
     sync_p = sub.add_parser("sync")
     sync_p.add_argument("--remote")
     sync_p.add_argument("--branch")
+    sync_p.add_argument(
+        "--receive-only",
+        action="store_true",
+        help="fetch and fast-forward only; never publish local commits",
+    )
     conflict = sub.add_parser("conflict")
     conflict_sub = conflict.add_subparsers(dest="conflict_action", required=True)
     show = conflict_sub.add_parser("show")
@@ -1259,12 +1264,16 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
                 "invalid_usage",
                 "this branch has no configured upstream; specify both --remote and --branch",
             )
-        result = sync(vault, args.remote, branch)
+        result = (
+            receive_sync(vault, args.remote, branch)
+            if args.receive_only
+            else sync(vault, args.remote, branch)
+        )
         payload = {
             **_jsonable(result),
             "git_status": _git(vault.root, "status", "--short", "--branch"),
         }
-        if result.status in {"dirty_worktree", "conflict", "remote_advanced"}:
+        if result.status in {"dirty_worktree", "conflict", "remote_advanced", "receive_refused"}:
             return payload, EXIT_CONFLICT, False
         if result.status == "invalid_candidate":
             return payload, EXIT_INVALID, False

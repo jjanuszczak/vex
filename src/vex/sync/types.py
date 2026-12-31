@@ -14,6 +14,7 @@ SyncStatus = Literal[
     "conflict",
     "remote_unavailable",
     "remote_advanced",
+    "receive_refused",
 ]
 
 
