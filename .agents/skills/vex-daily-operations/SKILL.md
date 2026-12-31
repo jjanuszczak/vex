@@ -1,6 +1,6 @@
 ---
 name: vex-daily-operations
-description: "Run daily CRM operations in a Vex vault: grouped Task review and lifecycle actions, authorized Activity and meeting closeout, owner handover, Lead conversion, and weekly pipeline exception review. Apply routine operations directly and stage material commercial changes for review."
+description: "Run daily CRM operations in a Vex vault: grouped Task review and lifecycle actions, authorized Activity and meeting closeout, owner handover and relationship handoff, Lead conversion, and weekly pipeline exception review. Apply routine operations directly and stage material commercial changes for review."
 ---
 
 # Daily CRM operations
@@ -50,3 +50,75 @@ vex ops pipeline [--stale-after-days N] [--owner-id ID] [--as-of DATE]
 ## Supported apply behavior
 
 Apply runs through the owning services only: L01 for transactional writes and receipts, I05 for proposal decisions, and the sync package for Git. Validate the complete record tree before publication, keep Product independence, and preserve human-authored body text. Hand query fixtures to K01 and T02; recurring analytical metrics belong to X07.
+
+<!-- BEGIN U09 RELATIONSHIP HANDOFF (additive section; U08 merges its daily intake section separately) -->
+
+## Relationship handoff (U09)
+
+Use this section when an operator hands a live relationship to another owner. Start from [O01](../../../planning/work-packages/o01-daily-crm-operations.md) for the transfer contract, accept with [K01](../../../planning/work-packages/k01-relationship-briefs-cited-answers.md) for the cited packet, and use [U02](../../../planning/work-packages/u02-sync-vault.md) for shared publication. The [U09 spec](../../../planning/work-packages/u09-relationship-handoff.md) owns the workflow and acceptance.
+
+### Invocation and inputs
+
+Invoke with the selected vault path, the relationship's stable record ID (the subject the handoff centers on), the current owner ID, the incoming owner ID, and the requested scope (which records and Tasks transfer). Dates are compared in the configured operator time zone. Every apply carries one stable operation ID.
+
+### Resolve and verify before briefing
+
+- Resolve the vault and every ID explicitly; never infer a subject from a display name.
+- Clarify ambiguous names first: `vex brief relationship ID` lists namesake subjects under `ambiguous_subjects` and never merges them. Ask the operator to pick one stable ID before proceeding.
+- Verify the incoming owner's access separately: the target must be a known person record, and an owner change carries no permission grant. A target that is not a person record is denied, not skipped.
+
+### Build the cited packet on a declared snapshot
+
+Assemble the packet from the same snapshot the transfer will be reviewed against:
+
+```sh
+vex brief relationship RELATIONSHIP_ID --as-of TS --time-zone TZ   # K01 packet; citations pin exact byte revisions to one snapshot fingerprint
+vex ops tasks --owner-id CURRENT_OWNER --related-to RELATIONSHIP_ID --as-of DATE --time-zone TZ
+vex get RECORD_ID                                                  # relevant CRM records with current revisions
+```
+
+Return a cited packet covering: the recent verified change, live pursuits, open and waiting commitments with owners and dates, due dates, the next action, and coverage gaps (missing sections and coverage notes are reported, never treated as negative findings).
+
+### Transfer preview and selection
+
+```sh
+vex ops transfer-preview --owner-from CURRENT_OWNER --owner-to INCOMING_OWNER
+```
+
+The preview lists the outgoing owner's records and open Tasks with the snapshot fingerprint. Filter it to the requested relationship and show exactly which record and Task IDs will transfer. Leave unrelated records and unresolved dependencies visible for the operator's decision; do not hide them and do not transfer them unselected. If the installed contract cannot express the selected scope (for example, a scope that crosses more than one outgoing owner), report the blocking change to O01 before attempting the transfer instead of working around it.
+
+### Apply on approval
+
+Submit only the selected IDs through the supported O01 path with the reviewed snapshot fingerprint and a stable operation ID:
+
+```json
+{
+  "contract_version": 1,
+  "operation_id": "op_handover_001",
+  "owner_from": "CURRENT_OWNER",
+  "owner_to": "INCOMING_OWNER",
+  "record_ids": ["SELECTED_RECORD_IDS_ONLY"],
+  "expected_snapshot": "sha256:...from the reviewed preview"
+}
+```
+
+```sh
+vex ops transfer-apply --file handover.json
+```
+
+- A stale preview (the snapshot moved between review and apply) is rejected. Refresh the citations and diff, then obtain renewed approval before re-applying.
+- After applying, verify the resulting owners and the open commitments: waiting Tasks keep their status, review date, and evidence across the handover.
+- When shared publication was requested, use U02 sync (`vex sync`) to publish the approved edit; validate the complete record tree before publication.
+- Treat permissions, commercial stages, and ownership as separate actions: a transfer grants no access and changes no Opportunity stage.
+
+### Decisions that require the user's explicit choice
+
+- The incoming owner and the exact record and Task IDs included in the handover.
+- Publication of the approved edit through U02.
+- Any blocking scope change reported to O01, and renewed approval after a stale preview.
+
+### Handoff to U10
+
+The packet is the K01 relationship `ContextResponse` JSON (sections, claims, citations, snapshot fingerprint, coverage) and the receipt is the transfer apply result (`outcome`, `affected_records` with record IDs and new revisions, plus the request's operation ID and reviewed snapshot). Both shapes are documented in the [U09 spec](../../../planning/work-packages/u09-relationship-handoff.md) for member and device lifecycle work.
+
+<!-- END U09 RELATIONSHIP HANDOFF -->
