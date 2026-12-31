@@ -1,0 +1,54 @@
+
+== CHECKPOINT: Seed vault pushed to synthetic private remote ==
+vault_id=vault_wave_demo, records=note_93ad2dd3eb084b34b95a93510bf2e12f, note_4e8b8337e48e46bd883f266f9a301c8e
+
+== CHECKPOINT: U01 join: fresh clone verified (marker, identity, branch/upstream, revision) ==
+branch=main upstream=origin/refs/heads/main head=7148a78a698b
+
+== CHECKPOINT: U01 join: cited search for a prior commitment ==
+record=note_4e8b8337e48e46bd883f266f9a301c8e path=Notes/prior-commitment-follow-up-with-pillai-about-the-referral--e069d4cd98745b13.md lines=None-None revision=sha256:7b5b45c584a4bb7c7...
+
+== CHECKPOINT: Teammate pushed shared changes to the remote ==
+remote tip=0459635fd7e6
+
+== CHECKPOINT: U02 receive-only: clone A received shared changes; remote tip unchanged (no push) ==
+status=synced local=0459635fd7e6 remote=0459635fd7e6
+
+== CHECKPOINT: U02 publish: clone A published the explicitly approved change ==
+status=synced remote tip=61ca806271d8 record=note_05a2f4bf950d4dc597348752ae163747
+
+== CHECKPOINT: U02/U01 verify from the other clone: receive-only sync, validate, identical revision ==
+revision=sha256:daba94659b73cadce884c7d9c... identical on both clones
+
+== CHECKPOINT: U02 conflict: same-field edit preserved base/local/incoming for review ==
+conflict_id=2ed2574908dd4f15a4b5735d7d62983c fields=['title']
+
+== CHECKPOINT: U02 conflict resolved via private temp dir; competing edits remain inspectable ==
+resolved head=96ca7a9e0e95 == remote tip; validate clean
+
+== CHECKPOINT: U02 receive-only: clone B received the conflict resolution ==
+status=synced
+
+== CHECKPOINT: U02 receive-only refusal: divergent local commit kept, nothing published, exit 4 ==
+status=receive_refused local=e50e9c51afa6 preserved; remote=29b27adfb823 unchanged
+
+== CHECKPOINT: U03 doctor: dirty-worktree failure reported independently, exit 0, ordered contract ==
+report_version=1 git_state=git_dirty_worktree
+
+== CHECKPOINT: U03 doctor: invalid vault selection reported (not a usage failure), dependents skipped, exit 0 ==
+exit=0 vault reason=vault_invalid dependents=skipped
+
+===== WALKTHROUGH COMPLETE =====
+ - Seed vault pushed to synthetic private remote
+ - U01 join: fresh clone verified (marker, identity, branch/upstream, revision)
+ - U01 join: cited search for a prior commitment
+ - Teammate pushed shared changes to the remote
+ - U02 receive-only: clone A received shared changes; remote tip unchanged (no push)
+ - U02 publish: clone A published the explicitly approved change
+ - U02/U01 verify from the other clone: receive-only sync, validate, identical revision
+ - U02 conflict: same-field edit preserved base/local/incoming for review
+ - U02 conflict resolved via private temp dir; competing edits remain inspectable
+ - U02 receive-only: clone B received the conflict resolution
+ - U02 receive-only refusal: divergent local commit kept, nothing published, exit 4
+ - U03 doctor: dirty-worktree failure reported independently, exit 0, ordered contract
+ - U03 doctor: invalid vault selection reported (not a usage failure), dependents skipped, exit 0
