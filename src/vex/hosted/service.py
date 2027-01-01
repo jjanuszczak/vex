@@ -15,6 +15,7 @@ import json
 import sqlite3
 import subprocess
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,17 @@ from vex.hosted.auth import (
     TokenVerifier,
     authorize,
     resolve_principal,
+)
+from vex.hosted.case_queue import (
+    SUPERVISOR_CASE_OPERATIONS,
+    CaseClockEvaluation,
+    CaseFilters,
+    CaseListResponse,
+    CaseOperations,
+    QueueView,
+    ServiceClockEvaluator,
+    build_case_detail,
+    build_case_list,
 )
 from vex.hosted.contract import (
     CommandSubmissionResponse,
@@ -62,6 +74,12 @@ from vex.vault.engine import execute
 ACCEPTED_BRANCH = "accepted"
 SIGN_TRAILER = "Vex-Operation"
 
+_COMMAND_ERROR_CODES = frozenset({
+    "invalid_record", "unsupported_schema_version", "record_not_found",
+    "stale_revision", "operation_conflict", "forbidden", "unsupported_operation",
+    "invalid_vault", "recovery_required", "stale_snapshot", "membership_revoked",
+})
+
 
 def _fingerprint(payload: dict[str, Any]) -> str:
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
@@ -78,12 +96,18 @@ class HostedVaultService:
         state_path: str | Path,
         remote: str | None = None,
         sign_commits: bool = False,
+        case_operations: CaseOperations | None = None,
+        clock_evaluator: ServiceClockEvaluator | None = None,
+        approved_link_systems: frozenset[str] = frozenset(),
     ) -> None:
         self.vault_root = Path(vault_root)
         self.membership = membership
         self.verifier = verifier
         self.remote = remote
         self.sign_commits = sign_commits
+        self.case_operations = case_operations
+        self.clock_evaluator = clock_evaluator
+        self.approved_link_systems = approved_link_systems
         self._db_path = Path(state_path)
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_db()
@@ -242,6 +266,159 @@ class HostedVaultService:
             )
         return SearchResponse(vault_id=vault_id, mode=response.mode, hits=hits,
                               degraded_reason=response.degraded_reason)
+
+    # -- CS05 case queue ---------------------------------------------------
+    def _case_projection_state(self) -> dict[str, Any] | None:
+        """Projection freshness for degraded-coverage reporting; None when unknown."""
+        try:
+            from vex.search import index_status
+
+            status = index_status(self.vault)
+            return {"generation": status.generation, "refresh_state": status.refresh_state}
+        except Exception:  # noqa: BLE001 - projection state is advisory only
+            return None
+
+    def case_list(
+        self,
+        token: str | None,
+        vault_id: str,
+        *,
+        view: QueueView = "active",
+        filters: CaseFilters | None = None,
+        cursor: str | None = None,
+        limit: int = 50,
+        evaluation_instant: datetime | None = None,
+        deadline_window_hours: float = 24.0,
+    ) -> CaseListResponse:
+        principal = resolve_principal(self.verifier, token)
+        # Vault membership gates access before any case detail or count.
+        self._authorize(principal, vault_id, "read_search")
+        instant = evaluation_instant or datetime.now(timezone.utc)
+        snapshot = load_snapshot(self.vault)
+        evaluations: dict[str, CaseClockEvaluation | None] = {}
+        if self.clock_evaluator is not None:
+            for doc in snapshot.documents.values():
+                if doc.record.type == "case":
+                    evaluations[doc.id] = self.clock_evaluator.evaluate(doc.id, instant)
+        return build_case_list(
+            snapshot,
+            vault_id=vault_id,
+            view=view,
+            subject=principal.subject,
+            filters=filters,
+            evaluations=evaluations,
+            instant=instant,
+            cursor=cursor,
+            limit=limit,
+            deadline_window=timedelta(hours=deadline_window_hours),
+            projection=self._case_projection_state(),
+        )
+
+    def case_detail(
+        self, token: str | None, vault_id: str, case_id: str,
+        *, evaluation_instant: datetime | None = None,
+    ) -> Any:
+        principal = resolve_principal(self.verifier, token)
+        # Membership is resolved before details, citations, or link resolution.
+        self._authorize(principal, vault_id, "read_search")
+        snapshot = load_snapshot(self.vault)
+        evaluation = None
+        if self.clock_evaluator is not None:
+            evaluation = self.clock_evaluator.evaluate(
+                case_id, evaluation_instant or datetime.now(timezone.utc))
+        return build_case_detail(
+            snapshot, vault_id=vault_id, case_id=case_id, evaluation=evaluation,
+            approved_link_systems=self.approved_link_systems,
+        )
+
+    def submit_case_command(
+        self, token: str | None, submission: dict[str, Any]
+    ) -> CommandSubmissionResponse:
+        """CS05 case mutations through T01 versioned authorization and operation status.
+
+        Capability is resolved from the authenticated grant, never the payload;
+        the operation state store makes pending, accepted, denied, and stale
+        outcomes pollable through the same operation-status path.
+        """
+        principal = resolve_principal(self.verifier, token)
+        vault_id = submission.get("vault_id")
+        operation_id = submission.get("operation_id")
+        if vault_id != self.vault.vault_id or not operation_id:
+            raise AuthorizationError()
+        operation = submission.get("operation")
+        payload = submission.get("payload")
+        if (
+            not isinstance(operation, str)
+            or not isinstance(payload, dict)
+            or not payload.get("case_id")
+            or not payload.get("expected_revision")
+        ):
+            return self._rejected(
+                operation_id, vault_id, "invalid_record",
+                "case command payload failed validation",
+                reload_hint="reload the vault and resubmit a valid payload")
+        fingerprint = _fingerprint(submission)
+        prior = self._prior_operation(operation_id, vault_id)
+        if prior is not None:
+            if prior["fingerprint"] != fingerprint:
+                return self._rejected(operation_id, vault_id, "operation_conflict",
+                                      "operation ID was reused for a different payload",
+                                      reload_hint="reload the vault and resubmit")
+            return self._from_prior(operation_id, vault_id, prior)
+
+        # Vault membership gates before any case capability check.
+        self._authorize(principal, vault_id, "read_search")
+        supervisor_required = (
+            operation in SUPERVISOR_CASE_OPERATIONS
+            or bool(payload.get("supervisor_required"))
+        )
+        required = "case_supervise" if supervisor_required else "apply_edit"
+        if not self.membership.has_action(principal.subject, vault_id, required):
+            message = ("supervisor approval required for this case operation"
+                       if supervisor_required else "case operator authority required")
+            self._record_operation(operation_id, vault_id, fingerprint, "rejected",
+                                   actor=principal.subject, error_code="forbidden",
+                                   error_message=message,
+                                   reload_hint="reload the vault and resubmit with "
+                                               "the required authority")
+            return CommandSubmissionResponse(
+                operation_id=operation_id, vault_id=vault_id, outcome="rejected",
+                error=CommandError(operation_id=operation_id, code="forbidden",
+                                   message=message))
+
+        self._record_operation(operation_id, vault_id, fingerprint, "pending",
+                               actor=principal.subject)
+        if self.case_operations is None:
+            return self._rejected(operation_id, vault_id, "unsupported_operation",
+                                  "case operations service is not provisioned")
+        try:
+            result = self.case_operations.submit(submission, actor_id=principal.subject)
+        except Exception:  # noqa: BLE001 - CS02 failures surface as safe rejections
+            return self._rejected(operation_id, vault_id, "invalid_record",
+                                  "case operation failed; prior state is intact",
+                                  reload_hint="reload the vault and resubmit")
+        outcome = result.get("outcome", "rejected")
+        if outcome == "pending":
+            return CommandSubmissionResponse(operation_id=operation_id, vault_id=vault_id,
+                                             outcome="pending")
+        if outcome == "accepted":
+            affected = [AffectedRecord(**r) for r in result.get("affected_records", [])]
+            self._record_operation(operation_id, vault_id, fingerprint, "accepted",
+                                   affected_records=affected)
+            return CommandSubmissionResponse(operation_id=operation_id, vault_id=vault_id,
+                                             outcome="accepted", affected_records=affected)
+        code = result.get("error_code", "forbidden")
+        if code not in _COMMAND_ERROR_CODES:
+            code = "forbidden"
+        self._record_operation(operation_id, vault_id, fingerprint, "rejected",
+                               error_code=code,
+                               error_message=result.get("error_message") or "case operation denied",
+                               reload_hint=result.get("reload_hint"))
+        return CommandSubmissionResponse(
+            operation_id=operation_id, vault_id=vault_id, outcome="rejected",
+            error=CommandError(operation_id=operation_id, code=code,
+                               message=result.get("error_message") or "case operation denied"),
+            reload_hint=result.get("reload_hint"))
 
     # -- proposals (I05 review path) ------------------------------------
     def list_proposals(self, token: str | None, vault_id: str) -> list[ProposalSummary]:

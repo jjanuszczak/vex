@@ -289,6 +289,173 @@
     return commit ? String(commit).slice(0, 7) : "—";
   }
 
+  // --- cases (CS05) -----------------------------------------------------
+  // The queue list, detail, and case commands ride the same T01 authorization,
+  // versioned command, and operation-status path as record edits.
+  async function loadCases() {
+    const view = document.getElementById("case-view").value;
+    const account = document.getElementById("case-account-filter").value.trim();
+    const params = new URLSearchParams({ vault_id: state.vaultId, view });
+    if (account) params.set("account_id", account);
+    setStatus("case-status", "Loading queue…", "status-pending");
+    try {
+      const listing = await api("/api/cases?" + params.toString());
+      const list = document.getElementById("case-list");
+      list.innerHTML = "";
+      for (const item of listing.cases || []) {
+        const li = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = item.case_id + " — " + item.title;
+        button.addEventListener("click", () => openCase(item.case_id));
+        li.appendChild(button);
+        const meta = document.createElement("span");
+        meta.className = "case-meta";
+        meta.textContent = item.priority + " · " + item.status + " · " + item.queue_key;
+        li.appendChild(meta);
+        list.appendChild(li);
+      }
+      const counts = listing.counts || {};
+      setStatus("case-status",
+        "Queue " + listing.view + " — " + (listing.cases || []).length + " shown; " +
+        "active " + counts.active + ", unassigned " + counts.unassigned +
+        ", waiting " + counts.waiting + ", breached " + counts.breached +
+        (listing.restarted ? " (snapshot changed; pagination restarted)" : "") +
+        (listing.coverage === "degraded" ? " — degraded coverage: " + (listing.degraded_reason || "") : "") +
+        ".");
+      if (listing.next_cursor) {
+        const more = document.createElement("button");
+        more.type = "button";
+        more.textContent = "Load more";
+        more.addEventListener("click", () => loadMoreCases(listing.next_cursor));
+        document.getElementById("case-list").appendChild(more);
+      }
+    } catch (err) {
+      setStatus("case-status", "Queue unavailable: " + err.message, "field-error");
+    }
+  }
+
+  async function loadMoreCases(cursor) {
+    const view = document.getElementById("case-view").value;
+    const params = new URLSearchParams({ vault_id: state.vaultId, view, cursor });
+    try {
+      const listing = await api("/api/cases?" + params.toString());
+      const list = document.getElementById("case-list");
+      const existing = list.querySelectorAll("button").length;
+      for (const item of listing.cases || []) {
+        const li = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = item.case_id + " — " + item.title;
+        button.addEventListener("click", () => openCase(item.case_id));
+        li.appendChild(button);
+        list.appendChild(li);
+      }
+      if (listing.restarted) setStatus("case-status", "Snapshot changed; pagination restarted.", "field-error");
+    } catch (err) {
+      setStatus("case-status", "Pagination failed: " + err.message, "field-error");
+    }
+  }
+
+  async function openCase(caseId) {
+    showView("view-cases");
+    const detailBox = document.getElementById("case-detail");
+    detailBox.hidden = false;
+    document.getElementById("case-detail-content").innerHTML = "";
+    try {
+      const detail = await api("/api/cases/" + encodeURIComponent(caseId) +
+        "?vault_id=" + encodeURIComponent(state.vaultId));
+      state.openCaseId = caseId;
+      document.getElementById("case-detail").dataset.caseId = caseId;
+      document.getElementById("case-detail").dataset.revision = detail.revision;
+      setStatus("case-detail-status",
+        "Case " + detail.case_id + " at revision " + short(detail.revision) +
+        " — " + detail.status + ", " + detail.priority + ".");
+      renderCaseDetail(detail);
+    } catch (err) {
+      setStatus("case-detail-status", "Case detail unavailable: " + err.message, "field-error");
+    }
+  }
+
+  function renderCaseDetail(detail) {
+    const container = document.getElementById("case-detail-content");
+    const sections = [
+      ["Responsibility", "Owner " + detail.responsibility.owner_id + "; " +
+        detail.responsibility.assignee_state +
+        (detail.responsibility.assignee_id ? " (" + detail.responsibility.assignee_id + ")" : "")],
+      ["Service clock", detail.clock
+        ? detail.clock.policy_source + " · " + detail.clock.clock + " · " + detail.clock.state +
+          (detail.clock.due_at ? " · due " + detail.clock.due_at : "") +
+          " · coverage " + detail.clock.coverage
+        : "no bound service policy"],
+      ["Internal summaries", (detail.internal_summaries || []).map((n) => n.title).join(", ") || "none"],
+      ["Customer communications", (detail.customer_communications || [])
+        .map((c) => c.kind).join(", ") || "none"],
+      ["Open tasks", (detail.open_tasks || []).map((t) => t.task_id).join(", ") || "none"],
+      ["Timeline", (detail.timeline || []).map((e) => e.sequence + ":" + e.event_kind).join(", ") || "none"],
+      ["Outcome", detail.outcome ? (detail.outcome.outcome_summary || detail.outcome.resolution_reason_code) : "open"],
+      ["External references", (detail.external_references || [])
+        .map((r) => r.namespace + "/" + r.kind + "/" + r.external_id).join(", ") || "none"
+        + (detail.withheld_external_links ? " (" + detail.withheld_external_links + " withheld)" : "")],
+    ];
+    for (const [title, text] of sections) {
+      const block = document.createElement("div");
+      block.className = "case-detail-block";
+      const heading = document.createElement("h4");
+      heading.textContent = title;
+      const body = document.createElement("p");
+      body.textContent = text;
+      block.appendChild(heading);
+      block.appendChild(body);
+      container.appendChild(block);
+    }
+  }
+
+  async function submitCaseCommand(event) {
+    event.preventDefault();
+    const detailBox = document.getElementById("case-detail");
+    const caseId = detailBox.dataset.caseId;
+    const revision = detailBox.dataset.revision;
+    const operation = document.getElementById("case-command-operation").value;
+    const reason = document.getElementById("case-command-reason").value.trim();
+    const payload = {
+      command_version: 1,
+      vault_id: state.vaultId,
+      operation_id: operationIdFor({ caseId, revision, operation, reason }, state.operations),
+      operation,
+      payload: { case_id: caseId, expected_revision: revision, reason: reason || null },
+    };
+    setStatus("case-command-status", "Submitting case command…", "status-pending");
+    try {
+      const response = await api("/api/case-commands", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      state.operations.set(payload.operation_id,
+        { status: response.outcome, payloadFingerprint: fingerprint(payload) });
+      const result = classifySubmission(response);
+      if (result.kind === "accepted") {
+        setStatus("case-command-status", "Accepted at " + short(result.commit) + ".", "status-ok");
+        await openCase(caseId);
+      } else if (result.kind === "stale") {
+        // Reload the current case and require renewed review against it.
+        setStatus("case-command-status",
+          "Revision changed. Reloaded for re-review; resubmit against the current revision.",
+          "field-error");
+        await openCase(caseId);
+      } else if (result.kind === "rejected") {
+        setStatus("case-command-status",
+          "Denied (" + result.code + "): " + (result.hint || ""), "field-error");
+      } else {
+        setStatus("case-command-status",
+          "Pending. Recovery on reload via operation status.", "status-pending");
+      }
+    } catch (err) {
+      setStatus("case-command-status", "Submission failed: " + err.message, "field-error");
+    }
+  }
+
   // --- wiring -----------------------------------------------------------
   document.getElementById("connect").addEventListener("click", connect);
   document.getElementById("vault-select").addEventListener("change", (event) => {
@@ -297,11 +464,18 @@
     refreshFreshness();
   });
   document.getElementById("edit-form").addEventListener("submit", submitEdit);
+  document.getElementById("case-view-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    loadCases();
+  });
+  document.getElementById("case-refresh").addEventListener("click", loadCases);
+  document.getElementById("case-command-form").addEventListener("submit", submitCaseCommand);
   for (const button of document.querySelectorAll("#view-nav button")) {
     button.addEventListener("click", () => {
       const view = button.dataset.view;
       showView(view);
       if (view === "view-home") loadHome();
+      if (view === "view-cases") loadCases();
     });
   }
 

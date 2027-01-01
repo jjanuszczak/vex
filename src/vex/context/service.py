@@ -375,6 +375,84 @@ def _build_relationship(builder: _Builder, snapshot: Snapshot, request: ContextR
                 advisory=f"{len(contradiction_pairs)} event title(s) carry conflicting dates; keep both sources visible rather than merging namesake records.",
             )
         )
+    if record.type == "account":
+        sections, missing, notes = _extend_account_support(
+            builder, snapshot, request, subject, sections, missing, notes)
+    return sections, missing, notes
+
+
+def _extend_account_support(
+    builder: _Builder,
+    snapshot: Snapshot,
+    request: ContextRequest,
+    subject: Document,
+    sections: list[Section],
+    missing: list[str],
+    notes: list[str],
+) -> tuple[list[Section], list[str], list[str]]:
+    """CS05 additive account context: open cases, impact, commitments, outcomes.
+
+    Every fact carries a revision-pinned citation into the working-tree snapshot;
+    hosted consumers receive the same accepted shared fields through T01.
+    """
+    from vex.hosted.case_queue import account_case_context
+
+    as_of = _as_of_date(request)
+    support = account_case_context(snapshot, subject.id, as_of)
+
+    case_claims: list[str] = []
+    for item in support["open_cases"]:
+        doc = snapshot.documents.get(item["case_id"])
+        if doc is None:
+            notes.append(
+                f"case {item['case_id']} referenced by account context is missing from the snapshot")
+            continue
+        cid = builder.citation_for(doc, line_span=_body_line_span(doc))
+        case_claims.append(builder.claim(
+            f"Open case '{doc.record.title}' is {doc.record.status} with priority {doc.record.priority}.",
+            "observation", [cid]))
+    if case_claims:
+        sections.append(Section(id="open_cases", kind="open_cases",
+                                title="Open support cases", claim_ids=case_claims))
+    else:
+        missing.append("no open support cases for this Account")
+
+    if support["highest_impact"] and support["highest_impact_case_id"]:
+        doc = snapshot.documents.get(support["highest_impact_case_id"])
+        if doc is not None:
+            cid = builder.citation_for(doc, line_span=_body_line_span(doc))
+            sections.append(Section(
+                id="highest_impact", kind="highest_impact", title="Highest known impact",
+                claim_ids=[builder.claim(
+                    f"Highest known impact across open cases for '{subject.record.title}' is "
+                    f"{support['highest_impact']}.",
+                    "observation", [cid])]))
+
+    commitment_claims: list[str] = []
+    for item in support["impending_commitments"]:
+        doc = snapshot.documents.get(item["case_id"])
+        if doc is None:
+            continue
+        cid = builder.citation_for(doc, line_span=_body_line_span(doc))
+        commitment_claims.append(builder.claim(
+            f"'{doc.record.title}' has a review commitment at {item['next_review_at']}.",
+            "observation", [cid]))
+    if commitment_claims:
+        sections.append(Section(id="impending_case_commitments", kind="impending_case_commitments",
+                                title="Impending case commitments", claim_ids=commitment_claims))
+
+    outcome_claims: list[str] = []
+    for item in support["recent_outcomes"]:
+        doc = snapshot.documents.get(item["case_id"])
+        if doc is None:
+            continue
+        cid = builder.citation_for(doc, line_span=_body_line_span(doc))
+        outcome_claims.append(builder.claim(
+            f"Recent outcome for '{doc.record.title}': {doc.record.outcome_summary or doc.record.status}.",
+            "observation", [cid]))
+    if outcome_claims:
+        sections.append(Section(id="recent_case_outcomes", kind="recent_case_outcomes",
+                                title="Material recent outcomes", claim_ids=outcome_claims))
     return sections, missing, notes
 
 
@@ -670,6 +748,21 @@ def build_context(
             degraded_reason = None
         else:
             sections, missing, notes = _build_relationship(builder, snapshot, request, subject)
+            if subject.record.type == "account":
+                # CS05: report projection freshness explicitly; unknown coverage
+                # yields partial context rather than a silent full claim.
+                projection_state = index_status(vault)
+                projection = ProjectionRef(
+                    mode="keyword", generation=projection_state.generation,
+                    refresh_state=projection_state.refresh_state,
+                )
+                if projection_state.refresh_state != "ready":
+                    notes.append(
+                        "projection freshness is unknown or lagging; account case coverage may be partial")
+                    if status == "ok":
+                        status = "partial"
+                notes.append(
+                    "citations are pinned to the working-tree snapshot; the accepted view may differ until sync")
             if model_available:
                 prompt = (
                     f"Relationship brief for {subject.record.title}. Identify risks, contradictions, "

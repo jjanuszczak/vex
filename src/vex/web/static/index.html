@@ -54,11 +54,51 @@
       <p id="proposal-status" role="status" aria-live="polite"></p>
     </section>
 
+    <section id="view-cases" aria-labelledby="cases-heading" hidden>
+      <h2 id="cases-heading">Cases</h2>
+      <form id="case-view-form" novalidate>
+        <label for="case-view">Queue view</label>
+        <select id="case-view">
+          <option value="active">Active</option>
+          <option value="unassigned">Unassigned</option>
+          <option value="my_cases">My cases</option>
+          <option value="waiting">Waiting</option>
+          <option value="approaching_deadline">Approaching deadline</option>
+          <option value="breached">Breached</option>
+        </select>
+        <label for="case-account-filter">Account</label>
+        <input id="case-account-filter" type="text" autocomplete="off">
+        <button id="case-refresh" type="button">Refresh queue</button>
+      </form>
+      <p id="case-status" role="status" aria-live="polite"></p>
+      <ul id="case-list" aria-label="Case queue"></ul>
+      <div id="case-detail" hidden aria-labelledby="case-detail-heading">
+        <h3 id="case-detail-heading">Case detail</h3>
+        <p id="case-detail-status" role="status" aria-live="polite"></p>
+        <div id="case-detail-content"></div>
+        <form id="case-command-form" novalidate>
+          <label for="case-command-operation">Operation</label>
+          <select id="case-command-operation">
+            <option value="case_assign">Assign</option>
+            <option value="case_wait">Wait</option>
+            <option value="case_resume">Resume</option>
+            <option value="case_resolve_without_notification">Resolve without notification</option>
+            <option value="case_close_with_exception">Close with exception</option>
+          </select>
+          <label for="case-command-reason">Reason</label>
+          <input id="case-command-reason" type="text" autocomplete="off">
+          <button type="submit">Submit case command</button>
+        </form>
+        <p id="case-command-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
     <nav id="view-nav" aria-label="Views">
       <button type="button" data-view="view-workspace">Workspace</button>
       <button type="button" data-view="view-home">Home</button>
       <button type="button" data-view="view-edit">Edit</button>
       <button type="button" data-view="view-proposal">Proposals</button>
+      <button type="button" data-view="view-cases">Cases</button>
     </nav>
   </main>
 

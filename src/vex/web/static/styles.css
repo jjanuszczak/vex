@@ -51,4 +51,12 @@ th, td { text-align: left; padding: 0.4rem; border-bottom: 1px solid #eee; }
 @media (max-width: 40rem) {
   nav { flex-direction: column; align-items: stretch; }
   main { padding: 0.5rem; }
+  #case-view-form { display: flex; flex-direction: column; gap: 0.4rem; }
+  #case-command-form { display: flex; flex-direction: column; gap: 0.4rem; }
 }
+#case-view-form, #case-command-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+#case-list { list-style: none; padding: 0; }
+#case-list li { border-bottom: 1px solid #eee; padding: 0.4rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
+.case-meta { color: var(--muted); font-size: 0.9em; }
+.case-detail-block { margin: 0.6rem 0; }
+.case-detail-block h4 { margin: 0.2rem 0; font-size: 1em; }
