@@ -255,7 +255,10 @@ def test_client_html_accessibility_structure():
     assert 'role="alert"' in html
     assert 'aria-label="Views"' in html
     # Every view section is addressable and hidden by default except the workspace.
-    assert html.count("<section") == 5
+    # CS05 adds the shared Cases queue view as the sixth section.
+    assert html.count("<section") == 6
+    assert 'id="view-cases"' in html
+    assert 'data-view="view-cases"' in html
 
 def test_unexpected_internal_failure_returns_safe_500(app):
     """G03 regression: an unexpected internal error must not drop the connection.

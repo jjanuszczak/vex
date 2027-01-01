@@ -28,7 +28,10 @@ ROLE_ACTIONS: dict[Role, list[ActionGrant]] = {
     "viewer": ["read_search"],
     "contributor": ["read_search", "propose", "apply_edit", "capture"],
     "reviewer": ["read_search", "propose", "apply_edit"],
-    "admin": ["read_search", "propose", "apply_edit", "membership_admin", "capture"],
+    "admin": [
+        "read_search", "propose", "apply_edit", "membership_admin", "capture",
+        "case_supervise",
+    ],
     "service": ["read_search", "propose", "apply_edit", "capture"],
     "revoked": [],
 }

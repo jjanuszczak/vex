@@ -1,0 +1,96 @@
+{
+  "contract_version": 1,
+  "vault_id": "cs-queue-a",
+  "case_id": "case-critical-p1",
+  "revision": "sha256:fixture-example",
+  "title": "Checkout outage for Alpha",
+  "status": "in_progress",
+  "priority": "P1",
+  "queue_key": "cs-critical",
+  "account_id": "acct-alpha",
+  "responsibility": {
+    "owner_id": "agent-one",
+    "assignee_state": "assigned",
+    "assignee_id": "agent-two"
+  },
+  "clock": {
+    "policy_source": "policy-tier1-v3",
+    "clock": "first_response",
+    "due_at": "2026-12-28T14:00:00+00:00",
+    "remaining_seconds": 7200.0,
+    "state": "on_track",
+    "evaluated_at": "2026-12-28T12:00:00+00:00",
+    "evidence_ids": ["evt-p1-opened"],
+    "coverage": "known"
+  },
+  "internal_summaries": [
+    {
+      "note_id": "note-internal",
+      "title": "Internal investigation summary",
+      "revision": "sha256:fixture-example"
+    }
+  ],
+  "customer_communications": [
+    {
+      "event_id": "evt-p1-ack",
+      "kind": "acknowledged",
+      "occurred_at": "2026-12-27T14:00:00+00:00",
+      "actor_id": "agent-two"
+    },
+    {
+      "event_id": "evt-p1-contact",
+      "kind": "substantive_contact",
+      "occurred_at": "2026-12-27T16:00:00+00:00",
+      "actor_id": "agent-two"
+    }
+  ],
+  "open_tasks": [
+    {
+      "task_id": "task-followup",
+      "title": "Follow up on defect fix",
+      "status": "todo",
+      "due_on": null
+    }
+  ],
+  "relevant_activities": [
+    {
+      "activity_id": "act-customer-update",
+      "title": "Customer update sent",
+      "activity_kind": "customer_update",
+      "status": "completed",
+      "occurred_at": "2026-12-27T16:00:00+00:00"
+    }
+  ],
+  "timeline": [
+    {
+      "event_id": "evt-p1-opened",
+      "sequence": 1,
+      "event_kind": "opened",
+      "actor_id": "agent-one",
+      "occurred_at": "2026-12-26T12:00:00+00:00"
+    },
+    {
+      "event_id": "evt-p1-ack",
+      "sequence": 2,
+      "event_kind": "acknowledged",
+      "actor_id": "agent-two",
+      "occurred_at": "2026-12-27T14:00:00+00:00"
+    },
+    {
+      "event_id": "evt-p1-contact",
+      "sequence": 3,
+      "event_kind": "substantive_contact",
+      "actor_id": "agent-two",
+      "occurred_at": "2026-12-27T16:00:00+00:00"
+    }
+  ],
+  "outcome": null,
+  "external_references": [
+    {
+      "namespace": "helpdesk",
+      "kind": "incident",
+      "external_id": "HD-900"
+    }
+  ],
+  "withheld_external_links": 1
+}

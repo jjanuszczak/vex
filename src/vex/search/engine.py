@@ -358,12 +358,15 @@ def _project(
             if source_scope["object_id"]:
                 visible_fields["object_id"] = source_scope["object_id"]
         title = str(record.get("title", ""))
+        # Case queue metadata stays searchable; tenant/deployment labels and
+        # opaque external IDs are never promoted into indexing diagnostics.
         metadata = " ".join(
             str(v)
             for k, v in visible_fields.items()
             if k in {
                 "domain", "sku", "category", "availability_status", "status",
                 "file_name", "file_media_type", "object_id",
+                "queue_key", "priority", "severity", "classification",
             }
         )
         heading_chunk = {

@@ -10,6 +10,13 @@ from .auth import (
     authorize,
     resolve_principal,
 )
+from .case_queue import (
+    CaseClockEvaluation,
+    CaseOperations,
+    ServiceClockEvaluator,
+    account_case_context,
+    case_capability,
+)
 from .contract import HOSTED_CONTRACT_VERSION
 from .membership import OffboardResult, TeamMembership
 from .service import HostedVaultService
@@ -18,12 +25,17 @@ __all__ = [
     "HOSTED_CONTRACT_VERSION",
     "ROLE_ACTIONS",
     "AuthorizationError",
+    "CaseClockEvaluation",
+    "CaseOperations",
     "GitHubOAuthVerifier",
     "HostedVaultService",
     "MembershipStore",
     "OffboardResult",
+    "ServiceClockEvaluator",
     "TeamMembership",
     "access_matrix",
+    "account_case_context",
     "authorize",
+    "case_capability",
     "resolve_principal",
 ]

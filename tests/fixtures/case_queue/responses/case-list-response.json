@@ -1,0 +1,61 @@
+{
+  "contract_version": 1,
+  "vault_id": "cs-queue-a",
+  "view": "active",
+  "cases": [
+    {
+      "case_id": "case-critical-p1",
+      "title": "Checkout outage for Alpha",
+      "account_id": "acct-alpha",
+      "status": "in_progress",
+      "priority": "P1",
+      "queue_key": "cs-critical",
+      "assignee_state": "assigned",
+      "assignee_id": "agent-two",
+      "owner_id": "agent-one",
+      "next_review_at": "2026-12-28T14:00:00+00:00",
+      "revision": "sha256:fixture-example"
+    },
+    {
+      "case_id": "case-unassigned-p2",
+      "title": "Billing question for Gamma",
+      "account_id": "acct-gamma",
+      "status": "new",
+      "priority": "P2",
+      "queue_key": "cs-tier1",
+      "assignee_state": "unassigned",
+      "assignee_id": null,
+      "owner_id": "queue-steward",
+      "next_review_at": "2027-01-07T12:00:00+00:00",
+      "revision": "sha256:fixture-example"
+    },
+    {
+      "case_id": "case-waiting-p3",
+      "title": "Access request stalled",
+      "account_id": "acct-alpha",
+      "status": "waiting_customer",
+      "priority": "P3",
+      "queue_key": "cs-tier1",
+      "assignee_state": "assigned",
+      "assignee_id": "agent-two",
+      "owner_id": "agent-one",
+      "next_review_at": "2026-12-28T11:00:00+00:00",
+      "revision": "sha256:fixture-example"
+    }
+  ],
+  "counts": {
+    "active": 3,
+    "unassigned": 1,
+    "my_cases": 0,
+    "waiting": 1,
+    "approaching_deadline": 1,
+    "breached": 1
+  },
+  "next_cursor": "sha256:fixture-example|2",
+  "evaluation_instant": "2026-12-28T12:00:00+00:00",
+  "snapshot_fingerprint": "sha256:fixture-example",
+  "restarted": false,
+  "coverage": "accepted",
+  "degraded_reason": null,
+  "indexed_generation": null
+}

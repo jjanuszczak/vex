@@ -22,7 +22,11 @@ from vex.record_contract.models import ContractModel, StableId
 
 HOSTED_CONTRACT_VERSION = 1
 
-ActionGrant = Literal["read_search", "propose", "apply_edit", "membership_admin", "capture"]
+# "case_supervise" is the CS05 supervisor capability (critical downgrade, cross-Account
+# correction, resolution without notification); additive to the T01 grant set.
+ActionGrant = Literal[
+    "read_search", "propose", "apply_edit", "membership_admin", "capture", "case_supervise"
+]
 Role = Literal["viewer", "contributor", "reviewer", "admin", "service", "revoked"]
 
 ErrorCode = Literal[

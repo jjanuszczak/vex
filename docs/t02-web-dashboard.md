@@ -85,3 +85,26 @@ over HTTP, mapping authorization failures to a consistent non-enumerating denial
   back navigation, or cached response never renders another vault's content with two
   authorized vaults and a revoked actor; prove concurrent edits, cross-vault isolation,
   and recovery from accepted Git history; require zero unauthorized metadata or excerpts.
+
+## CS05 Cases view (additive)
+
+The dashboard adds a keyboard-accessible Cases queue view over the T01 case
+routes:
+
+- Queue views (active, unassigned, my cases, waiting, approaching deadline,
+  breached) with an Account filter, a live-region status line, and per-view
+  counts. List items are buttons in the tab order; selecting one opens the
+  case detail.
+- Case detail shows responsibility, the service clock source and state,
+  internal summaries separate from recorded customer communications, open
+  Tasks, the timeline, outcome, and safe external references (withheld-link
+  counts reported).
+- Case commands submit through `/api/case-commands` reusing the same
+  write-state machine as record edits: one operation ID per exact payload,
+  pending recovery through the operation-status endpoint on reload, stale
+  submissions reload the case for re-review, and denials show the safe code
+  and hint. Supervisor-only operations are denied for operators without the
+  `case_supervise` grant.
+- Narrow screens stack the queue and command forms (the existing
+  `max-width: 40rem` breakpoint); the skip link, focus outlines, and live
+  regions follow the existing accessibility structure.

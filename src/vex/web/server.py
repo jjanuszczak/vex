@@ -18,6 +18,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from vex.hosted.auth import AuthorizationError
+from vex.hosted.case_queue import QUEUE_VIEWS, CaseFilters
 from vex.hosted.contract import AccessDeniedResponse
 from vex.hosted.service import HostedVaultService, RecordNotFound
 
@@ -83,6 +84,37 @@ class WebApp:
                 connection_id=query.get("connection_id", [None])[0],
                 object_id=query.get("object_id", [None])[0],
             )
+        if path == "/api/cases":
+            vault_id = query.get("vault_id", [""])[0]
+            view = query.get("view", ["active"])[0]
+            if view not in QUEUE_VIEWS:
+                raise WebError(400, "invalid_record", "unknown case queue view")
+            cursor = query.get("cursor", [None])[0]
+            limit = int(query.get("limit", ["50"])[0])
+            try:
+                filters = CaseFilters(
+                    account_id=query.get("account_id", [None])[0],
+                    owner_id=query.get("owner_id", [None])[0],
+                    queue_key=query.get("queue_key", [None])[0],
+                    priority=query.get("priority", [None])[0],
+                    statuses=query.get("status", []),
+                    product_id=query.get("product_id", [None])[0],
+                )
+            except Exception:  # noqa: BLE001 - invalid filter values are a 400
+                raise WebError(400, "invalid_record", "case filter values are invalid") from None
+            return 200, self.service(vault_id).case_list(
+                token, vault_id, view=view, filters=filters, cursor=cursor, limit=limit)
+        if path.startswith("/api/cases/"):
+            vault_id = query.get("vault_id", [""])[0]
+            case_id = path.rsplit("/", 1)[1]
+            return 200, self.service(vault_id).case_detail(token, vault_id, case_id)
+        if path == "/api/case-commands" and method == "POST":
+            if body is None:
+                raise WebError(400, "invalid_record", "request body required")
+            vault_id = body.get("vault_id")
+            if vault_id not in self.services:
+                raise AuthorizationError()
+            return 200, self.services[vault_id].submit_case_command(token, body)
         if path == "/api/proposals":
             vault_id = query.get("vault_id", [""])[0]
             return 200, {"proposals": [p.model_dump(mode="json") for p in

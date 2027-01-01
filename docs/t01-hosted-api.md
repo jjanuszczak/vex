@@ -101,3 +101,55 @@ Run against `github.com/jjanuszczak/vex-t01-spike` (private, Free, enforcement a
   zero unauthorized metadata or excerpts.
 - Projection generation reporting and hybrid embeddings remain owned by L03/provisioning;
   timely coverage and human review time await O02 and the G03 session respectively.
+
+## CS05 shared case queue (additive)
+
+The hosted service exposes the shared case queue over the same authenticated,
+versioned boundary as record access. Membership and action grants are resolved
+before any case detail, count, search hit, citation, or external reference
+resolution; inaccessible vaults and cases keep the identical non-enumerating
+denial.
+
+### Routes
+
+- `GET /api/cases?vault_id=<id>&view=<active|unassigned|my_cases|waiting|approaching_deadline|breached>`
+  with optional `account_id`, `owner_id`, `queue_key`, `priority`, `status`
+  (repeatable), and `product_id` filters, plus `cursor` and `limit` (max 100).
+  The response carries ordered cases, per-view counts, the evaluation instant,
+  the snapshot fingerprint, and coverage state. Ordering is priority, then next
+  deadline, with the case ID as tie-breaker. The cursor embeds the snapshot
+  fingerprint; when the snapshot changes between pages, pagination restarts
+  from the beginning instead of mixing revisions. When the projection is stale
+  or missing, the bounded accepted-snapshot read still serves, marked
+  `coverage: degraded` with the indexed generation reported.
+- `GET /api/cases/<case_id>?vault_id=<id>` returns the case detail: status,
+  responsibility, service clock source and freshness (CS03 evaluation with
+  policy source, due instant, breach state, and evidence IDs), relevant
+  Activity, open Tasks, the recorded event timeline, outcome, and safe external
+  references. Only links whose namespace is an approved system render; opaque
+  IDs are never re-used as visible case numbers. Internal summaries stay in a
+  separate section from recorded customer communications.
+- `POST /api/case-commands` submits case mutations through T01's versioned
+  authorization and operation-status path. The command envelope carries
+  `operation_id`, `operation`, and a payload with `case_id` and
+  `expected_revision`; the mutation itself is owned by CS02, injected as
+  `case_operations`. Outcomes are pending, accepted, denied, or stale, and are
+  pollable through `GET /api/operations/<operation_id>` exactly like record
+  commands. Exact replay under the same operation ID is idempotent; reusing an
+  ID for a different payload conflicts.
+
+### Action-grant mapping
+
+Existing authenticated roles map to case capabilities additively:
+
+- Case read: `read_search` (any non-revoked member).
+- Case operator (routine mutations): `apply_edit`.
+- Case supervisor: `case_supervise`, granted to the `admin` role. Supervisor-only
+  operations (`case_resolve_without_notification`, `case_priority_override`,
+  `case_cross_account_correction`, `case_close_with_exception`, or any payload
+  flagging `supervisor_required`) are denied without it, and the denial is
+  recorded so the operation-status path shows it.
+
+Ownership and queue membership never grant another vault's access. Cloneable
+records carry no narrower access promise than the published tree. Private-review
+work surfaces only through the existing proposal mechanism (I05).
