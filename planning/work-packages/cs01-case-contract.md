@@ -1,6 +1,6 @@
 # CS01 Case contract and vault integrity
 
-Planned. Start after F02. Accept after L01 and L02. Own the additions to the F02 record and command models, generated schemas and CRM fixtures, and the L01/L02 graph and candidate validation changes required by them. Coordinate these patches with the respective owners. Read [F02](f02-crm-command-contracts.md), [L01](l01-vault-engine-validation.md), [L02](l02-git-sync-conflicts.md) and the [current CRM contract](../../docs/contracts/crm-v1.md).
+Implemented pending integration review. Start after F02. Accept after L01 and L02. Own the additions to the F02 record and command models, generated schemas and CRM fixtures, and the L01/L02 graph and candidate validation changes required by them. Coordinate these patches with the respective owners. Read [F02](f02-crm-command-contracts.md), [L01](l01-vault-engine-validation.md), [L02](l02-git-sync-conflicts.md) and the [current CRM contract](../../docs/contracts/crm-v1.md).
 
 ## Canonical contract
 
@@ -26,3 +26,29 @@ Use the existing metadata-only Source Artifact and evidence linkage. Define a pr
 - Allow an invalid or duplicate intake to close through a reason-coded resolution with a supervisor exception where notification is inapplicable. Link a duplicate to its surviving case in the same Account. Preserve events and prohibit self-links and duplicate cycles.
 - Apply state changes, events and associated effects in one vault batch. At shared acceptance, compare the candidate with the current accepted tree. Reject modified or removed events, inconsistent state, conflicting sequences, orphan references and competing source claims. Keep competing versions through the existing sync conflict flow. Define case deletion and event-retention behavior explicitly for the pilot, with managed deletion disabled and exceptional retention actions escalated to the existing owner.
 - Publish synthetic valid and rejected examples for all event classes and transitions, including legacy vaults with no cases, cross-vault or wrong-kind links, unauthorized material edits, and two offline clones making competing transitions. Verify exact replay, rollback and rejection through the vault and Git entry points. Publish the fixtures and error/result mapping before CS02–CS05 integration.
+
+## Implementation evidence
+
+- `case` under `Cases/` and `case_event` under `Case-Events/` extend the F02 envelope
+  additively; `docs/contracts/crm-v1.schema.json` was regenerated and every pre-existing
+  definition is byte-identical (only `CaseRecord`, `CaseEventRecord`, `ExternalCaseLink` added).
+- Vault graph validation enforces same-vault typed links, Account-to-Engagement lineage,
+  waiting/resolution requirements, duplicate-link cycles and self-links, correction
+  same-case rules, sequence contiguity and duplicate-sequence competing transitions,
+  primary inbound claim uniqueness, help-desk ID uniqueness, raw-provider-ID case numbers,
+  and governed-field/event matching against a baseline. Restricted evidence handles are
+  rejected by the envelope's extra-field rule.
+- Managed deletion of cases and case events raises `forbidden` with the escalation note;
+  accepted events cannot be modified or removed; reopening preserves the receipt time and
+  requires a reason-bearing event.
+- Mixed-version refusal is proven for a validator build without case support (create and
+  parse both fail with `invalid_record`); the legacy-vault fixture proves existing record
+  bytes survive the upgrade, locally and through Git acceptance.
+- Fixtures under `tests/fixtures/cases/` cover 11 cases (all statuses), 30 events (all 12
+  event kinds), 15 rejected single-diagnostic trees, a legacy vault, and the error/result
+  mapping in `mapping.yaml`. The suite runs the mapping through both the vault batch entry
+  point and the Git candidate/gate/conflict entry points, including two offline clones
+  making competing transitions (recoverable status conflict; rejected duplicate sequence).
+- Checks: `uv run --locked pytest tests/cases` 63 passed; `uv run --locked ruff check src tests`
+  clean; full suite 694 passed, 2 skipped; `uv lock --check` and `uv build` pass. The
+  implementation tracker row is owned by the integration owner.

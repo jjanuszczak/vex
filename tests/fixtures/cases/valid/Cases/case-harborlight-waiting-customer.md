@@ -1,0 +1,25 @@
+---
+schema_version: 1
+id: 'case-harborlight-waiting-customer'
+type: 'case'
+title: 'Portal export times out'
+owner_id: 'user_fixture'
+created_at: '2026-12-01T09:00:00+08:00'
+updated_at: '2026-12-01T09:00:00+08:00'
+account_id: 'acct-harborlight'
+impact_extent: 'team'
+workaround_available: 'partial'
+urgency: 'high'
+classification: 'service_request'
+severity: 'high'
+priority: 'P2'
+queue_key: 'cs-tier1'
+assignee_state: 'assigned'
+received_at: '2026-12-10T09:15:00+08:00'
+received_at_provenance: 'verified_message_header'
+status: 'waiting_customer'
+assignee_id: 'agent-marco'
+waiting_reason: 'Awaiting customer export logs'
+next_review_at: '2026-12-14T09:00:00+08:00'
+---
+Synthetic fixture record.

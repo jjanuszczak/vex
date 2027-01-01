@@ -1,0 +1,25 @@
+---
+schema_version: 1
+id: 'case-harborlight-waiting-internal'
+type: 'case'
+title: 'Awaiting vendor confirmation on export defect'
+owner_id: 'user_fixture'
+created_at: '2026-12-01T09:00:00+08:00'
+updated_at: '2026-12-01T09:00:00+08:00'
+account_id: 'acct-harborlight'
+impact_extent: 'team'
+workaround_available: 'partial'
+urgency: 'moderate'
+classification: 'suspected_defect'
+severity: 'moderate'
+priority: 'P3'
+queue_key: 'cs-tier2'
+assignee_state: 'assigned'
+received_at: '2026-12-10T09:15:00+08:00'
+received_at_provenance: 'verified_message_header'
+status: 'waiting_internal'
+assignee_id: 'agent-marco'
+waiting_reason: 'Awaiting vendor confirmation on the export defect'
+next_review_at: '2026-12-15T09:00:00+08:00'
+---
+Synthetic fixture record.

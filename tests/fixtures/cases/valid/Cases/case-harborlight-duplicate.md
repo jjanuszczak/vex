@@ -1,0 +1,26 @@
+---
+schema_version: 1
+id: 'case-harborlight-duplicate'
+type: 'case'
+title: 'Duplicate of billing question'
+owner_id: 'user_fixture'
+created_at: '2026-12-01T09:00:00+08:00'
+updated_at: '2026-12-01T09:00:00+08:00'
+account_id: 'acct-harborlight'
+impact_extent: 'unknown'
+workaround_available: 'unknown'
+urgency: 'unknown'
+classification: 'unclassified'
+severity: 'unknown'
+priority: 'unassessed'
+queue_key: 'cs-triage'
+assignee_state: 'unassigned'
+received_at: '2026-12-11T09:00:00+08:00'
+received_at_provenance: 'verified_message_header'
+status: 'resolved'
+resolution_reason_code: 'duplicate-intake'
+outcome_summary: 'Duplicate of case-harborlight-question; no separate handling.'
+supervisor_exception: 'Notification inapplicable: invalid duplicate intake.'
+duplicate_of_case_id: 'case-harborlight-question'
+---
+Synthetic fixture record.

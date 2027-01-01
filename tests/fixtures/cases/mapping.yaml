@@ -1,0 +1,128 @@
+# CS01 error/result mapping for case fixtures.
+#
+# This file is the public contract for CS02–CS05: each published fixture maps to
+# the entry point that rejects it, the standard outcome code, and the diagnostic
+# fragment the rejection carries. Entry points:
+#
+#   snapshot  - vex.vault.validate_snapshot / load_snapshot over the fixture tree
+#   batch     - vex.vault.apply_batch / execute over a vault holding the fixture tree
+#   sync      - vex.sync candidate validation (Git acceptance) or the bare-repo gate
+#
+# Outcome codes are the published command codes; Git acceptance failures report
+# status invalid_candidate (or conflict) with the diagnostic fragment below.
+
+snapshot_rejections:
+  - fixture: rejected/missing-account
+    proves: account reference must exist in the same vault
+    outcome_code: invalid_record
+    diagnostic_contains: "reference 'acct-absent' does not exist"
+  - fixture: rejected/wrong-kind-reporter
+    proves: reporter_contact_id must target a Contact, not an Account
+    outcome_code: invalid_record
+    diagnostic_contains: "reference must target contact"
+  - fixture: rejected/cross-vault-link
+    proves: links only resolve within one vault; another vault's IDs do not exist here
+    outcome_code: invalid_record
+    diagnostic_contains: "reference 'acct-other-vault' does not exist"
+  - fixture: rejected/duplicate-helpdesk-claim
+    proves: one external help-desk case ID identifies at most one Vex case per vault
+    outcome_code: invalid_record
+    diagnostic_contains: "help-desk case 'HD-501' already identifies the case"
+  - fixture: rejected/competing-source-claims
+    proves: the primary inbound claim is unique per vault per source artifact
+    outcome_code: invalid_record
+    diagnostic_contains: "competing source claims"
+  - fixture: rejected/provider-id-as-case-number
+    proves: raw provider IDs are never visible case numbers; the case ID is the reference
+    outcome_code: invalid_record
+    diagnostic_contains: "raw provider ID cannot double as the case number"
+  - fixture: rejected/restricted-evidence-handle
+    proves: restricted evidence handles are not persisted in case records
+    outcome_code: invalid_record
+    diagnostic_contains: "Extra inputs are not permitted"
+  - fixture: rejected/waiting-without-review
+    proves: waiting requires a reason and a next-review timestamp
+    outcome_code: invalid_record
+    diagnostic_contains: "waiting cases require waiting_reason and next_review_at"
+  - fixture: rejected/resolution-without-notification
+    proves: resolution requires a customer notification event or supervisor exception
+    outcome_code: invalid_record
+    diagnostic_contains: "resolution requires a customer notification event or a supervisor exception"
+  - fixture: rejected/duplicate-cycle
+    proves: duplicate links prohibit self-links and cycles
+    outcome_code: invalid_record
+    diagnostic_contains: "duplicate link cycle detected"
+  - fixture: rejected/sequence-gap
+    proves: per-case event sequences are contiguous from 1
+    outcome_code: invalid_record
+    diagnostic_contains: "case event sequence for 'case-gap' skips 2"
+  - fixture: rejected/duplicate-sequence
+    proves: two events at one sequence position are competing transitions
+    outcome_code: invalid_record
+    diagnostic_contains: "competing transitions: duplicate sequence 2"
+  - fixture: rejected/correction-cross-case
+    proves: corrections supersede events on the same case only
+    outcome_code: invalid_record
+    diagnostic_contains: "correction must supersede an event on the same case"
+  - fixture: rejected/unassigned-in-progress
+    proves: in-progress cases require a named assignee
+    outcome_code: invalid_record
+    diagnostic_contains: "in_progress cases require a named assignee"
+  - fixture: rejected/naive-received-at
+    proves: received_at must carry an RFC 3339 offset
+    outcome_code: invalid_record
+    diagnostic_contains: "case timestamps must include an RFC 3339 UTC offset"
+
+batch_rejections:
+  - scenario: create case without its opening event in the same batch
+    outcome_code: invalid_record
+    diagnostic_contains: "case requires an opening event"
+  - scenario: status change without a matching attributable event
+    outcome_code: invalid_record
+    diagnostic_contains: "requires a new event of kind"
+  - scenario: invalid transition, for example new straight to closed
+    outcome_code: invalid_record
+    diagnostic_contains: "invalid case transition"
+  - scenario: modify an accepted case event
+    outcome_code: invalid_record
+    diagnostic_contains: "case events cannot be modified"
+  - scenario: remove an accepted case event
+    outcome_code: invalid_record
+    diagnostic_contains: "case events cannot be removed"
+  - scenario: managed deletion of a case
+    outcome_code: forbidden
+    diagnostic_contains: "managed deletion of case records is disabled in the pilot"
+  - scenario: managed deletion of a case event (retention escalated to the owner)
+    outcome_code: forbidden
+    diagnostic_contains: "managed deletion of case_event records is disabled in the pilot"
+
+sync_rejections:
+  - scenario: candidate modifies or removes an accepted event
+    outcome_code: invalid_candidate
+    diagnostic_contains: "case events cannot be"
+  - scenario: candidate changes governed state without the matching event
+    outcome_code: invalid_candidate
+    diagnostic_contains: "requires a new event of kind"
+  - scenario: candidate deletes a case
+    outcome_code: invalid_candidate
+    diagnostic_contains: "managed case deletion is disabled in the pilot"
+  - scenario: two offline clones append events at the same sequence position
+    outcome_code: invalid_candidate
+    diagnostic_contains: "competing transitions: duplicate sequence"
+
+sync_conflicts:
+  - scenario: two offline clones move the same case to different statuses
+    outcome_code: conflict
+    proves: the status conflict is recoverable; base, local, and incoming versions
+      are preserved through the existing conflict flow for explicit review
+
+acceptance_proofs:
+  - fixture: valid
+    proves: every case status and every event kind validates through snapshot, batch, and sync
+  - fixture: legacy-vault
+    proves: additive schema upgrade; a legacy vault validates unchanged and existing
+      record bytes are preserved when case types are introduced on top of it
+  - scenario: mixed-version refusal
+    proves: a validator build without case support refuses to create case types
+      (unsupported record type); upgrade recovery is updating that build, and no
+      existing record bytes change

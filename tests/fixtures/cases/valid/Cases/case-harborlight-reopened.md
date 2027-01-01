@@ -1,0 +1,25 @@
+---
+schema_version: 1
+id: 'case-harborlight-reopened'
+type: 'case'
+title: 'Login loop after password change'
+owner_id: 'user_fixture'
+created_at: '2026-12-01T09:00:00+08:00'
+updated_at: '2026-12-01T09:00:00+08:00'
+account_id: 'acct-harborlight'
+impact_extent: 'unknown'
+workaround_available: 'unknown'
+urgency: 'unknown'
+classification: 'service_request'
+severity: 'high'
+priority: 'P2'
+queue_key: 'cs-tier1'
+assignee_state: 'assigned'
+received_at: '2026-12-08T14:00:00+08:00'
+received_at_provenance: 'verified_provider'
+status: 'in_progress'
+assignee_id: 'agent-marco'
+resolution_reason_code: 'fix-deployed'
+outcome_summary: 'Prior cycle outcome preserved on reopen.'
+---
+Synthetic fixture record.

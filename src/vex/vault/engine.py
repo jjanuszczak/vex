@@ -48,6 +48,47 @@ FORMAT_DIRS = {
     "retainer": "Retainers",
     "invoice": "Invoices",
     "payment": "Payments",
+    "case": "Cases",
+    "case_event": "Case-Events",
+}
+
+# Case lifecycle rules owned by CS01. The transition table decides which status
+# changes are legal; each legal transition demands a matching attributable event.
+CASE_TRANSITION_EVENT_KINDS: dict[tuple[str, str], frozenset[str]] = {
+    ("new", "in_progress"): frozenset({"assigned", "acknowledged"}),
+    ("new", "resolved"): frozenset({"resolution", "closure"}),
+    ("in_progress", "waiting_customer"): frozenset({"waiting"}),
+    ("in_progress", "waiting_internal"): frozenset({"waiting"}),
+    ("in_progress", "resolved"): frozenset({"resolution"}),
+    ("waiting_customer", "waiting_internal"): frozenset({"waiting"}),
+    ("waiting_internal", "waiting_customer"): frozenset({"waiting"}),
+    ("waiting_customer", "in_progress"): frozenset({"resuming", "restoration"}),
+    ("waiting_internal", "in_progress"): frozenset({"resuming", "restoration"}),
+    ("waiting_customer", "resolved"): frozenset({"resolution"}),
+    ("waiting_internal", "resolved"): frozenset({"resolution"}),
+    ("resolved", "closed"): frozenset({"closure"}),
+    ("resolved", "new"): frozenset({"reopening"}),
+    ("resolved", "in_progress"): frozenset({"reopening"}),
+    ("closed", "new"): frozenset({"reopening"}),
+    ("closed", "in_progress"): frozenset({"reopening"}),
+}
+
+# Governed case fields that direct file edits may not change without a matching
+# attributable event in the same accepted candidate. Narrative fields (title, body,
+# related_ids, evidence_ids, outcome_summary, and intake metadata) stay editable.
+CASE_GOVERNED_FIELD_KINDS: dict[str, frozenset[str]] = {
+    "assignee_state": frozenset({"assigned"}),
+    "assignee_id": frozenset({"assigned"}),
+    "queue_key": frozenset({"assigned"}),
+    "classification": frozenset({"classification_amended"}),
+    "severity": frozenset({"classification_amended"}),
+    "priority": frozenset({"classification_amended"}),
+    "waiting_reason": frozenset({"waiting"}),
+    "next_review_at": frozenset({"waiting"}),
+    "resolution_reason_code": frozenset({"resolution"}),
+    "customer_notified_event_id": frozenset({"resolution", "acknowledged", "substantive_contact"}),
+    "supervisor_exception": frozenset({"resolution", "closure"}),
+    "duplicate_of_case_id": frozenset({"resolution", "closure"}),
 }
 PROTECTED = {"id", "type", "schema_version", "created_at", "updated_at"}
 SOURCE_KEYS = {"source_kind", "origin", "captured_at", "visibility", "details"}
@@ -355,6 +396,13 @@ def _record_refs(doc: Document) -> list[tuple[str, str, str | None]]:
         "contact_id": "contact",
         "opportunity_id": "opportunity",
         "engagement_id": "engagement",
+        "reporter_contact_id": "contact",
+        "product_id": "product",
+        "case_id": "case",
+        "primary_source_id": "source_artifact",
+        "duplicate_of_case_id": "case",
+        "customer_notified_event_id": "case_event",
+        "corrects_event_id": "case_event",
     }
     if f.get("primary_parent_id"):
         refs.append(("primary_parent_id", f["primary_parent_id"], None))
@@ -385,6 +433,272 @@ def _record_refs(doc: Document) -> list[tuple[str, str, str | None]]:
     if issuer:
         refs.append(("issuer_or_seller_id", issuer, "organization|account|contact"))
     return refs
+
+
+def _validate_case_graph(docs: dict[str, Document], diagnostics: list[ValidationIssue]) -> None:
+    """Case and case-event invariants that hold over the complete candidate tree."""
+    cases = {rid: doc for rid, doc in docs.items() if doc.record.type == "case"}
+    events = {rid: doc for rid, doc in docs.items() if doc.record.type == "case_event"}
+
+    sequences: dict[str, list[tuple[int, str]]] = {}
+    for event_id, doc in events.items():
+        f = doc.frontmatter
+        sequence = f.get("sequence")
+        if isinstance(sequence, int):
+            sequences.setdefault(str(f.get("case_id", event_id)), []).append((sequence, doc.path))
+        corrected = f.get("corrects_event_id")
+        if corrected:
+            if corrected == event_id:
+                diagnostics.append(
+                    ValidationIssue(("corrects_event_id",), "event cannot correct itself", doc.path)
+                )
+            else:
+                target = docs.get(corrected)
+                if target is not None and target.record.type == "case_event":
+                    if target.frontmatter.get("case_id") != f.get("case_id"):
+                        diagnostics.append(
+                            ValidationIssue(
+                                ("corrects_event_id",),
+                                "correction must supersede an event on the same case",
+                                doc.path,
+                            )
+                        )
+    # Correction chains must not loop, mirroring the duplicate-link rule.
+    for start in events:
+        node, seen = start, set()
+        while True:
+            doc = docs.get(node)
+            if doc is None or doc.record.type != "case_event":
+                break
+            node = doc.frontmatter.get("corrects_event_id")
+            if not node:
+                break
+            if node in seen:
+                diagnostics.append(
+                    ValidationIssue(("corrects_event_id",), "correction cycle detected", events[start].path)
+                )
+                break
+            seen.add(node)
+    for case_id, entries in sequences.items():
+        seqs = [value for value, _ in entries]
+        path = entries[0][1]
+        duplicates = sorted({s for s in seqs if seqs.count(s) > 1})
+        for value in duplicates:
+            diagnostics.append(
+                ValidationIssue(
+                    ("sequence",),
+                    f"competing transitions: duplicate sequence {value} for case {case_id!r}",
+                    path,
+                )
+            )
+        missing = sorted(set(range(1, max(seqs) + 1)) - set(seqs)) if seqs else []
+        for value in missing:
+            diagnostics.append(
+                ValidationIssue(
+                    ("sequence",), f"case event sequence for {case_id!r} skips {value}", path
+                )
+            )
+
+    helpdesk_claims: dict[tuple[str, str], str] = {}
+    primary_claims: dict[str, str] = {}
+    duplicates_graph: dict[str, str] = {}
+    for case_id, doc in cases.items():
+        f = doc.frontmatter
+        for link in f.get("external_links", []) or []:
+            if not isinstance(link, dict):
+                continue
+            external_id = link.get("external_id")
+            if external_id and external_id == doc.id:
+                diagnostics.append(
+                    ValidationIssue(
+                        ("external_links",),
+                        "case ID is the operator reference; a raw provider ID cannot double as the case number",
+                        doc.path,
+                    )
+                )
+            if link.get("kind") == "external_helpdesk_case" and external_id:
+                namespace = link.get("namespace", "")
+                if (namespace, external_id) in helpdesk_claims:
+                    diagnostics.append(
+                        ValidationIssue(
+                            ("external_links",),
+                            f"help-desk case {external_id!r} already identifies the case at {helpdesk_claims[(namespace, external_id)]}",
+                            doc.path,
+                        )
+                    )
+                helpdesk_claims[(namespace, external_id)] = case_id
+        primary = f.get("primary_source_id")
+        if primary:
+            if primary in primary_claims:
+                diagnostics.append(
+                    ValidationIssue(
+                        ("primary_source_id",),
+                        f"competing source claims: {primary!r} already claims the case at {primary_claims[primary]}",
+                        doc.path,
+                    )
+                )
+            primary_claims[primary] = case_id
+        duplicate = f.get("duplicate_of_case_id")
+        if duplicate:
+            if duplicate == case_id:
+                diagnostics.append(
+                    ValidationIssue(("duplicate_of_case_id",), "case cannot duplicate itself", doc.path)
+                )
+            else:
+                duplicates_graph[case_id] = duplicate
+        notified = f.get("customer_notified_event_id")
+        if notified and notified in events:
+            event = events[notified]
+            if event.frontmatter.get("case_id") != case_id or event.frontmatter.get("event_kind") not in {
+                "acknowledged",
+                "substantive_contact",
+            }:
+                diagnostics.append(
+                    ValidationIssue(
+                        ("customer_notified_event_id",),
+                        "notification must cite an acknowledged or substantive-contact event on this case",
+                        doc.path,
+                    )
+                )
+        engagement = f.get("engagement_id")
+        if engagement and engagement in docs:
+            engagement_doc = docs[engagement]
+            opportunity_id = engagement_doc.frontmatter.get("opportunity_id")
+            opportunity = docs.get(opportunity_id) if opportunity_id else None
+            if opportunity is not None:
+                lineage_account = opportunity.frontmatter.get("account_id")
+                if lineage_account and lineage_account != f.get("account_id"):
+                    diagnostics.append(
+                        ValidationIssue(
+                            ("engagement_id",),
+                            "engagement lineage belongs to a different account",
+                            doc.path,
+                        )
+                    )
+    for start in duplicates_graph:
+        node, seen = start, set()
+        while node in duplicates_graph:
+            if node in seen:
+                diagnostics.append(
+                    ValidationIssue(
+                        ("duplicate_of_case_id",), "duplicate link cycle detected", cases[start].path
+                    )
+                )
+                break
+            seen.add(node)
+            node = duplicates_graph[node]
+    event_kinds_by_case: dict[str, set[str]] = {}
+    for doc in events.values():
+        event_kinds_by_case.setdefault(
+            str(doc.frontmatter.get("case_id", "")), set()
+        ).add(doc.frontmatter.get("event_kind"))
+    for case_id, doc in cases.items():
+        kinds = event_kinds_by_case.get(case_id, set())
+        if not kinds:
+            diagnostics.append(
+                ValidationIssue(("case_event",), "case requires at least one event", doc.path)
+            )
+        elif "opened" not in kinds:
+            diagnostics.append(
+                ValidationIssue(("case_event",), "case requires an opening event", doc.path)
+            )
+
+
+def _validate_case_baseline(
+    baseline: Snapshot, docs: dict[str, Document], diagnostics: list[ValidationIssue]
+) -> None:
+    """Candidate-versus-accepted rules: events immutable, transitions legal, governed fields event-backed."""
+    baseline_events = {rid: doc for rid, doc in baseline.documents.items() if doc.record.type == "case_event"}
+    baseline_cases = {rid: doc for rid, doc in baseline.documents.items() if doc.record.type == "case"}
+    events = {rid: doc for rid, doc in docs.items() if doc.record.type == "case_event"}
+    cases = {rid: doc for rid, doc in docs.items() if doc.record.type == "case"}
+
+    for event_id, old in baseline_events.items():
+        new = docs.get(event_id)
+        if new is None:
+            diagnostics.append(
+                ValidationIssue(("case_event",), "accepted case events cannot be removed", old.path)
+            )
+        elif new.revision != old.revision:
+            diagnostics.append(
+                ValidationIssue(
+                    ("case_event",),
+                    "accepted case events cannot be modified; supersede with a correction event",
+                    new.path,
+                )
+            )
+    for case_id, old in baseline_cases.items():
+        if case_id not in docs:
+            diagnostics.append(
+                ValidationIssue(
+                    ("case",), "managed case deletion is disabled in the pilot", old.path
+                )
+            )
+
+    events_by_case: dict[str, list[Document]] = {}
+    for doc in events.values():
+        events_by_case.setdefault(doc.frontmatter.get("case_id", ""), []).append(doc)
+
+    for case_id, old in baseline_cases.items():
+        new = cases.get(case_id)
+        if new is None:
+            continue
+        old_f, new_f = old.frontmatter, new.frontmatter
+        new_events = [doc for doc in events_by_case.get(case_id, []) if doc.id not in baseline_events]
+        old_status, new_status = old_f.get("status"), new_f.get("status")
+        if old_status != new_status:
+            allowed = CASE_TRANSITION_EVENT_KINDS.get((str(old_status), str(new_status)))
+            if allowed is None:
+                diagnostics.append(
+                    ValidationIssue(
+                        ("status",),
+                        f"invalid case transition {old_status!r} -> {new_status!r}",
+                        new.path,
+                    )
+                )
+            else:
+                matching = [
+                    doc
+                    for doc in new_events
+                    if doc.frontmatter.get("event_kind") in allowed
+                    and (doc.frontmatter.get("event_kind") != "reopening"
+                         or doc.frontmatter.get("reopening_reason"))
+                ]
+                if not matching:
+                    kinds = ", ".join(sorted(allowed))
+                    diagnostics.append(
+                        ValidationIssue(
+                            ("status",),
+                            f"status change {old_status!r} -> {new_status!r} requires a new event of kind: {kinds}",
+                            new.path,
+                        )
+                    )
+                if new_status in {"new", "in_progress"} and (old_status in {"resolved", "closed"}):
+                    if old_f.get("received_at") != new_f.get("received_at"):
+                        diagnostics.append(
+                            ValidationIssue(
+                                ("received_at",),
+                                "reopening preserves the original receipt time",
+                                new.path,
+                            )
+                        )
+        for field_name, kinds in CASE_GOVERNED_FIELD_KINDS.items():
+            if old_f.get(field_name) == new_f.get(field_name):
+                continue
+            if field_name == "status":
+                continue
+            matching = [
+                doc for doc in new_events if doc.frontmatter.get("event_kind") in kinds
+            ]
+            if not matching:
+                kind_list = ", ".join(sorted(kinds))
+                diagnostics.append(
+                    ValidationIssue(
+                        (field_name,),
+                        f"governed field {field_name!r} changed without a new event of kind: {kind_list}",
+                        new.path,
+                    )
+                )
 
 
 def validate_snapshot(
@@ -495,6 +809,9 @@ def validate_snapshot(
                 break
             seen.add(node)
             node = graph[node]
+    _validate_case_graph(docs, diagnostics)
+    if baseline:
+        _validate_case_baseline(baseline, docs, diagnostics)
     if baseline:
         for record_id, old in baseline.documents.items():
             new = docs.get(record_id)
@@ -653,6 +970,14 @@ def apply_batch(
                     raise VaultFailure("record_not_found", f"record not found: {rid}")
                 if doc.revision != change["expected_revision"]:
                     raise VaultFailure("stale_revision", f"stale revision for {rid}")
+                if doc.record.type in {"case", "case_event"}:
+                    # Pilot retention policy: managed deletion is disabled; exceptional
+                    # retention actions escalate to the existing owner.
+                    raise VaultFailure(
+                        "forbidden",
+                        f"managed deletion of {doc.record.type} records is disabled in the pilot; "
+                        "escalate retention to the existing owner",
+                    )
                 staged[doc.path] = None
             else:
                 raise VaultFailure("unsupported_operation", f"unsupported batch change: {action}")

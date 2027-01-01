@@ -3,6 +3,28 @@
     "AccountRecord": {
       "additionalProperties": false,
       "properties": {
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "account",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "string"
+        },
         "created_at": {
           "anyOf": [
             {
@@ -16,37 +38,18 @@
           "default": null,
           "title": "Created At"
         },
-        "evidence_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Evidence Ids",
-          "type": "array"
-        },
-        "id": {
-          "title": "Id",
-          "type": "string"
-        },
-        "legacy": {
+        "updated_at": {
           "anyOf": [
             {
-              "additionalProperties": true,
-              "type": "object"
+              "format": "date-time",
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "title": "Legacy"
-        },
-        "organization_id": {
-          "title": "Organization Id",
-          "type": "string"
-        },
-        "owner_id": {
-          "title": "Owner Id",
-          "type": "string"
+          "title": "Updated At"
         },
         "primary_parent_id": {
           "anyOf": [
@@ -67,32 +70,29 @@
           "title": "Related Ids",
           "type": "array"
         },
-        "schema_version": {
-          "title": "Schema Version",
-          "type": "integer"
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
         },
-        "title": {
-          "minLength": 1,
-          "title": "Title",
-          "type": "string"
-        },
-        "type": {
-          "const": "account",
-          "title": "Type",
-          "type": "string"
-        },
-        "updated_at": {
+        "legacy": {
           "anyOf": [
             {
-              "format": "date-time",
-              "type": "string"
+              "additionalProperties": true,
+              "type": "object"
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "title": "Updated At"
+          "title": "Legacy"
+        },
+        "organization_id": {
+          "title": "Organization Id",
+          "type": "string"
         }
       },
       "required": [
@@ -109,9 +109,26 @@
     "ActivityRecord": {
       "additionalProperties": false,
       "properties": {
-        "activity_kind": {
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "activity",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
           "minLength": 1,
-          "title": "Activity Kind",
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
           "type": "string"
         },
         "created_at": {
@@ -127,16 +144,44 @@
           "default": null,
           "title": "Created At"
         },
+        "updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Updated At"
+        },
+        "primary_parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Parent Id"
+        },
+        "related_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Related Ids",
+          "type": "array"
+        },
         "evidence_ids": {
           "items": {
             "type": "string"
           },
           "title": "Evidence Ids",
           "type": "array"
-        },
-        "id": {
-          "title": "Id",
-          "type": "string"
         },
         "legacy": {
           "anyOf": [
@@ -150,6 +195,20 @@
           ],
           "default": null,
           "title": "Legacy"
+        },
+        "activity_kind": {
+          "minLength": 1,
+          "title": "Activity Kind",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "scheduled",
+            "completed",
+            "cancelled"
+          ],
+          "title": "Status",
+          "type": "string"
         },
         "occurred_at": {
           "anyOf": [
@@ -176,65 +235,6 @@
           ],
           "default": null,
           "title": "Occurred On"
-        },
-        "owner_id": {
-          "title": "Owner Id",
-          "type": "string"
-        },
-        "primary_parent_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Primary Parent Id"
-        },
-        "related_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Related Ids",
-          "type": "array"
-        },
-        "schema_version": {
-          "title": "Schema Version",
-          "type": "integer"
-        },
-        "status": {
-          "enum": [
-            "scheduled",
-            "completed",
-            "cancelled"
-          ],
-          "title": "Status",
-          "type": "string"
-        },
-        "title": {
-          "minLength": 1,
-          "title": "Title",
-          "type": "string"
-        },
-        "type": {
-          "const": "activity",
-          "title": "Type",
-          "type": "string"
-        },
-        "updated_at": {
-          "anyOf": [
-            {
-              "format": "date-time",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Updated At"
         }
       },
       "required": [
@@ -249,9 +249,32 @@
       "title": "ActivityRecord",
       "type": "object"
     },
-    "ContactRecord": {
+    "CaseEventRecord": {
       "additionalProperties": false,
+      "description": "Immutable event referencing exactly one Case; the recorded sequence defines accepted state.",
       "properties": {
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "case_event",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "string"
+        },
         "created_at": {
           "anyOf": [
             {
@@ -265,54 +288,18 @@
           "default": null,
           "title": "Created At"
         },
-        "email_addresses": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Email Addresses",
-          "type": "array"
-        },
-        "evidence_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Evidence Ids",
-          "type": "array"
-        },
-        "id": {
-          "title": "Id",
-          "type": "string"
-        },
-        "legacy": {
+        "updated_at": {
           "anyOf": [
             {
-              "additionalProperties": true,
-              "type": "object"
+              "format": "date-time",
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "title": "Legacy"
-        },
-        "organization_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Organization Ids",
-          "type": "array"
-        },
-        "owner_id": {
-          "title": "Owner Id",
-          "type": "string"
-        },
-        "phone_identifiers": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Phone Identifiers",
-          "type": "array"
+          "title": "Updated At"
         },
         "primary_parent_id": {
           "anyOf": [
@@ -333,19 +320,276 @@
           "title": "Related Ids",
           "type": "array"
         },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "legacy": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Legacy"
+        },
+        "case_id": {
+          "title": "Case Id",
+          "type": "string"
+        },
+        "event_kind": {
+          "enum": [
+            "opened",
+            "assigned",
+            "classification_amended",
+            "waiting",
+            "resuming",
+            "acknowledged",
+            "substantive_contact",
+            "restoration",
+            "resolution",
+            "closure",
+            "reopening",
+            "correction"
+          ],
+          "title": "Event Kind",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "actor_id": {
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "recorded_at": {
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        },
+        "corrects_event_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Corrects Event Id"
+        },
+        "assignee_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assignee Id"
+        },
+        "waiting_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Waiting Reason"
+        },
+        "next_review_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Review At"
+        },
+        "resolution_reason_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolution Reason Code"
+        },
+        "outcome_summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Outcome Summary"
+        },
+        "reopening_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reopening Reason"
+        },
+        "supervisor_exception": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supervisor Exception"
+        },
+        "classification": {
+          "anyOf": [
+            {
+              "enum": [
+                "question",
+                "service_request",
+                "suspected_defect",
+                "enhancement",
+                "unclassified"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Classification"
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "enum": [
+                "critical",
+                "high",
+                "moderate",
+                "low",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Severity"
+        },
+        "priority": {
+          "anyOf": [
+            {
+              "enum": [
+                "P1",
+                "P2",
+                "P3",
+                "P4",
+                "unassessed"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Priority"
+        }
+      },
+      "required": [
+        "schema_version",
+        "id",
+        "type",
+        "title",
+        "owner_id",
+        "case_id",
+        "event_kind",
+        "sequence",
+        "actor_id",
+        "occurred_at",
+        "recorded_at"
+      ],
+      "title": "CaseEventRecord",
+      "type": "object"
+    },
+    "CaseRecord": {
+      "additionalProperties": false,
+      "description": "Customer-service Case; the record ID is the stable operator reference.",
+      "properties": {
         "schema_version": {
           "title": "Schema Version",
           "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "case",
+          "title": "Type",
+          "type": "string"
         },
         "title": {
           "minLength": 1,
           "title": "Title",
           "type": "string"
         },
-        "type": {
-          "const": "contact",
-          "title": "Type",
+        "owner_id": {
+          "title": "Owner Id",
           "type": "string"
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Created At"
         },
         "updated_at": {
           "anyOf": [
@@ -359,6 +603,512 @@
           ],
           "default": null,
           "title": "Updated At"
+        },
+        "primary_parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Parent Id"
+        },
+        "related_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Related Ids",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "legacy": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Legacy"
+        },
+        "account_id": {
+          "title": "Account Id",
+          "type": "string"
+        },
+        "reporter_contact_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reporter Contact Id"
+        },
+        "reporter_role": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reporter Role"
+        },
+        "reporter_authority": {
+          "default": "unknown",
+          "enum": [
+            "verified",
+            "reviewed",
+            "unknown"
+          ],
+          "title": "Reporter Authority",
+          "type": "string"
+        },
+        "product_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Product Id"
+        },
+        "engagement_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Engagement Id"
+        },
+        "deployment_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deployment Label"
+        },
+        "impact_extent": {
+          "enum": [
+            "single_user",
+            "team",
+            "department",
+            "organization",
+            "unknown"
+          ],
+          "title": "Impact Extent",
+          "type": "string"
+        },
+        "workaround_available": {
+          "enum": [
+            "available",
+            "partial",
+            "unavailable",
+            "unknown"
+          ],
+          "title": "Workaround Available",
+          "type": "string"
+        },
+        "urgency": {
+          "enum": [
+            "critical",
+            "high",
+            "moderate",
+            "low",
+            "unknown"
+          ],
+          "title": "Urgency",
+          "type": "string"
+        },
+        "classification": {
+          "enum": [
+            "question",
+            "service_request",
+            "suspected_defect",
+            "enhancement",
+            "unclassified"
+          ],
+          "title": "Classification",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "high",
+            "moderate",
+            "low",
+            "unknown"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "priority": {
+          "enum": [
+            "P1",
+            "P2",
+            "P3",
+            "P4",
+            "unassessed"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "queue_key": {
+          "minLength": 1,
+          "title": "Queue Key",
+          "type": "string"
+        },
+        "assignee_state": {
+          "enum": [
+            "unassigned",
+            "assigned"
+          ],
+          "title": "Assignee State",
+          "type": "string"
+        },
+        "assignee_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assignee Id"
+        },
+        "received_at": {
+          "format": "date-time",
+          "title": "Received At",
+          "type": "string"
+        },
+        "received_at_provenance": {
+          "enum": [
+            "verified_provider",
+            "verified_message_header",
+            "operator_reported",
+            "unverified"
+          ],
+          "title": "Received At Provenance",
+          "type": "string"
+        },
+        "captured_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Captured At"
+        },
+        "accepted_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accepted At"
+        },
+        "intake_channel": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intake Channel"
+        },
+        "primary_source_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Source Id"
+        },
+        "duplicate_of_case_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duplicate Of Case Id"
+        },
+        "external_links": {
+          "items": {
+            "$ref": "#/$defs/ExternalCaseLink"
+          },
+          "title": "External Links",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "new",
+            "in_progress",
+            "waiting_customer",
+            "waiting_internal",
+            "resolved",
+            "closed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "waiting_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Waiting Reason"
+        },
+        "next_review_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Review At"
+        },
+        "resolution_reason_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolution Reason Code"
+        },
+        "outcome_summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Outcome Summary"
+        },
+        "customer_notified_event_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Customer Notified Event Id"
+        },
+        "supervisor_exception": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supervisor Exception"
+        }
+      },
+      "required": [
+        "schema_version",
+        "id",
+        "type",
+        "title",
+        "owner_id",
+        "account_id",
+        "impact_extent",
+        "workaround_available",
+        "urgency",
+        "classification",
+        "severity",
+        "priority",
+        "queue_key",
+        "assignee_state",
+        "received_at",
+        "received_at_provenance",
+        "status"
+      ],
+      "title": "CaseRecord",
+      "type": "object"
+    },
+    "ContactRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "contact",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "string"
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Created At"
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Updated At"
+        },
+        "primary_parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Parent Id"
+        },
+        "related_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Related Ids",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "legacy": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Legacy"
+        },
+        "email_addresses": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Email Addresses",
+          "type": "array"
+        },
+        "phone_identifiers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Phone Identifiers",
+          "type": "array"
+        },
+        "organization_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Organization Ids",
+          "type": "array"
         }
       },
       "required": [
@@ -374,16 +1124,27 @@
     "EngagementRecord": {
       "additionalProperties": false,
       "properties": {
-        "contracted_value": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Money"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "engagement",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "string"
         },
         "created_at": {
           "anyOf": [
@@ -398,10 +1159,10 @@
           "default": null,
           "title": "Created At"
         },
-        "end_date": {
+        "updated_at": {
           "anyOf": [
             {
-              "format": "date",
+              "format": "date-time",
               "type": "string"
             },
             {
@@ -409,7 +1170,26 @@
             }
           ],
           "default": null,
-          "title": "End Date"
+          "title": "Updated At"
+        },
+        "primary_parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Parent Id"
+        },
+        "related_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Related Ids",
+          "type": "array"
         },
         "evidence_ids": {
           "items": {
@@ -417,10 +1197,6 @@
           },
           "title": "Evidence Ids",
           "type": "array"
-        },
-        "id": {
-          "title": "Id",
-          "type": "string"
         },
         "legacy": {
           "anyOf": [
@@ -447,32 +1223,26 @@
           "default": null,
           "title": "Opportunity Id"
         },
-        "owner_id": {
-          "title": "Owner Id",
+        "status": {
+          "enum": [
+            "active",
+            "paused",
+            "completed",
+            "cancelled"
+          ],
+          "title": "Status",
           "type": "string"
         },
-        "primary_parent_id": {
+        "contracted_value": {
           "anyOf": [
             {
-              "type": "string"
+              "$ref": "#/$defs/Money"
             },
             {
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Primary Parent Id"
-        },
-        "related_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Related Ids",
-          "type": "array"
-        },
-        "schema_version": {
-          "title": "Schema Version",
-          "type": "integer"
+          "default": null
         },
         "start_date": {
           "anyOf": [
@@ -487,30 +1257,10 @@
           "default": null,
           "title": "Start Date"
         },
-        "status": {
-          "enum": [
-            "active",
-            "paused",
-            "completed",
-            "cancelled"
-          ],
-          "title": "Status",
-          "type": "string"
-        },
-        "title": {
-          "minLength": 1,
-          "title": "Title",
-          "type": "string"
-        },
-        "type": {
-          "const": "engagement",
-          "title": "Type",
-          "type": "string"
-        },
-        "updated_at": {
+        "end_date": {
           "anyOf": [
             {
-              "format": "date-time",
+              "format": "date",
               "type": "string"
             },
             {
@@ -518,7 +1268,7 @@
             }
           ],
           "default": null,
-          "title": "Updated At"
+          "title": "End Date"
         }
       },
       "required": [
@@ -532,18 +1282,51 @@
       "title": "EngagementRecord",
       "type": "object"
     },
-    "ExternalReference": {
+    "ExternalCaseLink": {
       "additionalProperties": false,
-      "description": "Stable identifier supplied by an external system.",
+      "description": "Typed provider link for an external incident, defect, enhancement, or help-desk case.\n\nThe namespace is the provider scope, the kind constrains what the opaque ID names,\nand the ID is never re-used as a visible Vex case number.",
       "properties": {
+        "namespace": {
+          "minLength": 1,
+          "title": "Namespace",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "incident",
+            "defect",
+            "enhancement",
+            "external_helpdesk_case"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
         "external_id": {
           "minLength": 1,
           "title": "External Id",
           "type": "string"
-        },
+        }
+      },
+      "required": [
+        "namespace",
+        "kind",
+        "external_id"
+      ],
+      "title": "ExternalCaseLink",
+      "type": "object"
+    },
+    "ExternalReference": {
+      "additionalProperties": false,
+      "description": "Stable identifier supplied by an external system.",
+      "properties": {
         "system": {
           "minLength": 1,
           "title": "System",
+          "type": "string"
+        },
+        "external_id": {
+          "minLength": 1,
+          "title": "External Id",
           "type": "string"
         }
       },
@@ -557,18 +1340,27 @@
     "InboxItemRecord": {
       "additionalProperties": false,
       "properties": {
-        "captured_at": {
-          "anyOf": [
-            {
-              "format": "date-time",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Captured At"
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "inbox_item",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "string"
         },
         "created_at": {
           "anyOf": [
@@ -583,33 +1375,18 @@
           "default": null,
           "title": "Created At"
         },
-        "evidence_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Evidence Ids",
-          "type": "array"
-        },
-        "id": {
-          "title": "Id",
-          "type": "string"
-        },
-        "legacy": {
+        "updated_at": {
           "anyOf": [
             {
-              "additionalProperties": true,
-              "type": "object"
+              "format": "date-time",
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "title": "Legacy"
-        },
-        "owner_id": {
-          "title": "Owner Id",
-          "type": "string"
+          "title": "Updated At"
         },
         "primary_parent_id": {
           "anyOf": [
@@ -630,9 +1407,25 @@
           "title": "Related Ids",
           "type": "array"
         },
-        "schema_version": {
-          "title": "Schema Version",
-          "type": "integer"
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "legacy": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Legacy"
         },
         "status": {
           "enum": [
@@ -644,17 +1437,7 @@
           "title": "Status",
           "type": "string"
         },
-        "title": {
-          "minLength": 1,
-          "title": "Title",
-          "type": "string"
-        },
-        "type": {
-          "const": "inbox_item",
-          "title": "Type",
-          "type": "string"
-        },
-        "updated_at": {
+        "captured_at": {
           "anyOf": [
             {
               "format": "date-time",
@@ -665,7 +1448,7 @@
             }
           ],
           "default": null,
-          "title": "Updated At"
+          "title": "Captured At"
         }
       },
       "required": [
@@ -683,7 +1466,7 @@
       "additionalProperties": false,
       "description": "Typed carry-forward fields for legacy Deal-Flow investment inventory.",
       "properties": {
-        "data_room_url": {
+        "sector": {
           "anyOf": [
             {
               "type": "string"
@@ -693,14 +1476,7 @@
             }
           ],
           "default": null,
-          "title": "Data Room Url"
-        },
-        "founder_contact_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Founder Contact Ids",
-          "type": "array"
+          "title": "Sector"
         },
         "fundraising_stage": {
           "anyOf": [
@@ -713,6 +1489,40 @@
           ],
           "default": null,
           "title": "Fundraising Stage"
+        },
+        "target_raise": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "valuation_cap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "traction_metrics": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Traction Metrics"
         },
         "location": {
           "anyOf": [
@@ -738,6 +1548,25 @@
           "default": null,
           "title": "Pitch Deck Url"
         },
+        "data_room_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data Room Url"
+        },
+        "founder_contact_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Founder Contact Ids",
+          "type": "array"
+        },
         "related_account_ids": {
           "items": {
             "type": "string"
@@ -751,52 +1580,6 @@
           },
           "title": "Related Opportunity Ids",
           "type": "array"
-        },
-        "sector": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Sector"
-        },
-        "target_raise": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Money"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "traction_metrics": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Traction Metrics"
-        },
-        "valuation_cap": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Money"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
         }
       },
       "title": "InvestmentOfferingAttributes",
@@ -805,8 +1588,27 @@
     "InvoiceRecord": {
       "additionalProperties": false,
       "properties": {
-        "amount": {
-          "$ref": "#/$defs/Money"
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "invoice",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "string"
         },
         "created_at": {
           "anyOf": [
@@ -821,47 +1623,18 @@
           "default": null,
           "title": "Created At"
         },
-        "due_date": {
-          "format": "date",
-          "title": "Due Date",
-          "type": "string"
-        },
-        "engagement_id": {
-          "title": "Engagement Id",
-          "type": "string"
-        },
-        "evidence_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Evidence Ids",
-          "type": "array"
-        },
-        "id": {
-          "title": "Id",
-          "type": "string"
-        },
-        "issue_date": {
-          "format": "date",
-          "title": "Issue Date",
-          "type": "string"
-        },
-        "legacy": {
+        "updated_at": {
           "anyOf": [
             {
-              "additionalProperties": true,
-              "type": "object"
+              "format": "date-time",
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "title": "Legacy"
-        },
-        "owner_id": {
-          "title": "Owner Id",
-          "type": "string"
+          "title": "Updated At"
         },
         "primary_parent_id": {
           "anyOf": [
@@ -882,9 +1655,42 @@
           "title": "Related Ids",
           "type": "array"
         },
-        "schema_version": {
-          "title": "Schema Version",
-          "type": "integer"
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "legacy": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Legacy"
+        },
+        "engagement_id": {
+          "title": "Engagement Id",
+          "type": "string"
+        },
+        "amount": {
+          "$ref": "#/$defs/Money"
+        },
+        "issue_date": {
+          "format": "date",
+          "title": "Issue Date",
+          "type": "string"
+        },
+        "due_date": {
+          "format": "date",
+          "title": "Due Date",
+          "type": "string"
         },
         "status": {
           "enum": [
@@ -897,29 +1703,6 @@
           ],
           "title": "Status",
           "type": "string"
-        },
-        "title": {
-          "minLength": 1,
-          "title": "Title",
-          "type": "string"
-        },
-        "type": {
-          "const": "invoice",
-          "title": "Type",
-          "type": "string"
-        },
-        "updated_at": {
-          "anyOf": [
-            {
-              "format": "date-time",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Updated At"
         }
       },
       "required": [
@@ -940,17 +1723,27 @@
     "LeadRecord": {
       "additionalProperties": false,
       "properties": {
-        "contact_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Contact Id"
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "lead",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "string"
         },
         "created_at": {
           "anyOf": [
@@ -965,6 +1758,38 @@
           "default": null,
           "title": "Created At"
         },
+        "updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Updated At"
+        },
+        "primary_parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Parent Id"
+        },
+        "related_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Related Ids",
+          "type": "array"
+        },
         "evidence_ids": {
           "items": {
             "type": "string"
@@ -972,9 +1797,55 @@
           "title": "Evidence Ids",
           "type": "array"
         },
-        "id": {
-          "title": "Id",
+        "legacy": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Legacy"
+        },
+        "status": {
+          "enum": [
+            "new",
+            "prospect",
+            "engaged",
+            "qualified",
+            "deferred",
+            "converted",
+            "disqualified"
+          ],
+          "title": "Status",
           "type": "string"
+        },
+        "contact_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Contact Id"
+        },
+        "organization_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Organization Id"
         },
         "lead_score": {
           "anyOf": [
@@ -1001,94 +1872,6 @@
           ],
           "default": null,
           "title": "Lead Score Method"
-        },
-        "legacy": {
-          "anyOf": [
-            {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Legacy"
-        },
-        "organization_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Organization Id"
-        },
-        "owner_id": {
-          "title": "Owner Id",
-          "type": "string"
-        },
-        "primary_parent_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Primary Parent Id"
-        },
-        "related_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Related Ids",
-          "type": "array"
-        },
-        "schema_version": {
-          "title": "Schema Version",
-          "type": "integer"
-        },
-        "status": {
-          "enum": [
-            "new",
-            "prospect",
-            "engaged",
-            "qualified",
-            "deferred",
-            "converted",
-            "disqualified"
-          ],
-          "title": "Status",
-          "type": "string"
-        },
-        "title": {
-          "minLength": 1,
-          "title": "Title",
-          "type": "string"
-        },
-        "type": {
-          "const": "lead",
-          "title": "Type",
-          "type": "string"
-        },
-        "updated_at": {
-          "anyOf": [
-            {
-              "format": "date-time",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Updated At"
         }
       },
       "required": [
@@ -1133,6 +1916,28 @@
     "NoteRecord": {
       "additionalProperties": false,
       "properties": {
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "note",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "string"
+        },
         "created_at": {
           "anyOf": [
             {
@@ -1146,16 +1951,44 @@
           "default": null,
           "title": "Created At"
         },
+        "updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Updated At"
+        },
+        "primary_parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Parent Id"
+        },
+        "related_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Related Ids",
+          "type": "array"
+        },
         "evidence_ids": {
           "items": {
             "type": "string"
           },
           "title": "Evidence Ids",
           "type": "array"
-        },
-        "id": {
-          "title": "Id",
-          "type": "string"
         },
         "legacy": {
           "anyOf": [
@@ -1181,56 +2014,6 @@
           ],
           "default": null,
           "title": "Note Kind"
-        },
-        "owner_id": {
-          "title": "Owner Id",
-          "type": "string"
-        },
-        "primary_parent_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Primary Parent Id"
-        },
-        "related_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Related Ids",
-          "type": "array"
-        },
-        "schema_version": {
-          "title": "Schema Version",
-          "type": "integer"
-        },
-        "title": {
-          "minLength": 1,
-          "title": "Title",
-          "type": "string"
-        },
-        "type": {
-          "const": "note",
-          "title": "Type",
-          "type": "string"
-        },
-        "updated_at": {
-          "anyOf": [
-            {
-              "format": "date-time",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Updated At"
         }
       },
       "required": [
@@ -1246,40 +2029,27 @@
     "OpportunityRecord": {
       "additionalProperties": false,
       "properties": {
-        "account_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Account Id"
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
         },
-        "commercial_value": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Money"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
+        "id": {
+          "title": "Id",
+          "type": "string"
         },
-        "contact_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Contact Id"
+        "type": {
+          "const": "opportunity",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "string"
         },
         "created_at": {
           "anyOf": [
@@ -1294,16 +2064,44 @@
           "default": null,
           "title": "Created At"
         },
+        "updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Updated At"
+        },
+        "primary_parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Parent Id"
+        },
+        "related_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Related Ids",
+          "type": "array"
+        },
         "evidence_ids": {
           "items": {
             "type": "string"
           },
           "title": "Evidence Ids",
           "type": "array"
-        },
-        "id": {
-          "title": "Id",
-          "type": "string"
         },
         "legacy": {
           "anyOf": [
@@ -1318,52 +2116,6 @@
           "default": null,
           "title": "Legacy"
         },
-        "organization_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Organization Id"
-        },
-        "owner_id": {
-          "title": "Owner Id",
-          "type": "string"
-        },
-        "primary_parent_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Primary Parent Id"
-        },
-        "product_lines": {
-          "items": {
-            "$ref": "#/$defs/ProductLine"
-          },
-          "title": "Product Lines",
-          "type": "array"
-        },
-        "related_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Related Ids",
-          "type": "array"
-        },
-        "schema_version": {
-          "title": "Schema Version",
-          "type": "integer"
-        },
         "stage": {
           "enum": [
             "discovery",
@@ -1377,20 +2129,9 @@
           "title": "Stage",
           "type": "string"
         },
-        "title": {
-          "minLength": 1,
-          "title": "Title",
-          "type": "string"
-        },
-        "type": {
-          "const": "opportunity",
-          "title": "Type",
-          "type": "string"
-        },
-        "updated_at": {
+        "organization_id": {
           "anyOf": [
             {
-              "format": "date-time",
               "type": "string"
             },
             {
@@ -1398,7 +2139,49 @@
             }
           ],
           "default": null,
-          "title": "Updated At"
+          "title": "Organization Id"
+        },
+        "account_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Account Id"
+        },
+        "contact_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Contact Id"
+        },
+        "commercial_value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "product_lines": {
+          "items": {
+            "$ref": "#/$defs/ProductLine"
+          },
+          "title": "Product Lines",
+          "type": "array"
         }
       },
       "required": [
@@ -1415,6 +2198,28 @@
     "OrganizationRecord": {
       "additionalProperties": false,
       "properties": {
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "organization",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "string"
+        },
         "created_at": {
           "anyOf": [
             {
@@ -1428,9 +2233,10 @@
           "default": null,
           "title": "Created At"
         },
-        "domain": {
+        "updated_at": {
           "anyOf": [
             {
+              "format": "date-time",
               "type": "string"
             },
             {
@@ -1438,42 +2244,7 @@
             }
           ],
           "default": null,
-          "title": "Domain"
-        },
-        "evidence_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Evidence Ids",
-          "type": "array"
-        },
-        "external_references": {
-          "items": {
-            "$ref": "#/$defs/ExternalReference"
-          },
-          "title": "External References",
-          "type": "array"
-        },
-        "id": {
-          "title": "Id",
-          "type": "string"
-        },
-        "legacy": {
-          "anyOf": [
-            {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Legacy"
-        },
-        "owner_id": {
-          "title": "Owner Id",
-          "type": "string"
+          "title": "Updated At"
         },
         "primary_parent_id": {
           "anyOf": [
@@ -1494,24 +2265,29 @@
           "title": "Related Ids",
           "type": "array"
         },
-        "schema_version": {
-          "title": "Schema Version",
-          "type": "integer"
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
         },
-        "title": {
-          "minLength": 1,
-          "title": "Title",
-          "type": "string"
-        },
-        "type": {
-          "const": "organization",
-          "title": "Type",
-          "type": "string"
-        },
-        "updated_at": {
+        "legacy": {
           "anyOf": [
             {
-              "format": "date-time",
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Legacy"
+        },
+        "domain": {
+          "anyOf": [
+            {
               "type": "string"
             },
             {
@@ -1519,7 +2295,14 @@
             }
           ],
           "default": null,
-          "title": "Updated At"
+          "title": "Domain"
+        },
+        "external_references": {
+          "items": {
+            "$ref": "#/$defs/ExternalReference"
+          },
+          "title": "External References",
+          "type": "array"
         }
       },
       "required": [
@@ -1535,8 +2318,27 @@
     "PaymentRecord": {
       "additionalProperties": false,
       "properties": {
-        "amount": {
-          "$ref": "#/$defs/Money"
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "payment",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "string"
         },
         "created_at": {
           "anyOf": [
@@ -1551,23 +2353,43 @@
           "default": null,
           "title": "Created At"
         },
+        "updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Updated At"
+        },
+        "primary_parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Parent Id"
+        },
+        "related_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Related Ids",
+          "type": "array"
+        },
         "evidence_ids": {
           "items": {
             "type": "string"
           },
           "title": "Evidence Ids",
-          "type": "array"
-        },
-        "id": {
-          "title": "Id",
-          "type": "string"
-        },
-        "invoice_ids": {
-          "items": {
-            "type": "string"
-          },
-          "minItems": 1,
-          "title": "Invoice Ids",
           "type": "array"
         },
         "legacy": {
@@ -1583,32 +2405,16 @@
           "default": null,
           "title": "Legacy"
         },
-        "owner_id": {
-          "title": "Owner Id",
-          "type": "string"
+        "invoice_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Invoice Ids",
+          "type": "array"
         },
-        "payment_method": {
-          "enum": [
-            "bank-transfer",
-            "wire",
-            "cash",
-            "check",
-            "other"
-          ],
-          "title": "Payment Method",
-          "type": "string"
-        },
-        "primary_parent_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Primary Parent Id"
+        "amount": {
+          "$ref": "#/$defs/Money"
         },
         "received_date": {
           "anyOf": [
@@ -1623,16 +2429,16 @@
           "default": null,
           "title": "Received Date"
         },
-        "related_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Related Ids",
-          "type": "array"
-        },
-        "schema_version": {
-          "title": "Schema Version",
-          "type": "integer"
+        "payment_method": {
+          "enum": [
+            "bank-transfer",
+            "wire",
+            "cash",
+            "check",
+            "other"
+          ],
+          "title": "Payment Method",
+          "type": "string"
         },
         "status": {
           "enum": [
@@ -1643,29 +2449,6 @@
           ],
           "title": "Status",
           "type": "string"
-        },
-        "title": {
-          "minLength": 1,
-          "title": "Title",
-          "type": "string"
-        },
-        "type": {
-          "const": "payment",
-          "title": "Type",
-          "type": "string"
-        },
-        "updated_at": {
-          "anyOf": [
-            {
-              "format": "date-time",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Updated At"
         }
       },
       "required": [
@@ -1705,6 +2488,17 @@
           "default": null,
           "title": "Quantity"
         },
+        "unit_price": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "terms": {
           "anyOf": [
             {
@@ -1716,17 +2510,6 @@
           ],
           "default": null,
           "title": "Terms"
-        },
-        "unit_price": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Money"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
         }
       },
       "required": [
@@ -1738,29 +2521,26 @@
     "ProductRecord": {
       "additionalProperties": false,
       "properties": {
-        "attributes": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/InvestmentOfferingAttributes"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
         },
-        "availability_status": {
-          "enum": [
-            "available",
-            "unavailable",
-            "archived"
-          ],
-          "title": "Availability Status",
+        "id": {
+          "title": "Id",
           "type": "string"
         },
-        "category": {
+        "type": {
+          "const": "product",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
           "minLength": 1,
-          "title": "Category",
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
           "type": "string"
         },
         "created_at": {
@@ -1776,20 +2556,10 @@
           "default": null,
           "title": "Created At"
         },
-        "evidence_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Evidence Ids",
-          "type": "array"
-        },
-        "id": {
-          "title": "Id",
-          "type": "string"
-        },
-        "issuer_or_seller_id": {
+        "updated_at": {
           "anyOf": [
             {
+              "format": "date-time",
               "type": "string"
             },
             {
@@ -1797,35 +2567,7 @@
             }
           ],
           "default": null,
-          "title": "Issuer Or Seller Id"
-        },
-        "legacy": {
-          "anyOf": [
-            {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Legacy"
-        },
-        "listed_price": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Money"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "owner_id": {
-          "title": "Owner Id",
-          "type": "string"
+          "title": "Updated At"
         },
         "primary_parent_id": {
           "anyOf": [
@@ -1846,9 +2588,39 @@
           "title": "Related Ids",
           "type": "array"
         },
-        "schema_version": {
-          "title": "Schema Version",
-          "type": "integer"
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "legacy": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Legacy"
+        },
+        "category": {
+          "minLength": 1,
+          "title": "Category",
+          "type": "string"
+        },
+        "availability_status": {
+          "enum": [
+            "available",
+            "unavailable",
+            "archived"
+          ],
+          "title": "Availability Status",
+          "type": "string"
         },
         "sku": {
           "anyOf": [
@@ -1862,20 +2634,9 @@
           "default": null,
           "title": "Sku"
         },
-        "title": {
-          "minLength": 1,
-          "title": "Title",
-          "type": "string"
-        },
-        "type": {
-          "const": "product",
-          "title": "Type",
-          "type": "string"
-        },
-        "updated_at": {
+        "issuer_or_seller_id": {
           "anyOf": [
             {
-              "format": "date-time",
               "type": "string"
             },
             {
@@ -1883,7 +2644,29 @@
             }
           ],
           "default": null,
-          "title": "Updated At"
+          "title": "Issuer Or Seller Id"
+        },
+        "listed_price": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "attributes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InvestmentOfferingAttributes"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1901,6 +2684,28 @@
     "ProposalRecord": {
       "additionalProperties": false,
       "properties": {
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "proposal",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "string"
+        },
         "created_at": {
           "anyOf": [
             {
@@ -1914,34 +2719,18 @@
           "default": null,
           "title": "Created At"
         },
-        "evidence_ids": {
-          "items": {
-            "type": "string"
-          },
-          "minItems": 1,
-          "title": "Evidence Ids",
-          "type": "array"
-        },
-        "id": {
-          "title": "Id",
-          "type": "string"
-        },
-        "legacy": {
+        "updated_at": {
           "anyOf": [
             {
-              "additionalProperties": true,
-              "type": "object"
+              "format": "date-time",
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "title": "Legacy"
-        },
-        "owner_id": {
-          "title": "Owner Id",
-          "type": "string"
+          "title": "Updated At"
         },
         "primary_parent_id": {
           "anyOf": [
@@ -1955,11 +2744,6 @@
           "default": null,
           "title": "Primary Parent Id"
         },
-        "rationale": {
-          "minLength": 1,
-          "title": "Rationale",
-          "type": "string"
-        },
         "related_ids": {
           "items": {
             "type": "string"
@@ -1967,9 +2751,26 @@
           "title": "Related Ids",
           "type": "array"
         },
-        "schema_version": {
-          "title": "Schema Version",
-          "type": "integer"
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "legacy": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Legacy"
         },
         "status": {
           "enum": [
@@ -1989,28 +2790,10 @@
           "title": "Suggested Commands",
           "type": "array"
         },
-        "title": {
+        "rationale": {
           "minLength": 1,
-          "title": "Title",
+          "title": "Rationale",
           "type": "string"
-        },
-        "type": {
-          "const": "proposal",
-          "title": "Type",
-          "type": "string"
-        },
-        "updated_at": {
-          "anyOf": [
-            {
-              "format": "date-time",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Updated At"
         }
       },
       "required": [
@@ -2030,17 +2813,26 @@
     "RetainerRecord": {
       "additionalProperties": false,
       "properties": {
-        "amount": {
-          "$ref": "#/$defs/Money"
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
         },
-        "cadence": {
-          "enum": [
-            "weekly",
-            "monthly",
-            "quarterly",
-            "custom"
-          ],
-          "title": "Cadence",
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "retainer",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
           "type": "string"
         },
         "created_at": {
@@ -2056,42 +2848,10 @@
           "default": null,
           "title": "Created At"
         },
-        "engagement_id": {
-          "title": "Engagement Id",
-          "type": "string"
-        },
-        "evidence_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Evidence Ids",
-          "type": "array"
-        },
-        "id": {
-          "title": "Id",
-          "type": "string"
-        },
-        "legacy": {
+        "updated_at": {
           "anyOf": [
             {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Legacy"
-        },
-        "owner_id": {
-          "title": "Owner Id",
-          "type": "string"
-        },
-        "period_end": {
-          "anyOf": [
-            {
-              "format": "date",
+              "format": "date-time",
               "type": "string"
             },
             {
@@ -2099,20 +2859,7 @@
             }
           ],
           "default": null,
-          "title": "Period End"
-        },
-        "period_start": {
-          "anyOf": [
-            {
-              "format": "date",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Period Start"
+          "title": "Updated At"
         },
         "primary_parent_id": {
           "anyOf": [
@@ -2133,9 +2880,68 @@
           "title": "Related Ids",
           "type": "array"
         },
-        "schema_version": {
-          "title": "Schema Version",
-          "type": "integer"
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "legacy": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Legacy"
+        },
+        "engagement_id": {
+          "title": "Engagement Id",
+          "type": "string"
+        },
+        "amount": {
+          "$ref": "#/$defs/Money"
+        },
+        "cadence": {
+          "enum": [
+            "weekly",
+            "monthly",
+            "quarterly",
+            "custom"
+          ],
+          "title": "Cadence",
+          "type": "string"
+        },
+        "period_start": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period Start"
+        },
+        "period_end": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period End"
         },
         "status": {
           "enum": [
@@ -2146,29 +2952,6 @@
           ],
           "title": "Status",
           "type": "string"
-        },
-        "title": {
-          "minLength": 1,
-          "title": "Title",
-          "type": "string"
-        },
-        "type": {
-          "const": "retainer",
-          "title": "Type",
-          "type": "string"
-        },
-        "updated_at": {
-          "anyOf": [
-            {
-              "format": "date-time",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Updated At"
         }
       },
       "required": [
@@ -2189,6 +2972,28 @@
       "additionalProperties": false,
       "description": "Common source artifact fields; F03 owns provider-specific payload validation.",
       "properties": {
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "source_artifact",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "string"
+        },
         "created_at": {
           "anyOf": [
             {
@@ -2202,16 +3007,10 @@
           "default": null,
           "title": "Created At"
         },
-        "evidence_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Evidence Ids",
-          "type": "array"
-        },
-        "external_id": {
+        "updated_at": {
           "anyOf": [
             {
+              "format": "date-time",
               "type": "string"
             },
             {
@@ -2219,28 +3018,7 @@
             }
           ],
           "default": null,
-          "title": "External Id"
-        },
-        "id": {
-          "title": "Id",
-          "type": "string"
-        },
-        "legacy": {
-          "anyOf": [
-            {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Legacy"
-        },
-        "owner_id": {
-          "title": "Owner Id",
-          "type": "string"
+          "title": "Updated At"
         },
         "primary_parent_id": {
           "anyOf": [
@@ -2261,33 +3039,25 @@
           "title": "Related Ids",
           "type": "array"
         },
-        "revision": {
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "legacy": {
           "anyOf": [
             {
-              "type": "string"
+              "additionalProperties": true,
+              "type": "object"
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "title": "Revision"
-        },
-        "schema_version": {
-          "title": "Schema Version",
-          "type": "integer"
-        },
-        "source_ref": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Source Ref"
+          "title": "Legacy"
         },
         "source_system": {
           "anyOf": [
@@ -2313,20 +3083,9 @@
           "default": null,
           "title": "Source Type"
         },
-        "title": {
-          "minLength": 1,
-          "title": "Title",
-          "type": "string"
-        },
-        "type": {
-          "const": "source_artifact",
-          "title": "Type",
-          "type": "string"
-        },
-        "updated_at": {
+        "source_ref": {
           "anyOf": [
             {
-              "format": "date-time",
               "type": "string"
             },
             {
@@ -2334,7 +3093,7 @@
             }
           ],
           "default": null,
-          "title": "Updated At"
+          "title": "Source Ref"
         },
         "url": {
           "anyOf": [
@@ -2347,6 +3106,30 @@
           ],
           "default": null,
           "title": "Url"
+        },
+        "external_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "External Id"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
         }
       },
       "required": [
@@ -2387,6 +3170,28 @@
     "TaskRecord": {
       "additionalProperties": false,
       "properties": {
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "task",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "string"
+        },
         "created_at": {
           "anyOf": [
             {
@@ -2400,10 +3205,10 @@
           "default": null,
           "title": "Created At"
         },
-        "due_on": {
+        "updated_at": {
           "anyOf": [
             {
-              "format": "date",
+              "format": "date-time",
               "type": "string"
             },
             {
@@ -2411,35 +3216,7 @@
             }
           ],
           "default": null,
-          "title": "Due On"
-        },
-        "evidence_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Evidence Ids",
-          "type": "array"
-        },
-        "id": {
-          "title": "Id",
-          "type": "string"
-        },
-        "legacy": {
-          "anyOf": [
-            {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Legacy"
-        },
-        "owner_id": {
-          "title": "Owner Id",
-          "type": "string"
+          "title": "Updated At"
         },
         "primary_parent_id": {
           "anyOf": [
@@ -2460,6 +3237,48 @@
           "title": "Related Ids",
           "type": "array"
         },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "legacy": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Legacy"
+        },
+        "status": {
+          "enum": [
+            "todo",
+            "waiting",
+            "completed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "due_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Due On"
+        },
         "review_on": {
           "anyOf": [
             {
@@ -2472,42 +3291,6 @@
           ],
           "default": null,
           "title": "Review On"
-        },
-        "schema_version": {
-          "title": "Schema Version",
-          "type": "integer"
-        },
-        "status": {
-          "enum": [
-            "todo",
-            "waiting",
-            "completed"
-          ],
-          "title": "Status",
-          "type": "string"
-        },
-        "title": {
-          "minLength": 1,
-          "title": "Title",
-          "type": "string"
-        },
-        "type": {
-          "const": "task",
-          "title": "Type",
-          "type": "string"
-        },
-        "updated_at": {
-          "anyOf": [
-            {
-              "format": "date-time",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Updated At"
         }
       },
       "required": [
@@ -2524,6 +3307,28 @@
     "WorkstreamRecord": {
       "additionalProperties": false,
       "properties": {
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "workstream",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "string"
+        },
         "created_at": {
           "anyOf": [
             {
@@ -2537,37 +3342,18 @@
           "default": null,
           "title": "Created At"
         },
-        "engagement_id": {
-          "title": "Engagement Id",
-          "type": "string"
-        },
-        "evidence_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Evidence Ids",
-          "type": "array"
-        },
-        "id": {
-          "title": "Id",
-          "type": "string"
-        },
-        "legacy": {
+        "updated_at": {
           "anyOf": [
             {
-              "additionalProperties": true,
-              "type": "object"
+              "format": "date-time",
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "title": "Legacy"
-        },
-        "owner_id": {
-          "title": "Owner Id",
-          "type": "string"
+          "title": "Updated At"
         },
         "primary_parent_id": {
           "anyOf": [
@@ -2588,9 +3374,29 @@
           "title": "Related Ids",
           "type": "array"
         },
-        "schema_version": {
-          "title": "Schema Version",
-          "type": "integer"
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "legacy": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Legacy"
+        },
+        "engagement_id": {
+          "title": "Engagement Id",
+          "type": "string"
         },
         "status": {
           "enum": [
@@ -2603,29 +3409,6 @@
           ],
           "title": "Status",
           "type": "string"
-        },
-        "title": {
-          "minLength": 1,
-          "title": "Title",
-          "type": "string"
-        },
-        "type": {
-          "const": "workstream",
-          "title": "Type",
-          "type": "string"
-        },
-        "updated_at": {
-          "anyOf": [
-            {
-              "format": "date-time",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Updated At"
         }
       },
       "required": [
@@ -2645,6 +3428,8 @@
     "mapping": {
       "account": "#/$defs/AccountRecord",
       "activity": "#/$defs/ActivityRecord",
+      "case": "#/$defs/CaseRecord",
+      "case_event": "#/$defs/CaseEventRecord",
       "contact": "#/$defs/ContactRecord",
       "engagement": "#/$defs/EngagementRecord",
       "inbox_item": "#/$defs/InboxItemRecord",
@@ -2714,6 +3499,12 @@
     },
     {
       "$ref": "#/$defs/PaymentRecord"
+    },
+    {
+      "$ref": "#/$defs/CaseRecord"
+    },
+    {
+      "$ref": "#/$defs/CaseEventRecord"
     }
   ]
 }

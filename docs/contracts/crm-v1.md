@@ -37,8 +37,73 @@ An unsupported schema version reports the `unsupported_schema_version` validatio
 | `retainer` | `Retainers/` | Requires `engagement_id`, `amount`, `cadence` (`weekly`, `monthly`, `quarterly`, `custom`), and status (`planned`, `active`, `completed`, `cancelled`). Optional period dates. |
 | `invoice` | `Invoices/` | Requires `engagement_id`, `amount`, `issue_date`, `due_date`, and status (`draft`, `issued`, `partially-paid`, `paid`, `void`, `overdue`). |
 | `payment` | `Payments/` | Requires one or more `invoice_ids`, `amount`, `payment_method` (`bank-transfer`, `wire`, `cash`, `check`, `other`), and status (`expected`, `received`, `reconciled`, `failed`). Optional `received_date`. |
+| `case` | `Cases/` | Customer-service Case. The record ID is the stable operator reference. Required `account_id`, `queue_key` (nonempty), `assignee_state` (`unassigned` or `assigned` with `assignee_id`), timezone-aware `received_at` with `received_at_provenance` (`verified_provider`, `verified_message_header`, `operator_reported`, `unverified`), typed impact inputs (`impact_extent`, `workaround_available`, `urgency`, each may be `unknown`), `classification` (`question`, `service_request`, `suspected_defect`, `enhancement`, `unclassified`), `severity` (`critical`, `high`, `moderate`, `low`, `unknown`), `priority` (`P1`–`P4` or `unassessed`), and `status` (`new`, `in_progress`, `waiting_customer`, `waiting_internal`, `resolved`, `closed`). Optional reporter link with `reporter_role` and `reporter_authority` (`verified`, `reviewed`, `unknown`; unknown authority blocks customer communication), Product/Engagement links with deployment label, capture/acceptance times, intake channel, `primary_source_id`, `duplicate_of_case_id`, and typed `external_links`. Waiting statuses require `waiting_reason` and `next_review_at`; resolved/closed require `resolution_reason_code`, `outcome_summary`, and a `customer_notified_event_id` or `supervisor_exception`. In-progress and waiting statuses require a named assignee. |
+| `case_event` | `Case-Events/` | Immutable event referencing exactly one `case_id`. Required `event_kind` (`opened`, `assigned`, `classification_amended`, `waiting`, `resuming`, `acknowledged`, `substantive_contact`, `restoration`, `resolution`, `closure`, `reopening`, `correction`), contiguous per-case `sequence` (≥ 1), authenticated `actor_id`, and offset-aware `occurred_at` and `recorded_at`. Optional `corrects_event_id` correction link and typed per-kind details (assignee, waiting reason and review, resolution reason and outcome, reopening reason, supervisor exception, amended classification/severity/priority). |
 
 Filenames are a storage concern. Implementations use the stable ID to find a record, so renaming a title does not rewrite references. The compatibility mapping for legacy fundraising `Deal-Flow/` records is `product` with category `investment_offering`, preserving raise target, stage, valuation, traction, organization, opportunity links and evidence in typed fields or `legacy` until reconciled. It must not become an Opportunity: a Product is reusable inventory and an Opportunity is a buyer-specific pursuit.
+
+## Customer-service cases (CS01)
+
+Cases add two record types under `Cases/` and `Case-Events/` using the existing
+envelope and opaque IDs. The schema extension is additive: existing records keep
+their exact bytes, and a vault with no cases validates identically before and
+after the upgrade.
+
+**Lifecycle.** Legal transitions are `new -> in_progress`, `new -> resolved`
+(invalid or duplicate intake closure), `in_progress -> waiting_customer /
+waiting_internal / resolved`, waiting-to-waiting (reason change),
+`waiting_* -> in_progress` (resume or restoration), `waiting_* -> resolved`,
+`resolved -> closed`, and reopening `resolved/closed -> new/in_progress`
+starting a new work cycle while preserving the original receipt, response, and
+prior outcomes. Resolve before closing. Duplicate cases link to the surviving
+case in the same Account (`duplicate_of_case_id`); self-links and duplicate
+cyycles are invalid. Duplicate and invalid-intake closures use a reason-coded
+resolution with a supervisor exception where notification is inapplicable.
+
+**Events decide accepted state.** Every case carries a contiguous per-case event
+sequence starting at 1 with no duplicates; two events at one sequence are
+competing transitions. The recorded sequence determines accepted state and
+verified occurrence time determines milestone timing. Accepted events are
+immutable: supersede them with a `correction` event carrying `corrects_event_id`
+pointing at an event on the same case. Governed case fields (`status`,
+`assignee_state`, `assignee_id`, `queue_key`, `classification`, `severity`,
+`priority`, `waiting_reason`, `next_review_at`, `resolution_reason_code`,
+`customer_notified_event_id`, `supervisor_exception`, `duplicate_of_case_id`)
+require a matching validated, attributable event in the same accepted candidate;
+direct file edits may change narrative and non-governed fields (title, body,
+`related_ids`, `evidence_ids`, `outcome_summary`, intake metadata) without an
+event. State changes, events, and associated effects apply in one vault batch.
+
+**Source claims.** The primary inbound claim is the accepted Source Artifact
+identity (`primary_source_id`), stable across provider revisions and unique to
+one case per vault. Repeated attachments and explicitly reviewed secondary
+references may reuse the same evidence through `evidence_ids` without making a
+second primary claim. Raw provider IDs are never visible case numbers: the case
+ID is the operator reference, and a case ID may not equal one of its external
+link IDs. Restricted evidence handles are not persisted in case records. Typed
+external links carry a provider `namespace`, a `kind` (`incident`, `defect`,
+`enhancement`, `external_helpdesk_case`), and an opaque `external_id`. Multiple
+cases may share an incident or defect ID, but the same external help-desk case
+ID identifies only one Vex case per vault scope.
+
+**Candidate acceptance and conflicts.** Git acceptance compares the candidate
+with the accepted tree and rejects modified or removed events, inconsistent
+state, invalid transitions, conflicting sequences, orphan references, and
+competing source claims. Competing versions stay recoverable through the existing
+sync conflict flow: two offline clones moving one case to different statuses
+produce a recoverable conflict preserving base, local, and incoming versions,
+while clones appending at the same sequence position produce an invalid merged
+candidate until one side re-sequences during resolution.
+
+**Retention and mixed versions.** Managed deletion of cases and case events is
+disabled in the pilot; exceptional retention actions escalate to the existing
+owner. A validator build that predates these types refuses to create or parse
+them (`invalid_record`, unsupported record type); upgrade recovery is updating
+that build — no existing record bytes change, and a legacy vault validates
+unchanged. Before enabling creation on a shared vault, update its validator and
+active clients to a build that understands both types. Synthetic fixtures for
+every event class, transition, and rejection live under `tests/fixtures/cases/`
+with the error/result mapping in `mapping.yaml`.
 
 ## Typed values and validation boundary
 

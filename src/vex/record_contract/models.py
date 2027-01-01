@@ -310,6 +310,152 @@ class PaymentRecord(RecordBase):
     status: Literal["expected", "received", "reconciled", "failed"]
 
 
+class ExternalCaseLink(ContractModel):
+    """Typed provider link for an external incident, defect, enhancement, or help-desk case.
+
+    The namespace is the provider scope, the kind constrains what the opaque ID names,
+    and the ID is never re-used as a visible Vex case number.
+    """
+
+    namespace: str = Field(min_length=1)
+    kind: Literal["incident", "defect", "enhancement", "external_helpdesk_case"]
+    external_id: str = Field(min_length=1)
+
+
+class CaseRecord(RecordBase):
+    """Customer-service Case; the record ID is the stable operator reference."""
+
+    type: Literal["case"]
+    account_id: StableId
+    reporter_contact_id: StableId | None = None
+    reporter_role: str | None = None
+    reporter_authority: Literal["verified", "reviewed", "unknown"] = "unknown"
+    product_id: StableId | None = None
+    engagement_id: StableId | None = None
+    deployment_label: str | None = None
+    impact_extent: Literal["single_user", "team", "department", "organization", "unknown"]
+    workaround_available: Literal["available", "partial", "unavailable", "unknown"]
+    urgency: Literal["critical", "high", "moderate", "low", "unknown"]
+    classification: Literal[
+        "question", "service_request", "suspected_defect", "enhancement", "unclassified"
+    ]
+    severity: Literal["critical", "high", "moderate", "low", "unknown"]
+    priority: Literal["P1", "P2", "P3", "P4", "unassessed"]
+    queue_key: str = Field(min_length=1)
+    assignee_state: Literal["unassigned", "assigned"]
+    assignee_id: StableId | None = None
+    received_at: datetime
+    received_at_provenance: Literal[
+        "verified_provider", "verified_message_header", "operator_reported", "unverified"
+    ]
+    captured_at: datetime | None = None
+    accepted_at: datetime | None = None
+    intake_channel: str | None = None
+    primary_source_id: StableId | None = None
+    duplicate_of_case_id: StableId | None = None
+    external_links: list[ExternalCaseLink] = Field(default_factory=list)
+    status: Literal[
+        "new", "in_progress", "waiting_customer", "waiting_internal", "resolved", "closed"
+    ]
+    waiting_reason: str | None = None
+    next_review_at: datetime | None = None
+    resolution_reason_code: str | None = None
+    outcome_summary: str | None = None
+    customer_notified_event_id: StableId | None = None
+    supervisor_exception: str | None = None
+
+    @field_validator("received_at", "next_review_at", "captured_at", "accepted_at")
+    @classmethod
+    def require_case_time_offset(cls, value: datetime | None) -> datetime | None:
+        if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+            raise ValueError("case timestamps must include an RFC 3339 UTC offset")
+        return value
+
+    @model_validator(mode="after")
+    def require_case_invariants(self) -> CaseRecord:
+        if (self.assignee_state == "assigned") != (self.assignee_id is not None):
+            raise ValueError("assigned cases require assignee_id; unassigned cases must not name one")
+        if self.status in {"in_progress", "waiting_customer", "waiting_internal"}:
+            if self.assignee_state != "assigned":
+                raise ValueError(f"{self.status} cases require a named assignee")
+        if self.status in {"waiting_customer", "waiting_internal"}:
+            if not self.waiting_reason or self.next_review_at is None:
+                raise ValueError("waiting cases require waiting_reason and next_review_at")
+        if self.status in {"resolved", "closed"}:
+            if not self.resolution_reason_code or not self.outcome_summary:
+                raise ValueError("resolved and closed cases require a resolution reason and outcome")
+            if self.customer_notified_event_id is None and self.supervisor_exception is None:
+                raise ValueError(
+                    "resolution requires a customer notification event or a supervisor exception"
+                )
+        return self
+
+
+class CaseEventRecord(RecordBase):
+    """Immutable event referencing exactly one Case; the recorded sequence defines accepted state."""
+
+    type: Literal["case_event"]
+    case_id: StableId
+    event_kind: Literal[
+        "opened",
+        "assigned",
+        "classification_amended",
+        "waiting",
+        "resuming",
+        "acknowledged",
+        "substantive_contact",
+        "restoration",
+        "resolution",
+        "closure",
+        "reopening",
+        "correction",
+    ]
+    sequence: Annotated[StrictInt, Field(ge=1)]
+    actor_id: StableId
+    occurred_at: datetime
+    recorded_at: datetime
+    corrects_event_id: StableId | None = None
+    assignee_id: StableId | None = None
+    waiting_reason: str | None = None
+    next_review_at: datetime | None = None
+    resolution_reason_code: str | None = None
+    outcome_summary: str | None = None
+    reopening_reason: str | None = None
+    supervisor_exception: str | None = None
+    classification: Literal[
+        "question", "service_request", "suspected_defect", "enhancement", "unclassified"
+    ] | None = None
+    severity: Literal["critical", "high", "moderate", "low", "unknown"] | None = None
+    priority: Literal["P1", "P2", "P3", "P4", "unassessed"] | None = None
+
+    @field_validator("occurred_at", "recorded_at", "next_review_at")
+    @classmethod
+    def require_event_time_offset(cls, value: datetime | None) -> datetime | None:
+        if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+            raise ValueError("event timestamps must include an RFC 3339 UTC offset")
+        return value
+
+    @model_validator(mode="after")
+    def require_event_invariants(self) -> CaseEventRecord:
+        if self.event_kind == "assigned" and self.assignee_id is None:
+            raise ValueError("assignment events require assignee_id")
+        if self.event_kind == "waiting":
+            if not self.waiting_reason or self.next_review_at is None:
+                raise ValueError("waiting events require waiting_reason and next_review_at")
+        if self.event_kind == "resolution":
+            if not self.resolution_reason_code or not self.outcome_summary:
+                raise ValueError("resolution events require a reason code and outcome summary")
+        if self.event_kind == "reopening" and not self.reopening_reason:
+            raise ValueError("reopening events require a reason")
+        if self.event_kind == "correction" and self.corrects_event_id is None:
+            raise ValueError("correction events require corrects_event_id")
+        if self.event_kind == "classification_amended" and not any(
+            (self.classification, self.severity, self.priority)
+        ):
+            raise ValueError("classification amendment events require at least one amended field")
+        return self
+
+
 class SuggestedCommand(ContractModel):
     """Proposal command wrapper; only create and update are safe proposal suggestions."""
 
@@ -360,6 +506,8 @@ Record: TypeAlias = Annotated[
         RetainerRecord,
         InvoiceRecord,
         PaymentRecord,
+        CaseRecord,
+        CaseEventRecord,
     ],
     Field(discriminator="type"),
 ]
