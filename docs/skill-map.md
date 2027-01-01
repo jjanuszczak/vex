@@ -42,8 +42,12 @@ Trace implementation from `src/vex/cli/main.py` through `src/vex/triage/private_
 ## Planned workflows
 
 The [team onboarding and daily use plan](../planning/work-packages/team-usability-plan.md)
-specifies the planned vault join, sync, diagnostics, provider setup, source search,
-first intake review, team intake, daily operations, and member lifecycle workflows.
+specifies the team usability workflows. U01–U10 (vault join, sync with receive-only mode,
+installation diagnostics, provider setup, source search, first intake review, team intake
+ownership, daily intake recovery, relationship handoff, and member/device lifecycle) are
+complete on fixture evidence and available through the skills above; the plan records each
+wave's results and the remaining live evidence. The deployed hosted offboarding slice and
+team coverage remain gated by G03.
 
 | Workflow | Work package |
 | --- | --- |

@@ -212,6 +212,15 @@ uv run --locked vex --vault ~/Vex/personal index status
 
 The search index is a local convenience that Vex can rebuild. It is not the source of truth; the Markdown files are.
 
+You can also search the approved source evidence already stored in the vault. Scoped source filters (`--source-kind`, `--provider`, `--source-connection`, `--source-object-id`) restrict results to canonical Source Artifacts — for example, finding a Drive file by name within one approved connection:
+
+```sh
+uv run --locked vex --vault ~/Vex/team search "Product specification.pdf" \
+  --source-kind file --provider google_drive
+```
+
+These commands search vault metadata; they do not query a live provider or discover unselected files. The [`vex-source-search`](../.agents/skills/vex-source-search/SKILL.md) skill covers email, event, message, and file lookups with citations. WhatsApp message text search is unsupported (the qualified store is metadata-only); provider Drive discovery is gated on C03 qualification.
+
 Vaults start as Git repositories. Review your changes before sharing them. Commit and configure a remote using your normal Git process, then use `vex sync` to synchronize. Sync refuses to share uncommitted changes and checks the incoming records. Do not put evidence files, connection settings, credentials, or local state in the vault. See [Git sync](git-sync.md).
 
 ## Relationship briefs and cited answers
@@ -358,7 +367,7 @@ uv run --locked vex --vault ~/Vex/personal intake review
 
 Polling uses the normal Vex intake path. It stores an eligible captured source durably before it advances the checkpoint, then leaves the private candidate for review. Polling alone does not create canonical Markdown records. `intake status` and the default queue listing report safe metadata and counts; use JSON queue output only in a private local session because it includes local candidate and evidence references.
 
-This is a manually run command, not a background monitor. There is no built-in schedule. Run it again when you want to check for new items, using the same approved connection and its checkpoint. For a new account or calendar, confirm the scope and authorization before changing the configuration.
+Polling is a manually run command, not a background monitor. A bounded schedule can be enabled per connection (`intake schedule enable`), then executed with `intake run-schedule` or `intake catch-up`; there is no background daemon, and a schedule never runs until enabled. Run it again when you want to check for new items, using the same approved connection and its checkpoint. For a new account or calendar, confirm the scope and authorization before changing the configuration.
 
 ### Where private local data lives
 
@@ -422,11 +431,24 @@ uv run --locked vex --vault ~/Vex/personal review PROPOSAL_ID \
 
 Use the current revision shown by `review`. If the proposal changed since you inspected it, Vex rejects the stale decision; read the proposal again and make a fresh decision. A dismissal cannot be used to undo a Source Artifact that was already published. Decisions are explicit: triage never approves a proposal for you.
 
+For a vault's first intake review, the [`vex-triage`](../.agents/skills/vex-triage/SKILL.md) skill provides a first-run entry point: authorize one connection, reuse an eligible queued candidate or run an approved one-page setup poll, handle an empty queue with its searched coverage, and hand reviewed publication to sync.
+
 ## Update settings or stop access
 
 Connection and policy settings live in the private JSON file you supplied with `--connection-file`. Edit that file to change a window, page size, selected collection, allowed publication fields, or local owner. Keep the connection ID stable for the same approved account and collection; a different account or collection needs a separately approved connection. Record policy changes with a new policy version. Recheck the complete file before the next poll.
 
-Vex has no settings screen, scheduled polling service, or one-command disconnect wizard. Provider sign-in and consent are managed by `gwscli` and the provider account. Revoking provider access prevents future reads, but queued encrypted evidence has its own expiry and purge rules. The Vex disconnect and full evidence-revocation cleanup flow is not yet a complete user-facing workflow; see [local intake limits](intake.md). Do not promise that removing provider access erases previously approved Markdown.
+Vex has no settings screen, background polling daemon, or one-command disconnect wizard. Provider sign-in and consent are managed by `gwscli` and the provider account. Revoking provider access prevents future reads, but queued encrypted evidence has its own expiry and purge rules. The Vex disconnect and full evidence-revocation cleanup flow is not yet a complete user-facing workflow; see [local intake limits](intake.md). Do not promise that removing provider access erases previously approved Markdown. To offboard a teammate or replace a device, see the [`vex-member-lifecycle`](../.agents/skills/vex-member-lifecycle/SKILL.md) skill.
+
+## Daily operations and team workflows
+
+Day-to-day CRM and team operations run through the installed `vex ops` and `vex intake` commands and their skills:
+
+- **Daily intake health** — the [`vex-daily-operations`](../.agents/skills/vex-daily-operations/SKILL.md) daily intake section surveys `intake health`, `intake schedule show`, and `intake review` read-only, routes backoff to a wait, revocation to operator reauthorization, and policy holds to review, and runs authorized bounded `run-schedule` or `catch-up` runs. A healthy empty run is distinct from a missed run; read-only mode makes no provider calls or approval writes.
+- **Relationship handoff** — `vex ops transfer-preview` previews an owner's records, filtered to one relationship; `vex ops transfer-apply` applies only the selected IDs with a reviewed snapshot fingerprint and one operation ID. The same skill's relationship handoff section returns a cited packet before transfer and verifies owners and commitments after.
+- **Team intake ownership** — the [`vex-team-intake`](../.agents/skills/vex-team-intake/SKILL.md) skill assigns one designated runner and primary reviewer per scope on a sanitized roster, and rehearses handovers and recovery with `intake health`, `intake schedule`, `intake takeover`, and `intake catch-up`.
+- **Offboarding and device replacement** — the [`vex-member-lifecycle`](../.agents/skills/vex-member-lifecycle/SKILL.md) skill revokes a former member's hosted and Git access under authenticated authority, transfers outstanding work, verifies denials and successor access, and recovers a replacement device through clone, index rebuild, and provider reconnect. Deployed hosted offboarding is gated on G03.
+
+See the [CLI reference](cli.md) for command syntax and the [skill map](skill-map.md) for the full skill list.
 
 ## If something goes wrong
 
@@ -444,7 +466,7 @@ Vex has no settings screen, scheduled polling service, or one-command disconnect
 ## What is not available yet
 
 - Full email or event text in an approved Source Artifact, including editing or redaction before publication.
-- A guided account setup screen, central settings screen, or automatic polling schedule.
+- A guided account setup screen, central settings screen, or background polling daemon.
 - A complete user-facing disconnect and evidence-erasure workflow across all local copies.
 - Completion of the G03 team pilot gate. G02 (the personal pilot) passed on 2026-12-26; G03
   proves concurrent edits, cross-vault isolation, and recovery from accepted Git history on

@@ -52,8 +52,10 @@ Keep the [reviewed referral workflow](../docs/skill-map.md#build-the-referral-wo
 
 The [team onboarding and daily use plan](work-packages/team-usability-plan.md)
 defines U01–U10, their start and acceptance dependencies, and the dispatch and
-integration sequence. Initial work can run alongside C03 and G03. The tracker
-lists the new packages under Team usability.
+integration sequence. The first three waves (U01–U10) are complete on fixture evidence;
+the plan records each wave's results and the remaining live evidence. Deployed team
+coverage remains gated by G03, and C03 remains in progress. The tracker
+lists the packages under Team usability.
 
 ## Customer service
 

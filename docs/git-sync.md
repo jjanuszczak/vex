@@ -23,6 +23,8 @@ elif result.status == "conflict":
 
 `inspect_conflict` exposes full versions only after an explicit request. Bundles and recovery refs live in Git-local state, outside the vault tree. They retain the base, local, and incoming commits until an operator resolves the conflict. A resolution is bound to both original heads; if either head changes, the resolver leaves the bundle intact and reports that it is stale.
 
+**Receive-only sync.** `receive_sync(vault, remote, branch)` (installed as `vex sync --receive-only`) fetches and installs a verified fast-forward only; it never publishes local commits. Under the same checkout lock it validates the incoming candidate, returns `up_to_date` for equal tips, and refuses with `receive_refused` (CLI exit 4) when the remote branch is missing, outgoing commits exist, or histories diverged. Use it to get shared changes from a teammate; publication of approved edits goes through the regular authorized `sync` path, which shows the intended files and outgoing commits first.
+
 ## Candidate acceptance
 
 `validate_candidate(vault_id, accepted_commit, candidate_commit, actor=...)` reads immutable Git trees and applies L01's marker, record, relationship, source identity, path, and receipt checks. It does not check out candidate files. A server or protected-branch workflow must run the same validation on the final candidate against the current accepted ref immediately before accepting it.
