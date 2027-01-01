@@ -220,7 +220,7 @@ class CaseOperationsService:
             "status": "new",
         }
         for field in ("reporter_contact_id", "reporter_role", "product_id", "engagement_id",
-                      "deployment_label", "intake_channel"):
+                      "deployment_label", "intake_channel", "primary_source_id"):
             value = getattr(request, field)
             if value is not None:
                 case_fm[field] = value
@@ -330,6 +330,8 @@ class CaseOperationsService:
             "received_at_provenance": request.received_at_provenance,
             "status": "new",
         }
+        if request.primary_source_id is not None:
+            case_fm["primary_source_id"] = request.primary_source_id
         if request.evidence_ids:
             case_fm["evidence_ids"] = sorted(set(request.evidence_ids))
         event_fm: dict[str, Any] = {
@@ -707,7 +709,7 @@ class CaseOperationsService:
                 f" — {disposition_label}{note}")
 
         # Idempotent repeat: the link and its disposition line already exist.
-        if link_present and line in case.body:
+        if link_present and line in case_doc.body:
             return {
                 "outcome": "accepted",
                 "operation_id": request.operation_id,
