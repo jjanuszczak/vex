@@ -1,0 +1,37 @@
+{
+  "id": "cs04_msg_redaction_013",
+  "threadId": "cs04_thread_redaction",
+  "historyId": "9013",
+  "internalDate": "1796983200000",
+  "labelIds": [
+    "INBOX"
+  ],
+  "plaintextBody": "Please review CONFIDENTIAL_FILENAME_CANARY.xlsx. Raw summary: CONFIDENTIAL_SUMMARY_CANARY.",
+  "payload": {
+    "mimeType": "multipart/mixed",
+    "headers": [
+      {
+        "name": "From",
+        "value": "Dana Example <dana@example.test>"
+      },
+      {
+        "name": "To",
+        "value": "Support <support@example.test>"
+      },
+      {
+        "name": "Subject",
+        "value": "Billing portal access"
+      }
+    ],
+    "parts": [
+      {
+        "filename": "CONFIDENTIAL_FILENAME_CANARY.xlsx",
+        "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "body": {
+          "attachmentId": "opaque_attachment_canary",
+          "size": 10
+        }
+      }
+    ]
+  }
+}

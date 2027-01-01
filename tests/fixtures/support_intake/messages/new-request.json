@@ -1,0 +1,27 @@
+{
+  "id": "cs04_msg_new_001",
+  "threadId": "cs04_thread_billing",
+  "historyId": "9001",
+  "internalDate": "1796979600000",
+  "labelIds": [
+    "INBOX"
+  ],
+  "plaintextBody": "Hi support team, users on our account are stuck in a login loop on the billing portal after the last update. Please advise on a fix.",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      {
+        "name": "From",
+        "value": "Dana Example <dana@example.test>"
+      },
+      {
+        "name": "To",
+        "value": "Support <support@example.test>"
+      },
+      {
+        "name": "Subject",
+        "value": "Login loop on the billing portal"
+      }
+    ]
+  }
+}

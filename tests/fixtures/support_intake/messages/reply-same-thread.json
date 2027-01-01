@@ -1,0 +1,27 @@
+{
+  "id": "cs04_msg_reply_002",
+  "threadId": "cs04_thread_billing",
+  "historyId": "9002",
+  "internalDate": "1796983200000",
+  "labelIds": [
+    "INBOX"
+  ],
+  "plaintextBody": "Following up: the issue is still reproducible for two of our users this morning.",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      {
+        "name": "From",
+        "value": "Dana Example <dana@example.test>"
+      },
+      {
+        "name": "To",
+        "value": "Support <support@example.test>"
+      },
+      {
+        "name": "Subject",
+        "value": "Login loop on the billing portal"
+      }
+    ]
+  }
+}

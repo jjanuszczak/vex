@@ -1,0 +1,27 @@
+{
+  "id": "cs04_msg_spoof_005",
+  "threadId": "cs04_thread_spoof",
+  "historyId": "9005",
+  "internalDate": "1796979600000",
+  "labelIds": [
+    "INBOX"
+  ],
+  "plaintextBody": "Referencing case_spoof_target for visibility: our users still see the login loop.",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      {
+        "name": "From",
+        "value": "Dana Example <dana@example.test>"
+      },
+      {
+        "name": "To",
+        "value": "Support <support@example.test>"
+      },
+      {
+        "name": "Subject",
+        "value": "Re: case_spoof_target"
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "cs04_msg_reopen_reply_012",
+  "threadId": "cs04_thread_reopen",
+  "historyId": "9012",
+  "internalDate": "1796983200000",
+  "labelIds": [
+    "INBOX"
+  ],
+  "plaintextBody": "The login loop is back after the latest update, so this needs another look.",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      {
+        "name": "From",
+        "value": "Dana Example <dana@example.test>"
+      },
+      {
+        "name": "To",
+        "value": "Support <support@example.test>"
+      },
+      {
+        "name": "Subject",
+        "value": "Re: closed billing portal issue"
+      }
+    ]
+  }
+}

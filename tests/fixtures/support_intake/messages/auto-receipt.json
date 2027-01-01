@@ -1,0 +1,27 @@
+{
+  "id": "cs04_msg_receipt_007",
+  "threadId": "cs04_thread_receipt",
+  "historyId": "9007",
+  "internalDate": "1796979600000",
+  "labelIds": [
+    "SENT"
+  ],
+  "plaintextBody": "We have received your request and will respond during business hours.",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      {
+        "name": "From",
+        "value": "Support <support@example.test>"
+      },
+      {
+        "name": "To",
+        "value": "Dana Example <dana@example.test>"
+      },
+      {
+        "name": "Subject",
+        "value": "Automatic reply: Login loop on the billing portal"
+      }
+    ]
+  }
+}
