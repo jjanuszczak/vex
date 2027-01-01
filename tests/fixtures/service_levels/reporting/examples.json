@@ -1,0 +1,92 @@
+{
+  "note": "CS03 reporting worked examples. Each example evaluates the referenced clock scenario, aggregates it with service_level_report, and states its denominators. Percentiles use observed closed cycles only; attainment excludes pending entitlements, unknown coverage, and not-yet-due cycles.",
+  "examples": [
+    {
+      "name": "empty-denominators",
+      "scenario": "entitlement-pending",
+      "expected": {
+        "response.percentiles": {"count": 0, "median": null, "p90": null},
+        "response.attainment": {"numerator": 0, "denominator": 0, "rate": null,
+                                "exclusions": {"pending_entitlement": 1}, "unknown_coverage": 0}
+      }
+    },
+    {
+      "name": "pending-entitlements",
+      "scenario": "entitlement-pending",
+      "expected": {
+        "response.attainment": {"denominator": 0, "exclusions": {"pending_entitlement": 1}},
+        "resolution.attainment": {"denominator": 0, "exclusions": {"pending_entitlement": 1}}
+      }
+    },
+    {
+      "name": "unknown-coverage",
+      "scenario": "unknown-receipt",
+      "expected": {
+        "response.attainment": {"denominator": 0, "unknown_coverage": 1,
+                                "exclusions": {"unknown_coverage": 1}}
+      }
+    },
+    {
+      "name": "external-clock-coverage",
+      "scenario": "external-clock",
+      "expected": {
+        "response.attainment": {"denominator": 0, "exclusions": {"not_yet_due": 1}},
+        "response.percentiles": {"count": 0}
+      }
+    },
+    {
+      "name": "earlier-arrivals-backfilled-late",
+      "scenario": "backfilled-arrival",
+      "expected": {
+        "response.percentiles": {"count": 1, "median": 7200, "p90": 7200},
+        "response.attainment": {"numerator": 1, "denominator": 1, "rate": 1.0}
+      }
+    },
+    {
+      "name": "unevidenced-replies",
+      "scenario": "unevidenced-reply",
+      "expected": {
+        "response.percentiles": {"count": 0},
+        "response.attainment": {"numerator": 0, "denominator": 1, "rate": 0.0}
+      }
+    },
+    {
+      "name": "reopened-cases",
+      "scenario": "reopen-keeps-prior-breach",
+      "report_window": {"start": "2026-12-27T00:00:00+00:00", "end": "2026-12-31T00:00:00+00:00",
+                        "cutoff": "2026-12-31T00:00:00+00:00"},
+      "expected": {
+        "resolution.percentiles": {"count": 1, "median": 32400, "p90": 32400},
+        "resolution.attainment": {"numerator": 1, "denominator": 1, "rate": 1.0},
+        "missed_updates": 1,
+        "reopen_rate": {"resolved_in_window": 1, "reopened_after_resolution": 1, "rate": 1.0}
+      }
+    },
+    {
+      "name": "policy-changes",
+      "scenario": "policy-change",
+      "expected": {
+        "response.attainment": {"numerator": 0, "denominator": 1, "rate": 0.0}
+      }
+    },
+    {
+      "name": "business-hours",
+      "scenario": "business-hours",
+      "expected": {
+        "response.percentiles": {"count": 1, "median": 7200, "p90": 7200}
+      }
+    },
+    {
+      "name": "after-hours",
+      "scenario": "after-hours",
+      "expected": {
+        "response.attainment": {"denominator": 0, "exclusions": {"not_yet_due": 1}}
+      }
+    },
+    {
+      "name": "restart",
+      "scenario": "on-time-exactly-due",
+      "expected": {"identical_results": true}
+    }
+  ]
+}

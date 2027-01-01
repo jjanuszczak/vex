@@ -1,0 +1,62 @@
+{
+  "policy_steps": [
+    {
+      "path": "policies/standard-business.json",
+      "activate": true,
+      "actor_id": "policy-owner",
+      "decided_at": "2026-12-01T00:00:00+00:00"
+    }
+  ],
+  "bind_after_step": 1,
+  "evaluated_at": "2026-12-28T17:00:00+00:00",
+  "case": {
+    "schema_version": 1,
+    "id": "case-business-hours",
+    "type": "case",
+    "title": "Service case case-business-hours",
+    "owner_id": "op-alice",
+    "account_id": "acct-acme",
+    "queue_key": "support-general",
+    "assignee_state": "assigned",
+    "assignee_id": "op-alice",
+    "received_at": "2026-12-24T20:00:00+00:00",
+    "received_at_provenance": "verified_provider",
+    "impact_extent": "team",
+    "workaround_available": "partial",
+    "urgency": "moderate",
+    "classification": "service_request",
+    "severity": "moderate",
+    "priority": "P3",
+    "status": "in_progress",
+    "intake_channel": "email"
+  },
+  "events": [
+    {
+      "schema_version": 1,
+      "id": "ev-business-hours-open",
+      "type": "case_event",
+      "title": "opened ev-business-hours-open",
+      "owner_id": "op-alice",
+      "case_id": "case-business-hours",
+      "event_kind": "opened",
+      "sequence": 1,
+      "actor_id": "op-alice",
+      "occurred_at": "2026-12-24T20:00:00+00:00",
+      "recorded_at": "2026-12-24T20:00:00+00:00"
+    },
+    {
+      "schema_version": 1,
+      "id": "ev-business-hours-contact",
+      "type": "case_event",
+      "title": "substantive_contact ev-business-hours-contact",
+      "owner_id": "op-alice",
+      "case_id": "case-business-hours",
+      "event_kind": "substantive_contact",
+      "sequence": 2,
+      "actor_id": "op-alice",
+      "occurred_at": "2026-12-28T16:00:00+00:00",
+      "recorded_at": "2026-12-28T16:05:00+00:00"
+    }
+  ],
+  "binding_external": null
+}

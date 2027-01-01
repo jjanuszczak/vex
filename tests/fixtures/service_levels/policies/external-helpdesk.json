@@ -1,0 +1,80 @@
+{
+  "contract_version": 1,
+  "policy_id": "pol-external",
+  "version": 1,
+  "name": "Linked help-desk coverage",
+  "applies_as": "contract",
+  "target": {
+    "account_id": "acct-ext",
+    "clock_owner": {
+      "mode": "external",
+      "system": "helpdesk-alpha"
+    }
+  },
+  "calendar": {
+    "calendar_id": "cal-business-east",
+    "version": 1,
+    "timezone": "America/New_York",
+    "continuous": false,
+    "weekly_windows": [
+      {
+        "weekday": "mon",
+        "start": "09:00",
+        "end": "17:00"
+      },
+      {
+        "weekday": "tue",
+        "start": "09:00",
+        "end": "17:00"
+      },
+      {
+        "weekday": "wed",
+        "start": "09:00",
+        "end": "17:00"
+      },
+      {
+        "weekday": "thu",
+        "start": "09:00",
+        "end": "17:00"
+      },
+      {
+        "weekday": "fri",
+        "start": "09:00",
+        "end": "17:00"
+      }
+    ],
+    "holidays": [
+      "2026-12-24",
+      "2026-12-25"
+    ]
+  },
+  "clocks": {
+    "first_response": {
+      "target_seconds": 14400,
+      "pause_allowed": false
+    },
+    "next_update": {
+      "target_seconds": 86400,
+      "pause_allowed": true,
+      "customer_wait_reasons": [
+        "awaiting_customer_response"
+      ]
+    },
+    "resolution": {
+      "target_seconds": 172800,
+      "pause_allowed": false
+    },
+    "qualifying_update_kinds": [
+      "substantive_contact",
+      "restoration"
+    ],
+    "completion_kinds": [
+      "restoration",
+      "resolution"
+    ],
+    "enhancement_goal": {
+      "contractual": false
+    }
+  },
+  "priority_mapping_version": 1
+}

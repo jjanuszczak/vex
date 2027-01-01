@@ -1,0 +1,49 @@
+{
+  "policy_steps": [
+    {
+      "path": "policies/dst-calendar.json",
+      "activate": true,
+      "actor_id": "policy-owner",
+      "decided_at": "2026-12-01T00:00:00+00:00"
+    }
+  ],
+  "bind_after_step": 1,
+  "evaluated_at": "2026-11-01T05:00:00+00:00",
+  "case": {
+    "schema_version": 1,
+    "id": "case-dst-repeat",
+    "type": "case",
+    "title": "Service case case-dst-repeat",
+    "owner_id": "op-alice",
+    "account_id": "acct-dst",
+    "queue_key": "support-general",
+    "assignee_state": "assigned",
+    "assignee_id": "op-alice",
+    "received_at": "2026-11-01T04:00:00+00:00",
+    "received_at_provenance": "verified_provider",
+    "impact_extent": "team",
+    "workaround_available": "partial",
+    "urgency": "moderate",
+    "classification": "service_request",
+    "severity": "moderate",
+    "priority": "P3",
+    "status": "in_progress",
+    "intake_channel": "email"
+  },
+  "events": [
+    {
+      "schema_version": 1,
+      "id": "ev-dst-repeat-open",
+      "type": "case_event",
+      "title": "opened ev-dst-repeat-open",
+      "owner_id": "op-alice",
+      "case_id": "case-dst-repeat",
+      "event_kind": "opened",
+      "sequence": 1,
+      "actor_id": "op-alice",
+      "occurred_at": "2026-11-01T04:00:00+00:00",
+      "recorded_at": "2026-11-01T04:00:00+00:00"
+    }
+  ],
+  "binding_external": null
+}

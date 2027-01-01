@@ -1,0 +1,10 @@
+{
+  "clocks": {
+    "first_response": {
+      "state": "completed",
+      "duration_seconds": 14400,
+      "completed_at": "2026-12-23T18:00:00+00:00",
+      "due_at": "2026-12-23T18:00:00+00:00"
+    }
+  }
+}

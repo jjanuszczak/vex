@@ -1,0 +1,80 @@
+{
+  "contract_version": 1,
+  "policy_id": "pol-dst",
+  "version": 1,
+  "name": "DST boundary test calendar",
+  "applies_as": "contract",
+  "target": {
+    "account_id": "acct-dst"
+  },
+  "calendar": {
+    "calendar_id": "cal-dst-boundary",
+    "version": 1,
+    "timezone": "America/New_York",
+    "continuous": false,
+    "weekly_windows": [
+      {
+        "weekday": "mon",
+        "start": "00:00",
+        "end": "04:00"
+      },
+      {
+        "weekday": "tue",
+        "start": "00:00",
+        "end": "04:00"
+      },
+      {
+        "weekday": "wed",
+        "start": "00:00",
+        "end": "04:00"
+      },
+      {
+        "weekday": "thu",
+        "start": "00:00",
+        "end": "04:00"
+      },
+      {
+        "weekday": "fri",
+        "start": "00:00",
+        "end": "04:00"
+      },
+      {
+        "weekday": "sat",
+        "start": "00:00",
+        "end": "04:00"
+      },
+      {
+        "weekday": "sun",
+        "start": "00:00",
+        "end": "04:00"
+      }
+    ],
+    "holidays": []
+  },
+  "clocks": {
+    "first_response": {
+      "target_seconds": 18000,
+      "pause_allowed": false
+    },
+    "next_update": {
+      "target_seconds": 18000,
+      "pause_allowed": false
+    },
+    "resolution": {
+      "target_seconds": 18000,
+      "pause_allowed": false
+    },
+    "qualifying_update_kinds": [
+      "substantive_contact",
+      "restoration"
+    ],
+    "completion_kinds": [
+      "restoration",
+      "resolution"
+    ],
+    "enhancement_goal": {
+      "contractual": false
+    }
+  },
+  "priority_mapping_version": 1
+}

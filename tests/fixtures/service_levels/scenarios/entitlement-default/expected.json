@@ -1,0 +1,13 @@
+{
+  "binding": {
+    "source": "internal_default",
+    "state": "default_applied",
+    "policy_id": "pol-internal-default"
+  },
+  "clocks": {
+    "first_response": {
+      "state": "on_track",
+      "due_at": "2026-12-23T22:00:00+00:00"
+    }
+  }
+}

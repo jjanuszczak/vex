@@ -1,0 +1,11 @@
+{
+  "binding": {
+    "state": "ambiguous",
+    "source": "pending"
+  },
+  "clocks": {
+    "first_response": {
+      "state": "pending"
+    }
+  }
+}

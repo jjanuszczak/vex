@@ -1,0 +1,14 @@
+{
+  "clocks": {
+    "next_update": {
+      "due_at": "2026-12-30T00:00:00+00:00",
+      "pause_allowed": true
+    },
+    "first_response": {
+      "due_at": "2026-12-23T18:00:00+00:00",
+      "state": "breached",
+      "pause_allowed": false
+    }
+  },
+  "pause_history_count": 1
+}

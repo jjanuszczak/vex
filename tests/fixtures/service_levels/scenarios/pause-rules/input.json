@@ -1,0 +1,105 @@
+{
+  "policy_steps": [
+    {
+      "path": "policies/standard-business.json",
+      "activate": true,
+      "actor_id": "policy-owner",
+      "decided_at": "2026-12-01T00:00:00+00:00"
+    }
+  ],
+  "bind_after_step": 1,
+  "evaluated_at": "2026-12-24T12:00:00+00:00",
+  "case": {
+    "schema_version": 1,
+    "id": "case-pause",
+    "type": "case",
+    "title": "Service case case-pause",
+    "owner_id": "op-alice",
+    "account_id": "acct-acme",
+    "queue_key": "support-general",
+    "assignee_state": "assigned",
+    "assignee_id": "op-alice",
+    "received_at": "2026-12-23T14:00:00+00:00",
+    "received_at_provenance": "verified_provider",
+    "impact_extent": "team",
+    "workaround_available": "partial",
+    "urgency": "moderate",
+    "classification": "service_request",
+    "severity": "moderate",
+    "priority": "P3",
+    "status": "in_progress",
+    "intake_channel": "email"
+  },
+  "events": [
+    {
+      "schema_version": 1,
+      "id": "ev-pause-open",
+      "type": "case_event",
+      "title": "opened ev-pause-open",
+      "owner_id": "op-alice",
+      "case_id": "case-pause",
+      "event_kind": "opened",
+      "sequence": 1,
+      "actor_id": "op-alice",
+      "occurred_at": "2026-12-23T14:00:00+00:00",
+      "recorded_at": "2026-12-23T14:00:00+00:00"
+    },
+    {
+      "schema_version": 1,
+      "id": "ev-pause-wait-customer",
+      "type": "case_event",
+      "title": "waiting ev-pause-wait-customer",
+      "owner_id": "op-alice",
+      "case_id": "case-pause",
+      "event_kind": "waiting",
+      "sequence": 2,
+      "actor_id": "op-alice",
+      "occurred_at": "2026-12-23T16:00:00+00:00",
+      "recorded_at": "2026-12-23T16:05:00+00:00",
+      "waiting_reason": "awaiting_customer_response",
+      "next_review_at": "2026-12-24T14:00:00+00:00"
+    },
+    {
+      "schema_version": 1,
+      "id": "ev-pause-resume",
+      "type": "case_event",
+      "title": "resuming ev-pause-resume",
+      "owner_id": "op-alice",
+      "case_id": "case-pause",
+      "event_kind": "resuming",
+      "sequence": 3,
+      "actor_id": "op-alice",
+      "occurred_at": "2026-12-23T18:00:00+00:00",
+      "recorded_at": "2026-12-23T18:05:00+00:00"
+    },
+    {
+      "schema_version": 1,
+      "id": "ev-pause-wait-internal",
+      "type": "case_event",
+      "title": "waiting ev-pause-wait-internal",
+      "owner_id": "op-alice",
+      "case_id": "case-pause",
+      "event_kind": "waiting",
+      "sequence": 4,
+      "actor_id": "op-alice",
+      "occurred_at": "2026-12-23T19:00:00+00:00",
+      "recorded_at": "2026-12-23T19:05:00+00:00",
+      "waiting_reason": "engineering_analysis",
+      "next_review_at": "2026-12-23T21:00:00+00:00"
+    },
+    {
+      "schema_version": 1,
+      "id": "ev-pause-resume-2",
+      "type": "case_event",
+      "title": "resuming ev-pause-resume-2",
+      "owner_id": "op-alice",
+      "case_id": "case-pause",
+      "event_kind": "resuming",
+      "sequence": 5,
+      "actor_id": "op-alice",
+      "occurred_at": "2026-12-23T20:00:00+00:00",
+      "recorded_at": "2026-12-23T20:05:00+00:00"
+    }
+  ],
+  "binding_external": null
+}

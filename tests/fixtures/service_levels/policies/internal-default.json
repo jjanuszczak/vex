@@ -1,0 +1,44 @@
+{
+  "contract_version": 1,
+  "policy_id": "pol-internal-default",
+  "version": 1,
+  "name": "Approved internal default (unentitled)",
+  "applies_as": "internal_default",
+  "target": {
+    "account_id": "*"
+  },
+  "calendar": {
+    "calendar_id": "cal-internal",
+    "version": 1,
+    "timezone": "UTC",
+    "continuous": true,
+    "weekly_windows": [],
+    "holidays": []
+  },
+  "clocks": {
+    "first_response": {
+      "target_seconds": 28800,
+      "pause_allowed": false
+    },
+    "next_update": {
+      "target_seconds": 172800,
+      "pause_allowed": false
+    },
+    "resolution": {
+      "target_seconds": 604800,
+      "pause_allowed": false
+    },
+    "qualifying_update_kinds": [
+      "substantive_contact",
+      "restoration"
+    ],
+    "completion_kinds": [
+      "restoration",
+      "resolution"
+    ],
+    "enhancement_goal": {
+      "contractual": false
+    }
+  },
+  "priority_mapping_version": 1
+}

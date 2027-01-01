@@ -1,0 +1,8 @@
+{
+  "clocks": {
+    "first_response": {
+      "state": "on_track",
+      "due_at": "2026-12-23T18:00:00+00:00"
+    }
+  }
+}
