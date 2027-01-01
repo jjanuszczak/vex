@@ -103,7 +103,14 @@ def patch_google_session(monkeypatch, email=BOUND, grants=ALL_GRANTS):
 
 
 def patch_keychain(monkeypatch):
-    """Create-or-load Keychain stand-in; records calls and preserves keys."""
+    """Create-or-load Keychain stand-in; records calls and preserves keys.
+
+    The fake replaces the Keychain at every construction site: the personal
+    setup path (``vex.cli.personal``) and the intake evidence store (which
+    imports ``MacOSKeychain`` from ``vex.intake.evidence`` at call time). The
+    evidence-store reference runs the macOS-only ``security`` binary, so it must
+    be injected too or the poll path fails off-macOS (CI ubuntu) with io_error.
+    """
     store: dict[str, bytes] = {}
     calls: list[str] = []
 
@@ -112,8 +119,9 @@ def patch_keychain(monkeypatch):
         store.setdefault(vault_id, b"k" * 32)
         return store[vault_id]
 
-    monkeypatch.setattr("vex.cli.personal.MacOSKeychain",
-                        type("FakeKeychain", (), {"get_key": get_key}))
+    fake = type("FakeKeychain", (), {"get_key": get_key})
+    monkeypatch.setattr("vex.cli.personal.MacOSKeychain", fake)
+    monkeypatch.setattr("vex.intake.evidence.MacOSKeychain", fake)
     return store, calls
 
 
