@@ -42,6 +42,9 @@ Without `--vault`, Vex selects the nearest parent containing `vex-vault.json`. I
 | `vex ops opportunity-stage \| opportunity-pause \| opportunity-reopen --file FILE` | Stage a material Opportunity change through the I05 proposal service; apply it with `vex review ID --apply`. Pause requires a named owner and a waiting Task with a review date; reopening requires a reason and a fresh review. |
 | `vex ops opportunity-close --file FILE` | Stage a won or lost closeout from an `OpportunityCloseRequest` JSON file with the decision, known rationale, remaining obligations, and loss revisit dates. The approved won Opportunity is the input to delivery setup (X03). |
 | `vex ops pipeline [--stale-after-days N] [--owner-id ID] [--as-of DATE] [--time-zone TZ]` | Current-state pipeline exceptions derived from typed fields: overdue commitments, missing owner or next action, and stale verified interaction against a declared cutoff. Missing coverage is reported as unknown. Grouped by owner for weekly review with record citations; recurring metrics belong to X07. |
+| `vex case open --file FILE` | Open a case from a call, meeting, or approved off-system summary: Account match, queue, reporter authority, impact/urgency inputs, and receipt time with provenance commit in one batch with the opening event. Unresolved or ambiguous Account matches stay private (staged or review-required). A critical outage requires the incident-channel handoff reference and named responder; Vex records the handoff and never sends anything itself. |
+| `vex case assign \| classify \| contact \| wait \| resume \| link \| restore \| resolve \| close \| reopen \| amend --file FILE` | Manual case operations from typed request files, each carrying the case ID, expected revision, and one operation ID. Assign moves a new case to in progress with an attributable event; classify records classification/severity/priority (a critical downgrade needs an authorized supervisor and reason); contact logs inbound interactions or verified outbound customer contacts as Activities with audience-safe summaries and may complete Tasks or add Case-linked commitments; wait requires a dated review; resume and restore return waiting cases to in progress; link records external work with an approved disposition; resolve and close follow the CS01 resolution rules; reopen starts a new work cycle preserving receipt time and prior events; amend stages material Account or reporter-authority changes through I05. Exact repeats of an operation ID are idempotent; reuse for a different intent is `operation_conflict`. |
+| `vex case get CASE_ID` / `vex case list [--status S] [--queue Q] [--assignee ID] [--account ID]` | Read one case with its ordered event trail, or list cases filtered by status, queue, assignee, or Account. |
 
 `vex brief` synthesis uses an operator-provisioned model when `VEX_MODEL_BASE_URL` and `VEX_MODEL_ID` are set (OpenAI-compatible chat completions; `VEX_MODEL_API_KEY` optional). Without a provisioned model, or with `--no-model`, briefs use the deterministic extractive fallback and report a `degraded_reason`. Synthesized claims must cite assembled passages; uncitable claims are dropped. Brief output never prints captured source text, credentials, or local evidence paths.
 | `vex index status` / `vex index rebuild` | Inspect or explicitly rebuild the local projection. |
@@ -127,6 +130,37 @@ vex review proposal_ID --apply --expected-revision sha256:... --operation-id op_
 ```
 
 Read views and command payloads are versioned at `src/vex/operations/contract.py` with published fixtures at `tests/fixtures/operations/v1/`; T02 and K01 consume those shapes. Brief output and ops diagnostics never print captured source text, credentials, or local evidence paths.
+
+## Case operations
+
+CS02 owns manual customer-service case operations. Case, event, transition, and governed-field rules are owned by CS01 (`vex.vault`); the `vex case` commands apply them in one transactional batch per operation: case state, the attributable case event, and any Activity or Task effects commit together or not at all.
+
+Which operations apply directly and which require review:
+
+- **Apply directly (authorized case operator):** assign, classify (routine), log contact, wait, resume, record restoration, resolve, close, reopen. Each carries one operation ID and the expected revision; an exact repeat is idempotent and reuse of an operation ID for a different intent is `operation_conflict`.
+- **Require supervisor authorization and reason:** critical severity downgrade, cross-Account correction (staged through `vex case amend` and I05 review), and resolution or closure without customer notification.
+- **Require review (staged through I05):** unresolved or ambiguous Account matches at open, Account and reporter-authority amendments, and enhancement referrals with an unapproved delivery commitment. Stage with `vex case open|amend|link`, inspect with `vex review ID`, and apply with `vex review ID --apply --expected-revision REV --operation-id ID`. A denied or stale approval leaves the prior state intact.
+
+One human-readable lifecycle per case:
+
+```sh
+# Open from a reviewed summary, assign an eligible operator, then work the case.
+vex case open --file open.json
+vex case assign --file assign.json          # new -> in_progress with an assigned event
+vex case contact --file contact.json        # inbound note or verified outbound contact
+vex case wait --file wait.json              # dated review required
+vex case resume --file resume.json
+vex case resolve --file resolve.json        # customer notification event or supervisor exception
+vex case close --file close.json            # confirmation or approved close reason
+vex case reopen --file reopen.json          # verified reply or authorized decision
+
+# Reads and review-gated operations
+vex case get CASE_ID
+vex case list --status waiting_customer --queue cs-tier1
+vex case amend --file amend.json            # material change staged through I05
+```
+
+Request shapes are versioned at `src/vex/support/case_contract.py` with published fixtures at `tests/fixtures/support_ops/`; CS03–CS05 consume those shapes. Activity and Task effects reuse the O01 wire shapes and ID conventions. Case diagnostics never print captured source text, credentials, or local evidence paths.
 
 ## First workflow
 

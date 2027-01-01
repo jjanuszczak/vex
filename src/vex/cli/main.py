@@ -15,6 +15,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from vex.cli.cases import CaseCliError, add_case_parser, run_case
 from vex.cli.personal import (
     DEFAULT_GOOGLE_PROVIDERS, active_google_account, google_connection_id, setup_personal,
 )
@@ -344,6 +345,7 @@ def _parser() -> argparse.ArgumentParser:
     pipeline.add_argument("--owner-id")
     pipeline.add_argument("--as-of", help="ISO calendar date; defaults to today in the operator time zone")
     pipeline.add_argument("--time-zone", default="Asia/Manila")
+    add_case_parser(sub)
     return p
 
 
@@ -814,6 +816,8 @@ def _run(args: argparse.Namespace) -> tuple[Any, int, bool]:
         return _run_brief(vault, args), EXIT_OK, False
     if command == "ops":
         return _run_ops(vault, args)
+    if command == "case":
+        return run_case(vault, args, _ops_actor())
     if command == "intake":
         service = IntakeService(vault)
         if args.intake_action == "takeover":
@@ -1422,7 +1426,7 @@ def main(argv: list[str] | None = None) -> int:
             _emit(shim, "usage", error=err)
             return EXIT_INVALID
         return code
-    except CliError as exc:
+    except (CliError, CaseCliError) as exc:
         _emit(
             args if "args" in locals() else argparse.Namespace(json="--json" in argv),
             getattr(args, "subcommand", "unknown"),
