@@ -65,6 +65,10 @@ The first release needs Organization, Account, Contact, Lead, Opportunity, Produ
 
 Lead scoring starts with a documented B2B method and stores the numeric score and method version together. Planned scoring administration lets a user or authorized agent create or revise a versioned method, validate it, preview score changes, and explicitly activate and rescore. Support different methods for B2B, SMB, and B2C sales as those workflows develop. [Scoring product requirement](vex-create-lead-breakdown.md#product-requirement-for-scoring-methods)
 
+## Customer service extension
+
+A Case tracks one customer's service request, accountable operator, next customer commitment and evidenced outcome. Activities record interactions, Tasks track next actions, and Source Artifacts point to approved evidence. Separate cases can reference the same engineering defect, incident or enhancement while retaining independent customer commitments. Start with internal case handling, reviewed intake from one approved mailbox, and an explicit vault audience. Keep restricted evidence in approved source or evidence systems. See the [customer service delivery plan](work-packages/customer-service-plan.md) for implementation scope and release gates.
+
 ## Release measures
 
 Initial pilot targets, to calibrate against a one-week crm-logic baseline and a labeled evaluation set:

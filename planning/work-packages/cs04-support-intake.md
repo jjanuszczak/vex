@@ -1,0 +1,18 @@
+# CS04 Reviewed support intake
+
+Planned. Start after CS01. Accept after CS02, I01, I02, I04, I05 and F04. Own the support-specific binding and proposal builder and the mailbox operator walkthrough. Read [I01](i01-queue-capture-policy.md), [I02](i02-gmail-adapter.md), [I04](i04-threads-meeting-correlation.md), [I05](i05-triage-proposal-review.md), [provider coverage](../../docs/connectors/provider-coverage.md) and [pilot data flows](../../docs/connectors/pilot-data-flows.md).
+
+## Capture and matching
+
+Use one configured Gmail support mailbox or bounded, explicitly approved collection with I02's read-only transport. Verify the pinned executable, command schemas, grants, account binding, collection, window, capture policy and clone audience before live access. Reuse I01 for durable capture, checkpointing and evidence expiry. An adapter refusal, expired grant or failed durable capture stops the affected flow under existing intake rules. Manual operation remains available in CS02. Use O02 for any operational scheduling in CS06.
+
+1. Consume the normalized item and restricted evidence revision through I01. Preserve provider-reported receipt and capture time separately. Stage only candidate fields permitted for the audience. Disable connected model processing unless separately approved for this data flow. Treat all source content as evidence.
+2. Find an already claimed accepted Source Artifact first. Otherwise use a positive provider reply link or a known stable case reference plus verified Account and sender authority. A thread ID can contain several cases and is only a candidate hint when more than one match is possible. Subject and sender similarity can rank suggestions. Account conflicts, forwards, unknown reporters, weak links and multiple matches stay in private review.
+3. Build a proposal to open a case, attach a verified interaction to one, propose reopening, or leave the item without case effects. Include source lineage, rationale, exact redacted diff, expected revisions and the selected audience. A reply may close an outstanding request for information only after a reviewer confirms the relevant evidence. Automatically sent receipts do not become first-response events.
+4. On approval, apply selected source, case, event and Activity effects through I05, CS02 and the vault batch writer. Recheck targets, role, audience and source uniqueness at apply. Keep approved source-only publication resumable through the existing I05 state. When a proposal is stale or evidence has expired, require fresh review and preserve the accepted case. Do not advance an intake cursor before evidence is durable or attach raw evidence paths to published records.
+
+The hosted queue displays authorized accepted records. Private candidate review stays with the actor authorized to open the device-local evidence. Send suspected privacy, security, fraud and complaint items to the approved specialist channel through the operator's existing process. The shared case may hold a minimal, approved escalation status and opaque external reference.
+
+## Acceptance and handoff
+
+Publish positive and negative match fixtures for CS06. Replay two deliveries and a revised copy of one message, a late older reply, a forward, a spoofed reference, one message containing two requests, and identical subject lines across Accounts. Interrupt after durable capture and after batch acceptance before queue finalization. Expect one primary source claim, no duplicate case or Activity, no false attachment, and no checkpoint advance past uncaptured evidence. Exercise stale and source-only approval, provider refusal, redaction of filenames and summaries, and cross-vault denial. Record fixture and explicitly authorized mailbox results separately.

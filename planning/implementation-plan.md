@@ -55,6 +55,13 @@ defines U01–U10, their start and acceptance dependencies, and the dispatch and
 integration sequence. Initial work can run alongside C03 and G03. The tracker
 lists the new packages under Team usability.
 
+## Customer service
+
+The [customer service delivery plan](work-packages/customer-service-plan.md)
+defines CS01–CS07, the fixture handoffs and the shared-pilot gate. Start with
+the case contract and dispatch the workflow, clocks, intake and shared queue
+against its fixtures. CS07 is follow-on work gated by pilot evidence.
+
 ## Parallel work packages
 
 `Start after` is the earliest handoff for implementation. Work that starts on fixtures can continue while other packages are in build. `Accept after` lists additional integrations or release gates. The file boundaries are proposed ownership scopes. Choose one owner per row before assigning names or dates.
@@ -100,6 +107,13 @@ lists the new packages under Team usability.
 | X07 | Follow-on | [Reporting, forecasting and saved views](work-packages/x07-reporting-forecasting-saved-views.md) | O01 | G03, L03, O01 | Shared report math, saved filters, segments and forecasts | Reconcile mixed-currency and missing-history fixtures across CLI and web. |
 | X08 | Follow-on | [Governed data exchange and retention](work-packages/x08-governed-data-exchange.md) | F02 | G03, L01, L05, T01 | Reviewed import/export, bulk changes, consent and retention review | Prove revision-pinned exchange, scoped exports and auditable retention decisions. |
 | X09 | Follow-on | [Workflow administration](work-packages/x09-workflow-administration.md) | O02 | G03, O01, O02, T01 | Versioned assignment and alert policies, previews and rollback | Activate one reviewed rule and verify permissions, retries and rollback. |
+| CS01 | Customer service | [Case contract and vault integrity](work-packages/cs01-case-contract.md) | F02 | L01, L02 | Canonical Cases and events, source claims and acceptance validation | Validate old and new vaults and reject competing transitions and source claims. |
+| CS02 | Customer service | [Manual case operations](work-packages/cs02-case-operations.md) | CS01 | L04, O01, I05 | Case commands, local workflow and Activity/Task effects | Exercise offline assignment, customer update, closure, reopen and exact replay. |
+| CS03 | Customer service | [Service levels and metrics](work-packages/cs03-service-levels.md) | CS01 | CS02 | Versioned calendars, entitlements, clocks and reports | Reproduce deadlines and attainment from fixed-clock fixtures. |
+| CS04 | Customer service | [Reviewed support intake](work-packages/cs04-support-intake.md) | CS01 | CS02, I01, I02, I04, I05, F04 | Mailbox matching, private proposals and reviewed evidence | Replay capture and approval with zero duplicate or wrong-Account effects. |
+| CS05 | Customer service | [Shared case queue and account context](work-packages/cs05-case-queue.md) | CS01 | CS02, CS03, L03, T01, T02, K01 | Hosted/browser queue, projection and cited Account context | Prove authorized shared edits, isolation and cited clone readback. |
+| CS06 | Customer service | [Customer service pilot](work-packages/cs06-support-pilot.md) | CS02 | CS03, CS04, CS05, G03, O02 | Integrated rehearsal, live runbook and rollout decision | Record fixture and authorized pilot evidence and a tested fallback. |
+| CS07 | Customer service | [Internal reminders and engineering integration](work-packages/cs07-support-automation.md) | CS06 | X09 | Support reminder delivery and bounded engineering observation | Verify delivery recovery, rule rollback and independent case outcomes. |
 
 Assign owners by work package and include its ID in the worktree, PR and acceptance evidence. Developers and agents work against shared fixtures and keep implementation within the assigned scope. Each contract has one owner. Propose shared schema or command changes separately so consumer branches can update together. Mark a package complete after its acceptance evidence and prerequisites are checked.
 
