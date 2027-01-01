@@ -1,0 +1,13 @@
+{
+  "clocks": {
+    "first_response": {
+      "state": "pending",
+      "due_at": null
+    }
+  },
+  "binding": {
+    "source": "pending",
+    "state": "pending_entitlement",
+    "policy_id": null
+  }
+}

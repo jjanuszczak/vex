@@ -1,0 +1,8 @@
+{
+  "clocks": {
+    "first_response": {
+      "state": "breached",
+      "completed_by_event_id": null
+    }
+  }
+}

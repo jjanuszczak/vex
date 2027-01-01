@@ -1,0 +1,22 @@
+{
+  "clocks": {
+    "first_response": {
+      "state": "breached",
+      "completed_at": "2026-12-23T19:00:00+00:00",
+      "completed_by_event_id": "ev-corr-contact"
+    }
+  },
+  "flags_contain": [
+    "corrected_event:ev-corr-contact"
+  ],
+  "trace": [
+    {
+      "event_id": "ev-corr-contact",
+      "superseded_by": "ev-corr-fix"
+    },
+    {
+      "event_id": "ev-corr-fix",
+      "corrects": "ev-corr-contact"
+    }
+  ]
+}

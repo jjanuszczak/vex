@@ -1,0 +1,9 @@
+{
+  "clocks": {
+    "first_response": {
+      "state": "unknown_coverage",
+      "due_at": null,
+      "receipt_time_known": false
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "policy_steps": [
+    {
+      "path": "policies/standard-business.json",
+      "activate": true,
+      "actor_id": "policy-owner",
+      "decided_at": "2026-12-01T00:00:00+00:00"
+    }
+  ],
+  "bind_after_step": 1,
+  "evaluated_at": "2026-12-22T23:00:00+00:00",
+  "case": {
+    "schema_version": 1,
+    "id": "case-after-hours",
+    "type": "case",
+    "title": "Service case case-after-hours",
+    "owner_id": "op-alice",
+    "account_id": "acct-acme",
+    "queue_key": "support-general",
+    "assignee_state": "assigned",
+    "assignee_id": "op-alice",
+    "received_at": "2026-12-22T22:30:00+00:00",
+    "received_at_provenance": "verified_provider",
+    "impact_extent": "team",
+    "workaround_available": "partial",
+    "urgency": "moderate",
+    "classification": "service_request",
+    "severity": "moderate",
+    "priority": "P3",
+    "status": "in_progress",
+    "intake_channel": "email"
+  },
+  "events": [
+    {
+      "schema_version": 1,
+      "id": "ev-after-hours-open",
+      "type": "case_event",
+      "title": "opened ev-after-hours-open",
+      "owner_id": "op-alice",
+      "case_id": "case-after-hours",
+      "event_kind": "opened",
+      "sequence": 1,
+      "actor_id": "op-alice",
+      "occurred_at": "2026-12-22T22:30:00+00:00",
+      "recorded_at": "2026-12-22T22:30:00+00:00"
+    }
+  ],
+  "binding_external": null
+}

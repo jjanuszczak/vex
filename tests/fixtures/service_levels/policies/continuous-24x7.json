@@ -1,0 +1,45 @@
+{
+  "contract_version": 1,
+  "policy_id": "pol-continuous",
+  "version": 1,
+  "name": "Continuous 24/7 entitlement",
+  "applies_as": "contract",
+  "target": {
+    "account_id": "acct-24x7"
+  },
+  "calendar": {
+    "calendar_id": "cal-24x7",
+    "version": 1,
+    "timezone": "UTC",
+    "continuous": true,
+    "weekly_windows": [],
+    "holidays": []
+  },
+  "clocks": {
+    "first_response": {
+      "target_seconds": 3600,
+      "pause_allowed": false
+    },
+    "next_update": {
+      "target_seconds": 86400,
+      "pause_allowed": false
+    },
+    "resolution": {
+      "target_seconds": 172800,
+      "pause_allowed": false
+    },
+    "qualifying_update_kinds": [
+      "substantive_contact",
+      "restoration"
+    ],
+    "completion_kinds": [
+      "restoration",
+      "resolution"
+    ],
+    "enhancement_goal": {
+      "contractual": true,
+      "target_seconds": 259200
+    }
+  },
+  "priority_mapping_version": 1
+}

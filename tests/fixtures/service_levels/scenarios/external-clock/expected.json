@@ -1,0 +1,12 @@
+{
+  "clocks": {
+    "first_response": {
+      "clock_owner": "external:helpdesk-alpha",
+      "due_at": "2026-12-24T18:00:00+00:00",
+      "state": "on_track"
+    }
+  },
+  "binding": {
+    "source": "external"
+  }
+}

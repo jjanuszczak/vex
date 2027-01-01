@@ -1,0 +1,12 @@
+{
+  "binding": {
+    "policy_version": 1,
+    "calendar_version": 1
+  },
+  "clocks": {
+    "first_response": {
+      "state": "breached",
+      "due_at": "2026-12-23T18:00:00+00:00"
+    }
+  }
+}
