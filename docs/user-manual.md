@@ -441,6 +441,8 @@ Vex has no settings screen, background polling daemon, or one-command disconnect
 
 ## Daily operations and team workflows
 
+Use [Create Opportunity](../.agents/skills/vex-create-opportunity/SKILL.md) to open a discovery Opportunity for a verified commercial pursuit or reuse an existing match. Use [Lead-to-Opportunity Journey](../.agents/skills/vex-lead-opportunity-journey/SKILL.md) to review readiness, convert a Lead, or move an Opportunity forward with buyer evidence. A relationship-only conversion retires the Lead without opening a pursuit. Commercial conversion creates a new discovery Opportunity. When the same pursuit already exists, review the existing record before deciding how to handle the Lead.
+
 Day-to-day CRM and team operations run through the installed `vex ops` and `vex intake` commands and their skills:
 
 - **Daily intake health** — the [`vex-daily-operations`](../.agents/skills/vex-daily-operations/SKILL.md) daily intake section surveys `intake health`, `intake schedule show`, and `intake review` read-only, routes backoff to a wait, revocation to operator reauthorization, and policy holds to review, and runs authorized bounded `run-schedule` or `catch-up` runs. A healthy empty run is distinct from a missed run; read-only mode makes no provider calls or approval writes.

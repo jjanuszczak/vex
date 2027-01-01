@@ -36,6 +36,10 @@ Own workflow services and agent guidance for task management, manual Activity lo
 
 O01 shipped as `src/vex/operations/` (versioned contract plus `WorkflowService`) with `vex ops` CLI entry points, credential-free fixtures under `tests/operations/` and `tests/fixtures/operations/v1/`, the `vex-daily-operations` skill, and CLI documentation. Writes reuse L01 (`apply_batch`, revisions, receipts, journal recovery); material changes stage through I05 (`ProposalService`); Activity reuse follows I04-style source lineage. No second implementation of vault, sync, or contract rules was added.
 
+The [Create Opportunity](../../.agents/skills/vex-create-opportunity/SKILL.md) and [Lead-to-Opportunity Journey](../../.agents/skills/vex-lead-opportunity-journey/SKILL.md) skills adapt crm-logic's relationship-only and commercial paths to the installed Vex contracts. They check for a distinct buyer initiative before creating a pursuit and keep Lead qualification separate from Opportunity stage evidence. O01 commercial conversion creates a new discovery Opportunity. A match to an existing Opportunity goes to reviewed enrichment and an explicit Lead disposition. The current conversion request has no existing-Opportunity target.
+
+Both skills passed `skill-creator/scripts/quick_validate.py`. A synthetic installed-CLI smoke check staged an Opportunity and linked Task with `vex execute`, applied the proposal with its returned revision, and validated both records. The focused run `.venv/bin/pytest -q tests/operations tests/record_contract` passed 103 tests with temporary XDG data and state. This skill addition leaves the existing O01 gate evidence in place.
+
 Checks (repository root, Python 3.12, uv): `uv lock --check`, `uv run --locked ruff check src tests`, `uv run --locked pytest` (442 passed; 63 focused in `tests/operations`), `uv build`. Focus commands: `uv run --locked pytest tests/operations`.
 
 ### Deterministic Task and pipeline queries (acceptance item 1)
