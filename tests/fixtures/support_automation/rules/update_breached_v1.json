@@ -1,0 +1,18 @@
+{
+  "contract_version": 1,
+  "rule_id": "rule-update-breached",
+  "version": 1,
+  "name": "Update deadline breached",
+  "vault_id": "vault-fixture",
+  "trigger": {
+    "measure": "next_update",
+    "state": "breached"
+  },
+  "conditions": {},
+  "action": "operator_reminder",
+  "destination_id": "dest-operator-queue",
+  "eligible_actors": ["subject-operator", "subject-operator-two"],
+  "precedence": 10,
+  "effective_from": null,
+  "notes": "Remind authorized operators after the update deadline is breached; never pages."
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "destination_id": "dest-operator-queue",
+    "kind": "operator_queue",
+    "dedup_support": true,
+    "approved": true
+  },
+  {
+    "destination_id": "dest-no-dedup-board",
+    "kind": "internal_board",
+    "dedup_support": false,
+    "approved": true
+  },
+  {
+    "destination_id": "dest-personal-email",
+    "kind": "support_channel",
+    "dedup_support": false,
+    "approved": false
+  }
+]

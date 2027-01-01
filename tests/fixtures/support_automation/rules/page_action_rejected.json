@@ -1,0 +1,18 @@
+{
+  "contract_version": 1,
+  "rule_id": "rule-page-critical",
+  "version": 1,
+  "name": "Page the on-call for critical cases",
+  "vault_id": "vault-fixture",
+  "trigger": {
+    "measure": "next_update",
+    "state": "breached"
+  },
+  "conditions": {},
+  "action": "page",
+  "destination_id": "dest-operator-queue",
+  "eligible_actors": ["subject-operator"],
+  "precedence": 10,
+  "effective_from": null,
+  "notes": "Invalid: paging stays with the staffed incident process, so the action is disallowed."
+}

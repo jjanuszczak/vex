@@ -1,0 +1,21 @@
+{
+  "contract_version": 1,
+  "rule_id": "rule-update-due-soon",
+  "version": 1,
+  "name": "Update deadline approaching",
+  "vault_id": "vault-fixture",
+  "trigger": {
+    "measure": "next_update",
+    "state": "warning",
+    "threshold_seconds": 7200
+  },
+  "conditions": {
+    "statuses": ["new", "in_progress", "waiting_customer", "waiting_internal"]
+  },
+  "action": "operator_reminder",
+  "destination_id": "dest-operator-queue",
+  "eligible_actors": ["subject-operator", "subject-operator-two"],
+  "precedence": 10,
+  "effective_from": null,
+  "notes": "Remind authorized operators before the next-update deadline; never pages."
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "system_id": "eng-tracker",
+    "namespace": "eng-tracker",
+    "credential_id": "cred-eng-fake",
+    "read_only": "only",
+    "approved": true,
+    "max_observation_age_seconds": 3600
+  },
+  {
+    "system_id": "personal-github",
+    "namespace": "personal-github",
+    "credential_id": "cred-personal-fake",
+    "read_only": "only",
+    "approved": false,
+    "max_observation_age_seconds": 3600
+  }
+]
