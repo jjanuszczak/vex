@@ -72,6 +72,9 @@ class CaseOpenRequest(ContractModel):
     received_at: datetime
     received_at_provenance: ReceivedProvenance
     intake_channel: str | None = None
+    # The reviewed intake path claims one source per case (CS04 matching and
+    # replay protection read this field); the vault validates it as a source reference.
+    primary_source_id: StableId | None = None
     evidence_ids: list[StableId] = Field(default_factory=list)
     incident_handoff_ref: str | None = None
     incident_responder_id: StableId | None = None
