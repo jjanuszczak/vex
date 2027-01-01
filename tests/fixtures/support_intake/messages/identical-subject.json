@@ -1,0 +1,27 @@
+{
+  "id": "cs04_msg_same_subject_010",
+  "threadId": "cs04_thread_same_subject",
+  "historyId": "9010",
+  "internalDate": "1796983200000",
+  "labelIds": [
+    "INBOX"
+  ],
+  "plaintextBody": "Our organization also sees the login loop on the billing portal after the last update.",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      {
+        "name": "From",
+        "value": "Sam South <sam@other.example.test>"
+      },
+      {
+        "name": "To",
+        "value": "Support <support@example.test>"
+      },
+      {
+        "name": "Subject",
+        "value": "Login loop on the billing portal"
+      }
+    ]
+  }
+}

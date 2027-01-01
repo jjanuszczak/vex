@@ -1,0 +1,27 @@
+{
+  "id": "cs04_msg_rfi_reply_011",
+  "threadId": "cs04_thread_rfi",
+  "historyId": "9011",
+  "internalDate": "1796983200000",
+  "labelIds": [
+    "INBOX"
+  ],
+  "plaintextBody": "Here is the export log you asked for, attached as the weekly summary file.",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      {
+        "name": "From",
+        "value": "Dana Example <dana@example.test>"
+      },
+      {
+        "name": "To",
+        "value": "Support <support@example.test>"
+      },
+      {
+        "name": "Subject",
+        "value": "Re: export log request"
+      }
+    ]
+  }
+}

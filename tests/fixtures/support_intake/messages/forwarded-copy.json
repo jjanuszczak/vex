@@ -1,0 +1,27 @@
+{
+  "id": "cs04_msg_fwd_004",
+  "threadId": "cs04_thread_fwd",
+  "historyId": "9004",
+  "internalDate": "1796981400000",
+  "labelIds": [
+    "INBOX"
+  ],
+  "plaintextBody": "---------- Forwarded message ----------\nFrom: Dana Example <dana@example.test>\nSubject: Login loop on the billing portal\n\nHi support team, users on our account are stuck in a login loop on the billing portal.",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      {
+        "name": "From",
+        "value": "Pat Partner <pat@partner.test>"
+      },
+      {
+        "name": "To",
+        "value": "Support <support@example.test>"
+      },
+      {
+        "name": "Subject",
+        "value": "Fwd: Login loop on the billing portal"
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "cs04_msg_two_006",
+  "threadId": "cs04_thread_two",
+  "historyId": "9006",
+  "internalDate": "1796979600000",
+  "labelIds": [
+    "INBOX"
+  ],
+  "plaintextBody": "Please provide the export log for last week. Please confirm the maintenance window for Thursday as well.",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      {
+        "name": "From",
+        "value": "Dana Example <dana@example.test>"
+      },
+      {
+        "name": "To",
+        "value": "Support <support@example.test>"
+      },
+      {
+        "name": "Subject",
+        "value": "Billing portal access"
+      }
+    ]
+  }
+}

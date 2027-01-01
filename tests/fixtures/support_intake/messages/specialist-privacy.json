@@ -1,0 +1,27 @@
+{
+  "id": "cs04_msg_privacy_008",
+  "threadId": "cs04_thread_privacy",
+  "historyId": "9008",
+  "internalDate": "1796979600000",
+  "labelIds": [
+    "INBOX"
+  ],
+  "plaintextBody": "We believe a privacy issue affected our tenant: a data deletion request was not honored. Please escalate under the GDPR data subject process.",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      {
+        "name": "From",
+        "value": "Dana Example <dana@example.test>"
+      },
+      {
+        "name": "To",
+        "value": "Support <support@example.test>"
+      },
+      {
+        "name": "Subject",
+        "value": "Data deletion request"
+      }
+    ]
+  }
+}

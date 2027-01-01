@@ -1,0 +1,27 @@
+{
+  "id": "cs04_msg_late_003",
+  "threadId": "cs04_thread_billing",
+  "historyId": "9003",
+  "internalDate": "1796904000000",
+  "labelIds": [
+    "INBOX"
+  ],
+  "plaintextBody": "Yesterday's note was queued on our side: the problem started right after the portal update.",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      {
+        "name": "From",
+        "value": "Dana Example <dana@example.test>"
+      },
+      {
+        "name": "To",
+        "value": "Support <support@example.test>"
+      },
+      {
+        "name": "Subject",
+        "value": "Login loop on the billing portal"
+      }
+    ]
+  }
+}
