@@ -11,6 +11,12 @@ jobs:
   checks:
     name: Checks (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    # macOS arm64 hosted runners are frequently at capacity and a job can fail
+    # to be acquired before any step runs ("job was not acquired by Runner of
+    # type hosted"). macOS is still a real check whenever a runner is acquired,
+    # but a capacity failure should not redden the whole run, so only the macOS
+    # leg is non-blocking. Ubuntu is the authoritative blocking check.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
