@@ -1,0 +1,19 @@
+{
+  "scenario": "critical_downgrade_denied",
+  "proves": "A critical downgrade without an authorized supervisor and reason is denied.",
+  "seed_profile": "case_critical",
+  "request": {
+    "contract_version": 1,
+    "operation": "classify",
+    "operation_id": "op_case_classify_downgrade",
+    "case_id": "case-northwind-export",
+    "expected_revision": "sha256:current",
+    "occurred_at": "2026-12-11T10:00:00+08:00",
+    "severity": "moderate"
+  },
+  "expected": {
+    "outcome": "error",
+    "code": "forbidden",
+    "message_contains": "critical downgrade requires an authorized supervisor and reason"
+  }
+}

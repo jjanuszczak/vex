@@ -1,0 +1,29 @@
+{
+  "scenario": "open_ambiguous_identity",
+  "proves": "An account hint matching more than one Account stays private; nothing is published and review decides.",
+  "seed_profile": "base",
+  "request": {
+    "contract_version": 1,
+    "operation": "open",
+    "operation_id": "op_case_open_ambiguous",
+    "title": "Export fails with timeout",
+    "account_hint": "Northwind Traders",
+    "queue_key": "cs-tier1",
+    "impact_extent": "team",
+    "workaround_available": "partial",
+    "urgency": "high",
+    "received_at": "2026-12-10T09:15:00+08:00",
+    "received_at_provenance": "operator_reported",
+    "evidence_ids": [
+      "note-call-summary"
+    ]
+  },
+  "expected": {
+    "outcome": "review_required",
+    "reason": "ambiguous_account_match",
+    "candidates": [
+      "acct-northwind",
+      "acct-northwind-eu"
+    ]
+  }
+}

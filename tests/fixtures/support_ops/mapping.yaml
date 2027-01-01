@@ -1,0 +1,154 @@
+# CS02 scenario mapping: fixture -> entry point -> outcome code -> diagnostic fragment.
+#
+# Entry points:
+#   service - vex.support.case_operations.CaseOperationsService.execute / per-operation methods
+#   cli     - installed `vex case ...` command over the same service
+#
+# Outcome codes are the published command codes; denials raise VaultFailure at the service
+# boundary and map to the CLI exit codes (conflict=4, forbidden=5, not_found=3, invalid=2).
+
+scenarios:
+  - fixture: commands/open_success.json
+    proves: case and its opening event commit atomically in one batch
+    outcome: accepted
+    outcome_code: null
+    entry: [service, cli]
+  - fixture: commands/open_ambiguous_identity.json
+    proves: an ambiguous Account match stays private; review decides
+    outcome: review_required
+    reason: ambiguous_account_match
+    entry: [service]
+  - fixture: commands/open_unresolved_account_pending.json
+    proves: an unresolved Account match stages through I05 instead of publishing
+    outcome: pending
+    reason: unresolved_account_match
+    entry: [service]
+  - fixture: commands/assign_success.json
+    proves: assigning an eligible operator moves a new case to in progress
+    outcome: accepted
+    entry: [service, cli]
+  - fixture: commands/assign_denied.json
+    proves: an unknown assignee is denied with no state change
+    outcome: error
+    outcome_code: forbidden
+    diagnostic_contains: "assignee must be a known operator"
+    entry: [service]
+  - fixture: commands/assign_stale_revision.json
+    proves: stale expected revision rejects without partial effects
+    outcome: error
+    outcome_code: stale_revision
+    diagnostic_contains: "stale revision"
+    entry: [service, cli]
+  - fixture: commands/assign_wrong_account.json
+    proves: an operation scoped to a different Account is denied
+    outcome: error
+    outcome_code: forbidden
+    diagnostic_contains: "case belongs to a different Account"
+    entry: [service]
+  - fixture: commands/duplicate_operation.json
+    proves: operation ID reuse for a different intent is rejected
+    outcome: error
+    outcome_code: operation_conflict
+    diagnostic_contains: "already used for different intent"
+    entry: [service, cli]
+  - fixture: commands/exact_replay_idempotent.json
+    proves: exact repeat of an operation ID is idempotent
+    outcome: accepted
+    replayed: true
+    entry: [service, cli]
+  - fixture: commands/pending_approval_enhancement.json
+    proves: unapproved delivery commitment stages through I05
+    outcome: pending
+    reason: enhancement_delivery_commitment_requires_approval
+    entry: [service]
+  - fixture: commands/amend_account_staged.json
+    proves: cross-Account correction stages through I05; prior state intact until review
+    outcome: pending
+    reason: staged_case_amendment
+    entry: [service]
+  - fixture: commands/classify_critical_downgrade_denied.json
+    proves: critical downgrade needs an authorized supervisor and reason
+    outcome: error
+    outcome_code: forbidden
+    diagnostic_contains: "critical downgrade requires an authorized supervisor and reason"
+    entry: [service]
+  - fixture: commands/classify_critical_downgrade_approved.json
+    proves: supervisor-backed downgrade applies with a classification_amended event
+    outcome: accepted
+    entry: [service]
+  - fixture: commands/resolve_without_notification_denied.json
+    proves: resolution without notification needs supervisor and reason
+    outcome: error
+    outcome_code: forbidden
+    diagnostic_contains: "resolution without customer notification requires an authorized supervisor and reason"
+    entry: [service]
+  - fixture: commands/resolve_with_notification.json
+    proves: resolution cites the customer notification event
+    outcome: accepted
+    entry: [service, cli]
+  - fixture: commands/contact_inbound.json
+    proves: inbound interactions record an Activity with an internal summary
+    outcome: accepted
+    entry: [service]
+  - fixture: commands/contact_outbound_unverified_denied.json
+    proves: outbound contact needs a verified recipient role and evidence before counting
+    outcome: error
+    outcome_code: invalid_record
+    diagnostic_contains: "verified recipient role and evidence"
+    entry: [service]
+  - fixture: commands/contact_unknown_authority_denied.json
+    proves: unknown reporter authority blocks customer communication
+    outcome: error
+    outcome_code: forbidden
+    diagnostic_contains: "reporter authority is unknown"
+    entry: [service]
+  - fixture: commands/contact_outbound_acknowledged.json
+    proves: receipt-only acknowledgment is its own event kind
+    outcome: accepted
+    entry: [service]
+  - fixture: commands/wait_missing_review_denied.json
+    proves: waiting requires a reason and a dated next review
+    outcome: error
+    outcome_code: invalid_record
+    diagnostic_contains: "next_review_at"
+    entry: [service]
+  - fixture: commands/wait.json
+    proves: waiting moves the case with a dated review
+    outcome: accepted
+    entry: [service, cli]
+  - fixture: commands/resume.json
+    proves: resuming returns a waiting case to in progress
+    outcome: accepted
+    entry: [service, cli]
+  - fixture: commands/record_restoration.json
+    proves: verified restoration returns a waiting case to in progress
+    outcome: accepted
+    entry: [service, cli]
+  - fixture: commands/link_disposition_without_customer_update_denied.json
+    proves: outcome dispositions need customer evidence or the approved exception
+    outcome: error
+    outcome_code: invalid_record
+    diagnostic_contains: "customer update with evidence or the approved exception"
+    entry: [service]
+  - fixture: commands/link_incident_with_customer_update.json
+    proves: one external incident reference is recorded per case
+    outcome: accepted
+    entry: [service, cli]
+  - fixture: commands/close_confirmed.json
+    proves: closure after confirmation records a closure event
+    outcome: accepted
+    entry: [service, cli]
+  - fixture: commands/close_without_confirmation_denied.json
+    proves: closure needs confirmation or an approved close reason
+    outcome: error
+    outcome_code: invalid_record
+    diagnostic_contains: "closure requires customer confirmation or an approved close reason"
+    entry: [service]
+  - fixture: commands/reopen_verified_reply.json
+    proves: a verified reply reopens; receipt time and prior events are preserved
+    outcome: accepted
+    entry: [service, cli]
+  - fixture: commands/recovery_interrupted_batch.json
+    proves: the next operation recovers an interrupted batch journal; no partial effects remain
+    outcome: accepted
+    entry: [service, cli]

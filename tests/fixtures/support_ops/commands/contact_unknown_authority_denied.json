@@ -1,0 +1,27 @@
+{
+  "scenario": "contact_unknown_authority_denied",
+  "proves": "Reporter authority 'unknown' blocks customer-communication effects.",
+  "seed_profile": "case_new_unknown",
+  "request": {
+    "contract_version": 1,
+    "operation": "log_contact",
+    "operation_id": "op_case_contact_unknown_authority",
+    "case_id": "case-northwind-export",
+    "expected_revision": "sha256:current",
+    "occurred_at": "2026-12-11T10:00:00+08:00",
+    "direction": "outbound",
+    "event_kind": "acknowledged",
+    "audience": "customer",
+    "summary_customer": "We received your report and are investigating.",
+    "recipient_role": "operations lead",
+    "recipient_verified": true,
+    "evidence_ids": [
+      "note-call-summary"
+    ]
+  },
+  "expected": {
+    "outcome": "error",
+    "code": "forbidden",
+    "message_contains": "reporter authority is unknown"
+  }
+}

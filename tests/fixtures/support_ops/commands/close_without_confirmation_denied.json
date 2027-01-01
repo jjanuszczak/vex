@@ -1,0 +1,18 @@
+{
+  "scenario": "close_without_confirmation_denied",
+  "proves": "Closure needs confirmation or an approved close reason with a supervisor.",
+  "seed_profile": "case_resolved",
+  "request": {
+    "contract_version": 1,
+    "operation": "close",
+    "operation_id": "op_case_close_no_confirm",
+    "case_id": "case-northwind-export",
+    "expected_revision": "sha256:current",
+    "occurred_at": "2026-12-11T10:00:00+08:00"
+  },
+  "expected": {
+    "outcome": "error",
+    "code": "invalid_record",
+    "message_contains": "closure requires customer confirmation or an approved close reason"
+  }
+}

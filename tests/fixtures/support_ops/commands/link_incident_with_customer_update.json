@@ -1,0 +1,25 @@
+{
+  "scenario": "link_incident_with_customer_update",
+  "proves": "Linking external work with an outcome disposition and customer evidence records one reference per case.",
+  "seed_profile": "case_in_progress",
+  "request": {
+    "contract_version": 1,
+    "operation": "link_external",
+    "operation_id": "op_case_link_incident",
+    "case_id": "case-northwind-export",
+    "expected_revision": "sha256:current",
+    "occurred_at": "2026-12-11T10:00:00+08:00",
+    "namespace": "provider-helpdesk",
+    "kind": "incident",
+    "external_id": "INC-900",
+    "disposition": "restored",
+    "customer_update_evidence": [
+      "note-call-summary"
+    ]
+  },
+  "expected": {
+    "outcome": "accepted",
+    "case_id": "case-northwind-export",
+    "status": "in_progress"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "scenario": "link_disposition_without_customer_update_denied",
+  "proves": "An outcome disposition requires a customer update with evidence or the approved exception.",
+  "seed_profile": "case_in_progress",
+  "request": {
+    "contract_version": 1,
+    "operation": "link_external",
+    "operation_id": "op_case_link_no_update",
+    "case_id": "case-northwind-export",
+    "expected_revision": "sha256:current",
+    "occurred_at": "2026-12-11T10:00:00+08:00",
+    "namespace": "provider-helpdesk",
+    "kind": "incident",
+    "external_id": "INC-900",
+    "disposition": "defect_fixed"
+  },
+  "expected": {
+    "outcome": "error",
+    "code": "invalid_record",
+    "message_contains": "customer update with evidence or the approved exception"
+  }
+}

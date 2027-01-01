@@ -1,0 +1,19 @@
+{
+  "scenario": "denied_assignment",
+  "proves": "An assignee that is not a known operator record is denied; no state changes.",
+  "seed_profile": "case_new",
+  "request": {
+    "contract_version": 1,
+    "operation": "assign",
+    "operation_id": "op_case_assign_denied",
+    "case_id": "case-northwind-export",
+    "expected_revision": "sha256:current",
+    "occurred_at": "2026-12-11T10:00:00+08:00",
+    "assignee_id": "agent-unknown"
+  },
+  "expected": {
+    "outcome": "error",
+    "code": "forbidden",
+    "message_contains": "assignee must be a known operator"
+  }
+}

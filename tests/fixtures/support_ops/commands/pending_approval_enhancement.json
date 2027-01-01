@@ -1,0 +1,28 @@
+{
+  "scenario": "pending_approval",
+  "proves": "An enhancement referral with an unapproved delivery commitment stages through I05 as pending.",
+  "seed_profile": "case_in_progress",
+  "request": {
+    "contract_version": 1,
+    "operation": "link_external",
+    "operation_id": "op_pending_enhancement",
+    "case_id": "case-northwind-export",
+    "expected_revision": "sha256:current",
+    "occurred_at": "2026-12-11T10:00:00+08:00",
+    "namespace": "product-boards",
+    "kind": "enhancement",
+    "external_id": "ENH-220",
+    "disposition": "enhancement_referred",
+    "product_team_disposition": "Referred to the product team intake queue.",
+    "delivery_commitment": "Ship in release 2.4",
+    "delivery_commitment_approved": false,
+    "customer_update_evidence": [
+      "note-call-summary"
+    ]
+  },
+  "expected": {
+    "outcome": "pending",
+    "proposal_id": "proposal_f062fc2f7f130c7b02bc",
+    "reason": "enhancement_delivery_commitment_requires_approval"
+  }
+}

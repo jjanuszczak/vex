@@ -1,0 +1,26 @@
+{
+  "scenario": "open_unresolved_account_pending",
+  "proves": "An unresolved Account match stays private: the case effect is staged through I05 instead of published.",
+  "seed_profile": "base",
+  "request": {
+    "contract_version": 1,
+    "operation": "open",
+    "operation_id": "op_case_open_unresolved",
+    "title": "Export fails with timeout",
+    "account_id": "acct-missing",
+    "queue_key": "cs-tier1",
+    "impact_extent": "team",
+    "workaround_available": "partial",
+    "urgency": "high",
+    "received_at": "2026-12-10T09:15:00+08:00",
+    "received_at_provenance": "operator_reported",
+    "evidence_ids": [
+      "note-call-summary"
+    ]
+  },
+  "expected": {
+    "outcome": "pending",
+    "proposal_id": "proposal_c5b139c427b5a3e8c834",
+    "reason": "unresolved_account_match"
+  }
+}

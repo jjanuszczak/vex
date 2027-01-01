@@ -1,0 +1,22 @@
+{
+  "scenario": "critical_downgrade_approved",
+  "proves": "With an authorized supervisor and reason, the downgrade applies with a supervisor-backed event.",
+  "seed_profile": "case_critical",
+  "request": {
+    "contract_version": 1,
+    "operation": "classify",
+    "operation_id": "op_case_classify_downgrade_ok",
+    "case_id": "case-northwind-export",
+    "expected_revision": "sha256:current",
+    "occurred_at": "2026-12-11T10:00:00+08:00",
+    "severity": "moderate",
+    "supervisor_id": "agent-one",
+    "supervisor_reason": "Impact confirmed limited to one team."
+  },
+  "expected": {
+    "outcome": "accepted",
+    "case_id": "case-northwind-export",
+    "status": "new",
+    "event_kind": "classification_amended"
+  }
+}

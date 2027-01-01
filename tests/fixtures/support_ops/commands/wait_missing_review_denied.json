@@ -1,0 +1,20 @@
+{
+  "scenario": "wait_missing_review_denied",
+  "proves": "Waiting requires a reason and a dated next review.",
+  "seed_profile": "case_in_progress",
+  "request": {
+    "contract_version": 1,
+    "operation": "wait",
+    "operation_id": "op_case_wait_missing",
+    "case_id": "case-northwind-export",
+    "expected_revision": "sha256:current",
+    "occurred_at": "2026-12-11T10:00:00+08:00",
+    "waiting_state": "waiting_customer",
+    "waiting_reason": "Awaiting customer logs"
+  },
+  "expected": {
+    "outcome": "error",
+    "code": "invalid_record",
+    "message_contains": "next_review_at"
+  }
+}

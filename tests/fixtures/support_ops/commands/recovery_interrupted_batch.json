@@ -1,0 +1,29 @@
+{
+  "scenario": "recovery_interrupted_batch",
+  "proves": "After an interrupted batch, the next operation recovers the journal and the vault stays consistent.",
+  "seed_profile": "base",
+  "description": "A batch transaction is interrupted after the journal is written but before every file is installed. The next case operation runs vault recovery first, completes the interrupted transaction, and applies its own changes; no partial effects remain.",
+  "request": {
+    "contract_version": 1,
+    "operation": "open",
+    "operation_id": "op_case_open_after_recovery",
+    "case_id": "case-recovered",
+    "title": "Recovered case",
+    "account_id": "acct-northwind",
+    "queue_key": "cs-tier1",
+    "impact_extent": "team",
+    "workaround_available": "partial",
+    "urgency": "high",
+    "received_at": "2026-12-10T09:15:00+08:00",
+    "received_at_provenance": "verified_message_header",
+    "evidence_ids": [
+      "note-call-summary"
+    ]
+  },
+  "expected": {
+    "outcome": "accepted",
+    "case_id": "case-recovered",
+    "status": "new",
+    "event_kind": "opened"
+  }
+}

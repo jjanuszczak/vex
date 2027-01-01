@@ -1,0 +1,43 @@
+{
+  "view": "case get",
+  "proves": "The read view shape for one case: record dump, body, revision, and the ordered event trail.",
+  "response_shape": {
+    "vault_id": "vault_support_ops",
+    "case_id": "case-northwind-export",
+    "case": {
+      "schema_version": 1,
+      "id": "case-northwind-export",
+      "type": "case",
+      "title": "Export fails with timeout",
+      "owner_id": "user_fixture",
+      "account_id": "acct-northwind",
+      "reporter_contact_id": "contact-priya",
+      "reporter_role": "operations lead",
+      "reporter_authority": "verified",
+      "impact_extent": "team",
+      "workaround_available": "partial",
+      "urgency": "high",
+      "classification": "unclassified",
+      "severity": "unknown",
+      "priority": "unassessed",
+      "queue_key": "cs-tier1",
+      "assignee_state": "unassigned",
+      "received_at": "2026-12-10T09:15:00+08:00",
+      "received_at_provenance": "verified_message_header",
+      "status": "new"
+    },
+    "body": "Opened from the reviewed call summary.",
+    "revision": "sha256:<content revision of the case record>",
+    "events": [
+      {
+        "event_id": "evt_00000000000000000000",
+        "event_kind": "opened",
+        "sequence": 1,
+        "actor_id": "agent-one",
+        "occurred_at": "2026-12-10T09:20:00+08:00",
+        "recorded_at": "2026-12-10T09:20:00+08:00",
+        "revision": "sha256:<content revision of the event record>"
+      }
+    ]
+  }
+}

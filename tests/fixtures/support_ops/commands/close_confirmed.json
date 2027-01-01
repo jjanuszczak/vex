@@ -1,0 +1,22 @@
+{
+  "scenario": "close_confirmed",
+  "proves": "Closure after customer confirmation records a closure event.",
+  "seed_profile": "case_resolved",
+  "request": {
+    "contract_version": 1,
+    "operation": "close",
+    "operation_id": "op_case_close_001",
+    "case_id": "case-northwind-export",
+    "expected_revision": "sha256:current",
+    "occurred_at": "2026-12-11T10:00:00+08:00",
+    "confirmation_evidence": [
+      "note-call-summary"
+    ]
+  },
+  "expected": {
+    "outcome": "accepted",
+    "case_id": "case-northwind-export",
+    "status": "closed",
+    "event_kind": "closure"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "scenario": "assign_success",
+  "proves": "Assigning an eligible operator moves a new case to in progress with an attributable assigned event.",
+  "seed_profile": "case_new",
+  "request": {
+    "contract_version": 1,
+    "operation": "assign",
+    "operation_id": "op_case_assign_001",
+    "case_id": "case-northwind-export",
+    "expected_revision": "sha256:current",
+    "occurred_at": "2026-12-11T10:00:00+08:00",
+    "assignee_id": "agent-one"
+  },
+  "expected": {
+    "outcome": "accepted",
+    "case_id": "case-northwind-export",
+    "status": "in_progress",
+    "event_kind": "assigned"
+  }
+}

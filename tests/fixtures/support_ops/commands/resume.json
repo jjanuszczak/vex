@@ -1,0 +1,20 @@
+{
+  "scenario": "resume",
+  "proves": "A waiting case resumes to in progress with a resuming event.",
+  "seed_profile": "case_waiting",
+  "request": {
+    "contract_version": 1,
+    "operation": "resume",
+    "operation_id": "op_case_resume_001",
+    "case_id": "case-northwind-export",
+    "expected_revision": "sha256:current",
+    "occurred_at": "2026-12-11T10:00:00+08:00",
+    "reason": "Customer supplied the logs."
+  },
+  "expected": {
+    "outcome": "accepted",
+    "case_id": "case-northwind-export",
+    "status": "in_progress",
+    "event_kind": "resuming"
+  }
+}

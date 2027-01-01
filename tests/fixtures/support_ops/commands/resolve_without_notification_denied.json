@@ -1,0 +1,20 @@
+{
+  "scenario": "resolve_without_notification_denied",
+  "proves": "Resolution without customer notification requires an authorized supervisor and reason.",
+  "seed_profile": "case_in_progress",
+  "request": {
+    "contract_version": 1,
+    "operation": "resolve",
+    "operation_id": "op_case_resolve_no_notify",
+    "case_id": "case-northwind-export",
+    "expected_revision": "sha256:current",
+    "occurred_at": "2026-12-11T10:00:00+08:00",
+    "resolution_reason_code": "fix-deployed",
+    "outcome_summary": "Fixed; notification pending."
+  },
+  "expected": {
+    "outcome": "error",
+    "code": "forbidden",
+    "message_contains": "resolution without customer notification requires an authorized supervisor and reason"
+  }
+}

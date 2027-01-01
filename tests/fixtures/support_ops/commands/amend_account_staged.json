@@ -1,0 +1,22 @@
+{
+  "scenario": "pending_approval_amend",
+  "proves": "A cross-Account correction is staged through I05; the prior state stays intact until review.",
+  "seed_profile": "case_new",
+  "request": {
+    "contract_version": 1,
+    "operation": "amend",
+    "operation_id": "op_amend_account",
+    "case_id": "case-northwind-export",
+    "expected_revision": "sha256:current",
+    "account_id": "acct-southgate",
+    "reason": "Case was opened under the wrong Account after the org merge.",
+    "evidence_ids": [
+      "note-call-summary"
+    ]
+  },
+  "expected": {
+    "outcome": "pending",
+    "proposal_id": "proposal_fb07371a9c9ab6e1f402",
+    "reason": "staged_case_amendment"
+  }
+}

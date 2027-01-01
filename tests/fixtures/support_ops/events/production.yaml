@@ -1,0 +1,65 @@
+# CS02 event production: which operation appends which event kind, and the event fields it carries.
+#
+# Events are immutable case_event records under Case-Events/ (CS01 contract). CS02 appends exactly
+# one event per mutating operation, in the same vault batch as the state change and effects.
+# Sequence is per-case contiguous (max existing + 1). actor_id is the authenticated actor;
+# occurred_at is the request's occurrence time; recorded_at equals occurred_at (offline recording).
+# The event body ends with an `intent: <sha256>` line used for exact-replay detection.
+
+events:
+  opened:
+    produced_by: open
+    required_event_fields: [case_id, event_kind, sequence, actor_id, occurred_at, recorded_at]
+    case_fields_set: [status=new, account_id, queue_key, received_at, received_at_provenance, reporter fields]
+    body: operator summary (call/meeting/off-system) plus the intent line
+  assigned:
+    produced_by: assign
+    required_event_fields: [case_id, event_kind, sequence, actor_id, occurred_at, recorded_at, assignee_id]
+    case_fields_set: [assignee_state=assigned, assignee_id, status=new -> in_progress]
+  classification_amended:
+    produced_by: classify
+    required_event_fields: [case_id, event_kind, sequence, actor_id, occurred_at, recorded_at, at least one of classification/severity/priority]
+    optional_event_fields: [supervisor_exception]
+    case_fields_set: [classification, severity, priority]
+    note: a critical downgrade also requires supervisor_id plus reason on the request
+  acknowledged:
+    produced_by: log_contact (direction=outbound, event_kind=acknowledged)
+    required_event_fields: [case_id, event_kind, sequence, actor_id, occurred_at, recorded_at]
+    case_fields_set: [customer_notified_event_id]
+    note: receipt-only acknowledgment; does not count as a substantive customer contact
+  substantive_contact:
+    produced_by: log_contact (direction=outbound, event_kind=substantive_contact)
+    required_event_fields: [case_id, event_kind, sequence, actor_id, occurred_at, recorded_at]
+    case_fields_set: [customer_notified_event_id]
+    note: the first meaningful response must declare coverage of impact, a next step, or a request for specific information
+  waiting:
+    produced_by: wait
+    required_event_fields: [case_id, event_kind, sequence, actor_id, occurred_at, recorded_at, waiting_reason, next_review_at]
+    case_fields_set: [status=waiting_customer|waiting_internal, waiting_reason, next_review_at]
+  resuming:
+    produced_by: resume
+    required_event_fields: [case_id, event_kind, sequence, actor_id, occurred_at, recorded_at]
+    case_fields_set: [status=in_progress]
+    note: waiting fields are preserved on resume (governed by waiting events only)
+  restoration:
+    produced_by: record_restoration
+    required_event_fields: [case_id, event_kind, sequence, actor_id, occurred_at, recorded_at]
+    case_fields_set: [status=in_progress when the case was waiting]
+  resolution:
+    produced_by: resolve
+    required_event_fields: [case_id, event_kind, sequence, actor_id, occurred_at, recorded_at, resolution_reason_code, outcome_summary]
+    optional_event_fields: [supervisor_exception]
+    case_fields_set: [status=resolved, resolution_reason_code, outcome_summary, customer_notified_event_id or supervisor_exception, duplicate_of_case_id]
+  closure:
+    produced_by: close
+    required_event_fields: [case_id, event_kind, sequence, actor_id, occurred_at, recorded_at]
+    case_fields_set: [status=closed]
+    note: closure after customer confirmation evidence or an approved close reason with a supervisor
+  reopening:
+    produced_by: reopen
+    required_event_fields: [case_id, event_kind, sequence, actor_id, occurred_at, recorded_at, reopening_reason]
+    case_fields_set: [status=in_progress (assigned case) or new (unassigned)]
+    note: received_at, prior events, and unresolved Tasks are preserved
+  correction:
+    produced_by: (CS01 direct vault correction; CS02 does not emit corrections in this package)
+    required_event_fields: [case_id, event_kind, sequence, actor_id, occurred_at, recorded_at, corrects_event_id]

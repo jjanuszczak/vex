@@ -1,0 +1,35 @@
+{
+  "scenario": "exact_replay_idempotent",
+  "proves": "An exact repeat of an operation ID is idempotent: same canonical result, no second effects.",
+  "seed_profile": "case_new",
+  "prior_requests": [
+    {
+      "contract_version": 1,
+      "operation": "assign",
+      "operation_id": "op_case_assign_replay",
+      "case_id": "case-northwind-export",
+      "expected_revision": "sha256:current",
+      "occurred_at": "2026-12-11T10:00:00+08:00",
+      "assignee_id": "agent-one"
+    }
+  ],
+  "expected_prior": {
+    "outcome": "accepted",
+    "status": "in_progress",
+    "event_kind": "assigned"
+  },
+  "request": {
+    "contract_version": 1,
+    "operation": "assign",
+    "operation_id": "op_case_assign_replay",
+    "case_id": "case-northwind-export",
+    "expected_revision": "sha256:current",
+    "occurred_at": "2026-12-11T10:00:00+08:00",
+    "assignee_id": "agent-one"
+  },
+  "expected": {
+    "outcome": "accepted",
+    "replayed": true,
+    "case_id": "case-northwind-export"
+  }
+}

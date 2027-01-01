@@ -1,0 +1,36 @@
+{
+  "scenario": "open_success",
+  "proves": "An operator opens a case from an approved summary; the case and its opening event commit in one batch.",
+  "seed_profile": "base",
+  "request": {
+    "contract_version": 1,
+    "operation": "open",
+    "operation_id": "op_case_open_001",
+    "case_id": "case-northwind-export",
+    "title": "Export fails with timeout",
+    "account_id": "acct-northwind",
+    "queue_key": "cs-tier1",
+    "reporter_contact_id": "contact-priya",
+    "reporter_role": "operations lead",
+    "reporter_authority": "verified",
+    "impact_extent": "team",
+    "workaround_available": "partial",
+    "urgency": "high",
+    "classification": "suspected_defect",
+    "severity": "high",
+    "priority": "P2",
+    "received_at": "2026-12-10T09:15:00+08:00",
+    "received_at_provenance": "verified_message_header",
+    "intake_channel": "email",
+    "evidence_ids": [
+      "note-call-summary"
+    ],
+    "body": "Opened from the reviewed call summary."
+  },
+  "expected": {
+    "outcome": "accepted",
+    "case_id": "case-northwind-export",
+    "status": "new",
+    "event_kind": "opened"
+  }
+}

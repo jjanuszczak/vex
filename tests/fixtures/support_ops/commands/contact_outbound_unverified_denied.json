@@ -1,0 +1,28 @@
+{
+  "scenario": "contact_outbound_unverified_denied",
+  "proves": "An outbound contact without a verified recipient role and evidence is not counted.",
+  "seed_profile": "case_in_progress",
+  "request": {
+    "contract_version": 1,
+    "operation": "log_contact",
+    "operation_id": "op_case_contact_unverified",
+    "case_id": "case-northwind-export",
+    "expected_revision": "sha256:current",
+    "occurred_at": "2026-12-11T10:00:00+08:00",
+    "direction": "outbound",
+    "event_kind": "substantive_contact",
+    "audience": "customer",
+    "summary_customer": "We identified the cause and will send a fix.",
+    "recipient_role": "operations lead",
+    "recipient_verified": false,
+    "covers": "next_step",
+    "evidence_ids": [
+      "note-call-summary"
+    ]
+  },
+  "expected": {
+    "outcome": "error",
+    "code": "invalid_record",
+    "message_contains": "verified recipient role and evidence"
+  }
+}
